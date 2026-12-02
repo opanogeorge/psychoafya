@@ -15,6 +15,10 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
 
+## v18.2 fix
+
+- Fixed *Unclosed '[' … does not match ')'* when opening **New form** / **Edit** in the form builder.
+
 ## v18.1 fix
 
 - Fixed the error when previewing the General / Child forms (*ClinicalRecord::x(): Argument #1 must be of type string, null given*). Sub-headings and guidance notes no longer try to read a saved answer.

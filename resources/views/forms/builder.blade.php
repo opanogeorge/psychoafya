@@ -77,11 +77,15 @@
         </aside>
     </form>
 
-    <script type="application/json" id="builder-data">@json([
-        'definition' => $editor,
-        'types' => \App\Services\FormBuilder::TYPES,
-        'columns' => $CF::COLUMNS,
-        'blocks' => $CF::BLOCKS,
-        'old' => old('definition') ? json_decode(old('definition'), true) : null,
-    ])</script>
+    @php
+        $oldDefinition = old('definition');
+        $builderData = [
+            'definition' => $editor,
+            'types' => \App\Services\FormBuilder::TYPES,
+            'columns' => $CF::COLUMNS,
+            'blocks' => $CF::BLOCKS,
+            'old' => $oldDefinition ? json_decode($oldDefinition, true) : null,
+        ];
+    @endphp
+    <script type="application/json" id="builder-data">{!! json_encode($builderData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}</script>
 @endsection
