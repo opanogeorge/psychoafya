@@ -42,9 +42,6 @@
             ];
     @endphp
 
-    @if (session('error'))
-        <div class="mb-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{{ session('error') }}</div>
-    @endif
 
     {{-- Patient banner --}}
     <section class="card mb-6 flex flex-wrap items-center justify-between gap-4 p-5">

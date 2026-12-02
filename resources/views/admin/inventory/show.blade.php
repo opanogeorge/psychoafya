@@ -17,9 +17,6 @@
         $tab = $errors->has('reason') || old('_form') === 'adjust' ? 'adjust' : 'receive';
     @endphp
 
-    @if (session('error'))
-        <div class="mb-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{{ session('error') }}</div>
-    @endif
 
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div class="space-y-6">

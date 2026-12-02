@@ -180,7 +180,7 @@
     <script>try { if (localStorage.getItem('pa.sidebar.mini') === '1') document.documentElement.classList.add('sidebar-mini'); } catch (e) {}</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-slate-50">
+<body class="bg-slate-50 text-slate-700">
     {{-- Mobile backdrop --}}
     <div class="fixed inset-0 z-30 hidden bg-slate-900/40 backdrop-blur-sm lg:hidden" data-sidebar-backdrop></div>
 
@@ -291,18 +291,25 @@
         <div class="pointer-events-none fixed z-50 hidden rounded-md bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-lg" data-nav-tooltip></div>
 
         <div class="flex min-w-0 flex-1 flex-col transition-[padding] duration-200 lg:pl-68" data-main>
-            <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/90 px-5 backdrop-blur sm:px-8">
-                <div class="flex min-w-0 items-center gap-3">
-                    <button type="button" class="-ml-2 rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" data-sidebar-open aria-label="Open menu"><x-icon name="menu" class="size-6" /></button>
-                    <h1 class="truncate font-sans text-lg font-semibold text-slate-900">@yield('title', 'Dashboard')</h1>
-                </div>
-                <div class="flex shrink-0 items-center gap-2">
-                    @yield('actions')
-                    <a href="{{ route('home') }}" class="hidden rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 sm:block" title="View website" target="_blank"><x-icon name="external" class="size-5" /></a>
+            <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur transition-shadow" data-portal-header>
+                <div class="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2.5 sm:px-8">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <button type="button" class="-ml-2 rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" data-sidebar-open aria-label="Open menu"><x-icon name="menu" class="size-6" /></button>
+                        <div class="min-w-0">
+                            <h1 class="truncate font-sans text-lg font-semibold tracking-tight text-slate-900">@yield('title', 'Dashboard')</h1>
+                            @hasSection('subtitle')
+                                <p class="truncate text-xs text-slate-500">@yield('subtitle')</p>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="-mx-1 flex max-w-full shrink-0 items-center gap-2 overflow-x-auto px-1 pb-0.5 [&>*]:shrink-0">
+                        @yield('actions')
+                        <a href="{{ route('home') }}" class="hidden rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 sm:block" title="View website" target="_blank"><x-icon name="external" class="size-5" /></a>
+                    </div>
                 </div>
             </header>
 
-            <main class="flex-1 p-5 sm:p-8">
+            <main class="flex-1 p-4 sm:p-8">
                 @if ($authUser->isDoctor() && config('psychoafia.licenses.enabled') && ! request()->routeIs('doctor.license.*') && \App\Services\LicenseTracker::state($authUser) === 'expiring')
                     @php $licDays = \App\Services\LicenseTracker::daysLeft($authUser); @endphp
                     <a href="{{ route('doctor.license.edit') }}" class="mb-6 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100">

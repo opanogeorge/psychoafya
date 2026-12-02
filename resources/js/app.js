@@ -36,13 +36,65 @@ document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') setSidebar(false);
 });
 
-/* Confirm before destructive actions: <form data-confirm="Delete this?"> */
+/* Confirm before important actions: <form data-confirm="Delete this?"> – a styled dialog instead of the browser box */
+const confirmDialog = (() => {
+    let dlg = null;
+    const build = () => {
+        dlg = document.createElement('dialog');
+        dlg.className = 'confirm-dialog m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-0 text-left shadow-2xl';
+        dlg.innerHTML = `
+            <form method="dialog" class="p-6">
+                <div class="flex items-start gap-4">
+                    <span class="grid size-11 shrink-0 place-items-center rounded-full" data-c-icon></span>
+                    <div class="min-w-0 pt-0.5">
+                        <h2 class="font-sans text-base font-semibold text-slate-900" data-c-title>Are you sure?</h2>
+                        <p class="mt-1.5 text-sm leading-relaxed text-slate-600" data-c-text></p>
+                    </div>
+                </div>
+                <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <button value="cancel" class="btn-secondary" data-c-cancel>Cancel</button>
+                    <button value="ok" class="btn-primary" data-c-ok>Continue</button>
+                </div>
+            </form>`;
+        document.body.appendChild(dlg);
+    };
+    return (message) => new Promise((resolve) => {
+        if (!window.HTMLDialogElement) { resolve(window.confirm(message)); return; }
+        if (!dlg) build();
+        const danger = /delete|remove|cancel|reject|revoke|suspend|deactivate|reverse|hide|no.?show/i.test(message);
+        dlg.querySelector('[data-c-text]').textContent = message;
+        dlg.querySelector('[data-c-title]').textContent = danger ? 'Please confirm' : 'Are you sure?';
+        const icon = dlg.querySelector('[data-c-icon]');
+        icon.className = 'grid size-11 shrink-0 place-items-center rounded-full ' + (danger ? 'bg-rose-100 text-rose-600' : 'bg-brand-100 text-brand-700');
+        icon.innerHTML = danger
+            ? '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>'
+            : '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+        const ok = dlg.querySelector('[data-c-ok]');
+        ok.className = danger ? 'btn-danger' : 'btn-primary';
+        ok.textContent = danger ? 'Yes, continue' : 'Continue';
+        dlg.onclose = () => resolve(dlg.returnValue === 'ok');
+        dlg.returnValue = '';
+        dlg.showModal();
+        ok.focus();
+    });
+})();
 document.addEventListener('submit', (event) => {
-    const message = event.submitter?.dataset.confirm || event.target.dataset.confirm;
-    if (message && !window.confirm(message)) {
-        event.preventDefault();
+    const form = event.target;
+    const message = event.submitter?.dataset.confirm || form.dataset.confirm;
+    if (!message || form.dataset.confirmed === '1') {
+        delete form.dataset.confirmed;
+        return;
     }
-});
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const submitter = event.submitter;
+    confirmDialog(message).then((yes) => {
+        if (!yes) return;
+        form.dataset.confirmed = '1';
+        if (form.requestSubmit) form.requestSubmit(submitter && form.contains(submitter) ? submitter : undefined);
+        else form.submit();
+    });
+}, true);
 
 /* Loading state on submit – prevents double bookings/double saves */
 document.addEventListener('submit', (event) => {
@@ -118,15 +170,76 @@ document.addEventListener('input', (event) => {
     counter.parentElement.classList.toggle('text-amber-600', field.value.length > 160);
 });
 
-/* Toasts: auto-dismiss after 6 seconds */
+/* Toasts: success fades after 6 s, errors after 12 s; hovering pauses. "Show me" jumps to the first field with an error. */
 $$('[data-toast]').forEach((toast) => {
+    const life = toast.dataset.toastTone === 'error' ? 12000 : 6000;
+    const bar = $('[data-toast-bar]', toast);
+    let left = life;
+    let started = Date.now();
+    let timer = null;
     const close = () => {
         toast.classList.add('opacity-0', '-translate-y-2');
-        setTimeout(() => toast.parentElement?.remove(), 300);
+        setTimeout(() => {
+            const stack = toast.parentElement;
+            toast.remove();
+            if (stack && !stack.children.length) stack.remove();
+        }, 300);
     };
+    const run = () => {
+        started = Date.now();
+        timer = setTimeout(close, left);
+        if (bar) { bar.style.transition = `transform ${left}ms linear`; bar.style.transform = 'scaleX(0)'; }
+    };
+    const pause = () => {
+        clearTimeout(timer);
+        left -= Date.now() - started;
+        if (bar) { const scale = Math.max(0, left / life); bar.style.transition = 'none'; bar.style.transform = `scaleX(${scale})`; }
+    };
+    toast.addEventListener('mouseenter', pause);
+    toast.addEventListener('mouseleave', run);
     $('[data-toast-close]', toast)?.addEventListener('click', close);
-    setTimeout(close, 6000);
+    $('[data-toast-jump]', toast)?.addEventListener('click', () => {
+        const field = $('.input-error, [aria-invalid="true"]') || $('.field-error');
+        if (!field) return;
+        field.closest('details')?.setAttribute('open', '');
+        field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        field.classList.add('field-flash');
+        setTimeout(() => field.classList.remove('field-flash'), 1700);
+        if (field.matches('input, select, textarea')) setTimeout(() => field.focus({ preventScroll: true }), 400);
+    });
+    requestAnimationFrame(run);
 });
+
+/* Thin loading bar while the next page loads */
+(() => {
+    const bar = document.createElement('div');
+    bar.className = 'page-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+    const start = () => { bar.classList.remove('is-loading'); void bar.offsetWidth; bar.classList.add('is-loading'); };
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('a[href]');
+        if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (a.target === '_blank' || a.hasAttribute('download') || a.getAttribute('href').startsWith('#') || a.protocol.startsWith('javascript')) return;
+        if (a.origin !== location.origin || (a.pathname === location.pathname && a.search === location.search && a.hash)) return;
+        start();
+    });
+    document.addEventListener('submit', (e) => {
+        if (e.defaultPrevented || e.target.method === 'dialog' || e.target.target === '_blank') return;
+        if (e.target.matches('[data-checkin-form]')) return; // handled by fetch
+        start();
+    });
+    window.addEventListener('pageshow', () => bar.classList.remove('is-loading'));
+})();
+
+/* Portal header shadow once the page scrolls */
+(() => {
+    const ph = $('[data-portal-header]');
+    if (!ph) return;
+    const onScroll = () => ph.classList.toggle('shadow-sm', window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+})();
 
 /* Public header gets a shadow once you scroll */
 const header = $('[data-elevate]');

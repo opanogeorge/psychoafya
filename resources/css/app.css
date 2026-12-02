@@ -30,30 +30,59 @@
 }
 
 @layer base {
-    html { scroll-behavior: smooth; }
-    body { @apply bg-sand-50 font-sans text-slate-700 antialiased; }
-    h1, h2, h3, .font-display { @apply font-serif text-brand-900; font-optical-sizing: auto; }
+    html { scroll-behavior: smooth; accent-color: var(--color-brand-700); -webkit-tap-highlight-color: transparent; }
+    body { @apply bg-sand-50 font-sans text-slate-700 antialiased; text-rendering: optimizeLegibility; }
+    h1, h2, h3, .font-display { @apply font-serif text-brand-900; font-optical-sizing: auto; letter-spacing: -0.01em; }
     ::selection { @apply bg-brand-200 text-brand-900; }
+
+    /* One clear keyboard focus style everywhere (mouse clicks don't show it) */
+    :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+    input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
+
+    /* Numbers line up in tables and stats */
+    table, .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Thin, quiet scrollbars */
+    * { scrollbar-width: thin; scrollbar-color: rgb(148 163 184 / 0.5) transparent; }
+
+    /* Brand-coloured file pickers */
+    input[type='file']::file-selector-button {
+        @apply mr-3 cursor-pointer rounded-lg border-0 bg-brand-50 px-3 py-1.5 text-sm font-semibold text-brand-800 transition hover:bg-brand-100;
+    }
+    input[type='date'], input[type='time'], input[type='datetime-local'] { min-height: 2.75rem; }
+    input[type='date']::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; }
+
+    [disabled], .is-disabled { cursor: not-allowed; }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
 /* Reusable component classes (Tailwind v4 @utility so they can be combined with others) */
 @utility container-site { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
 
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 disabled:opacity-60; }
-@utility btn-primary { @apply btn bg-brand-700 text-white shadow-sm shadow-brand-900/20 hover:bg-brand-800; }
-@utility btn-secondary { @apply btn border border-slate-200 bg-white text-brand-800 hover:border-brand-300 hover:bg-brand-50; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold whitespace-nowrap transition duration-150 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60; }
+@utility btn-primary { @apply btn bg-brand-700 text-white shadow-sm shadow-brand-900/20 hover:bg-brand-800 hover:shadow-md hover:shadow-brand-900/20; }
+@utility btn-secondary { @apply btn border border-slate-200 bg-white text-brand-800 shadow-xs hover:border-brand-300 hover:bg-brand-50; }
 @utility btn-ghost { @apply btn text-brand-700 hover:bg-brand-50; }
-@utility btn-danger { @apply btn bg-rose-600 text-white hover:bg-rose-700; }
-@utility btn-sm { @apply px-3 py-2 text-xs; }
+@utility btn-danger { @apply btn bg-rose-600 text-white shadow-sm shadow-rose-900/20 hover:bg-rose-700; }
+@utility btn-sm { @apply rounded-lg px-3 py-2 text-xs; }
 
 @utility eyebrow { @apply inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/70 px-4 py-1.5 text-sm font-medium text-brand-700 backdrop-blur; }
 
 @utility label { @apply mb-1.5 block text-sm font-medium text-slate-800; }
-@utility input { @apply block w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100; }
-@utility input-error { @apply border-rose-400 focus:border-rose-500 focus:ring-rose-100; }
-@utility field-error { @apply mt-1.5 text-sm text-rose-600; }
+@utility input { @apply block w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 shadow-xs transition hover:border-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 disabled:bg-slate-50 disabled:text-slate-500; }
+@utility input-error { @apply border-rose-400 hover:border-rose-500 focus:border-rose-500 focus:ring-rose-100; }
+@utility field-error { @apply mt-1.5 flex items-start gap-1 text-sm text-rose-600; }
 
-@utility card { @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm; }
+@utility pill { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset; }
+@utility kbd { @apply rounded border border-slate-300 bg-slate-50 px-1.5 font-mono text-[11px] text-slate-600; }
+
+@utility card { @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.03]; }
+@utility card-hover { @apply transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md; }
 
 @layer components {
     .prose-site p { @apply mb-4 leading-relaxed; }
@@ -74,3 +103,35 @@
     .sidebar-mini [data-account-toggle] { justify-content: center; }
     .sidebar-mini [data-account-menu] { left: 0.75rem; right: auto; width: 14rem; }
 }
+
+/* ---------- Global polish (unlayered on purpose, so it applies on every page) ---------- */
+
+/* Same dropdown arrow on every select, in every browser */
+select:not([multiple]):not([size]) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+    background-size: 1rem;
+    padding-right: 2.25rem;
+}
+
+/* Tables inside cards: gentle row hover */
+.card table tbody tr { transition: background-color 120ms; }
+.card table tbody tr:hover { background-color: rgb(248 250 252 / 0.8); }
+
+/* Read-only inputs inside forms shouldn't look clickable */
+.input[readonly]:not([type='date']) { cursor: default; background-color: var(--color-slate-50); }
+
+/* Thin page-loading bar at the top */
+.page-progress { position: fixed; inset: 0 auto auto 0; z-index: 60; height: 3px; width: 0; background: linear-gradient(90deg, var(--color-brand-400), var(--color-brand-600)); box-shadow: 0 0 10px var(--color-brand-400); opacity: 0; transition: width 0.4s ease, opacity 0.3s ease; pointer-events: none; }
+.page-progress.is-loading { opacity: 1; width: 80%; transition: width 8s cubic-bezier(0.1, 0.7, 0.2, 1), opacity 0.2s; }
+
+/* Confirm dialog */
+dialog.confirm-dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(3px); }
+dialog.confirm-dialog[open] { animation: dialog-in 160ms ease-out; }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+/* Field that the toast "Show me" jumps to */
+.field-flash { animation: field-flash 1.6s ease-out; }
+@keyframes field-flash { 0%, 40% { box-shadow: 0 0 0 4px rgb(244 63 94 / 0.25); } 100% { box-shadow: 0 0 0 0 transparent; } }

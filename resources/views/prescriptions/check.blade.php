@@ -15,9 +15,8 @@
     <section class="bg-gradient-to-b from-brand-50 to-white">
         <div class="mx-auto max-w-2xl px-5 py-12">
             <a href="{{ route('rx.verify') }}" class="text-sm text-brand-700 hover:underline">&larr; Check another code</a>
-
             @if (session('status'))<p class="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{{ session('status') }}</p>@endif
-            @if (session('error'))<p class="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">{{ session('error') }}</p>@endif
+
 
             <div @class(['card mt-4 overflow-hidden border-2 p-0', 'border-emerald-300' => $valid, 'border-rose-300' => ! $valid])>
                 <div @class(['px-6 py-4 text-center', 'bg-emerald-50' => $valid, 'bg-rose-50' => ! $valid])>

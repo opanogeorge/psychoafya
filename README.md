@@ -1,4 +1,4 @@
-# Psycho Afia: Laravel site with patient and doctor portals (v16.1)
+# Psycho Afia: Laravel site with patient and doctor portals (v16.2)
 
 These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 through Vite.
 
@@ -14,6 +14,24 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 3. Log in as admin and work through the **Finish setting up your site** checklist on the dashboard.
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
+
+## What's new in v16.2: general UI polish
+- **Styled confirmation dialog** replaces the browser's grey confirm box everywhere (`data-confirm`). It's red with a warning icon for destructive actions (delete, cancel, reject, revoke…). Esc or Cancel closes it.
+- **Toasts for everything** in the portals:
+  - success (green), **errors** (red; earlier, some error messages weren't shown on every page), warnings and info;
+  - errors stay up longer, and hovering pauses them;
+  - when a form has errors, a toast says how many fields need attention, and **Show me →** scrolls to and highlights the first one.
+- Public pages show error and warning toasts; their own success messages and form errors stay inline.
+- **Loading bar** at the top while the next page loads or a form is saving.
+- **Responsive portal header**: action buttons wrap and scroll on phones instead of overflowing, the header gets a shadow on scroll, and pages can add an optional subtitle with `@section('subtitle')`.
+- **Design polish**:
+  - the same dropdown arrow on every select in every browser;
+  - hover and disabled states on fields, and read-only fields look read-only;
+  - buttons give press feedback and never wrap their text;
+  - a clear keyboard focus ring, slim scrollbars, brand-coloured checkboxes and radios, branded file pickers;
+  - table rows highlight on hover, numbers line up in tables;
+  - respects "reduce motion".
+- New helper classes: `pill`, `kbd`, `card-hover`.
 
 ## What's new in v16.1: improved sidebar
 - **Regrouped menu**:

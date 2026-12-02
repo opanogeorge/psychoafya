@@ -7,9 +7,6 @@
 @endsection
 
 @section('content')
-    @if (session('error'))
-        <div class="mb-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{{ session('error') }}</div>
-    @endif
     <div class="space-y-6">
         <form method="GET" class="card flex flex-wrap items-end gap-3 p-4">
             <div><label for="from" class="label">From</label><input id="from" type="date" name="from" value="{{ $from->toDateString() }}" class="input"></div>
