@@ -28,9 +28,9 @@
         $formType = old('form_type', $record->form_type ?: 'adult');
         $ageLabel = $appointment->ageLabel();
         $ageYears = $appointment->ageYears();
-        $suggested = \App\Support\ClerkingForms::typeForAge($ageYears);
-        $sections = $formType === 'child'
-            ? collect(\App\Support\ClerkingForms::child())->mapWithKeys(fn ($sec, $letter) => [$letter => $letter.' · '.\Illuminate\Support\Str::before($sec[0], ' and')])->all()
+        $suggested = \App\Support\ClerkingForms::typeFor($appointment);
+        $sections = \App\Support\ClerkingForms::definitions($formType)
+            ? collect(\App\Support\ClerkingForms::definitions($formType))->mapWithKeys(fn ($sec, $letter) => [$letter => $letter.' · '.\Illuminate\Support\Str::before($sec[0], ' and')])->all()
             : [
                 'history' => 'History',
                 'mse' => 'Mental state exam',
@@ -54,17 +54,21 @@
                 · {{ $appointment->visitDate()->format('D j M Y') }}
             </p>
             <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                <span @class(['inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ring-1 ring-inset', 'bg-violet-50 text-violet-800 ring-violet-600/20' => $formType === 'child', 'bg-brand-50 text-brand-800 ring-brand-600/20' => $formType !== 'child'])>
+                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ring-1 ring-inset {{ \App\Support\ClerkingForms::STYLE[$formType][1] }}">
                     <x-icon name="file-text" class="size-3.5" /> {{ \App\Support\ClerkingForms::TYPES[$formType] }}
                 </span>
                 @unless ($locked)
-                    <form method="POST" action="{{ route('doctor.clerking.form', $appointment) }}" class="inline-flex items-center gap-1" data-confirm="Switch form? Anything typed and not yet saved on this page will be lost.">
+                    <form method="POST" action="{{ route('doctor.clerking.form', $appointment) }}" class="inline-flex items-center gap-1.5" data-confirm="Switch form? Anything typed and not yet saved on this page will be lost.">
                         @csrf
-                        <input type="hidden" name="form_type" value="{{ $formType === 'child' ? 'adult' : 'child' }}">
-                        <button class="text-brand-700 hover:underline">Use the {{ $formType === 'child' ? 'adult' : 'child & adolescent' }} form instead</button>
+                        <label for="switch_form" class="text-slate-500">Use another form:</label>
+                        <select id="switch_form" name="form_type" class="rounded-lg border border-slate-200 bg-white py-1 pl-2 text-xs text-slate-700" onchange="this.form.requestSubmit()">
+                            @foreach (\App\Support\ClerkingForms::TYPES as $k => $l)
+                                <option value="{{ $k }}" @selected($k === $formType)>{{ \App\Support\ClerkingForms::STYLE[$k][0] }}</option>
+                            @endforeach
+                        </select>
                     </form>
-                    @if ($ageYears !== null && $suggested !== $formType)
-                        <span class="text-amber-700">· Age suggests the {{ $suggested === 'child' ? 'child & adolescent' : 'adult' }} form</span>
+                    @if ($suggested !== $formType)
+                        <span class="text-amber-700">· {{ $appointment->service?->clerking_form && $appointment->service->clerking_form !== 'auto' ? 'This service uses' : 'Age suggests' }} the {{ strtolower(\App\Support\ClerkingForms::STYLE[$suggested][0]) }} form</span>
                     @endif
                 @endunless
             </div>
@@ -119,12 +123,12 @@
                             </select>
                         </div>
                     </div>
-                    <p class="mt-2 text-xs text-amber-800">After saving, use “Use the child &amp; adolescent form” above if the patient is {{ \App\Support\ClerkingForms::childMaxAge() }} or younger.</p>
+                    <p class="mt-2 text-xs text-amber-800">After saving, choose “Child &amp; adolescent” under “Use another form” above if the patient is {{ \App\Support\ClerkingForms::childMaxAge() }} or younger.</p>
                 </section>
             @endif
 
-            @if ($formType === 'child')
-                @include('doctor.clerking.child-sections')
+            @if (\App\Support\ClerkingForms::definitions($formType))
+                @include('doctor.clerking.form-sections')
             @else
                 @include('doctor.clerking.adult-sections')
                 @include('doctor.clerking.diagnosis')

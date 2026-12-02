@@ -64,6 +64,7 @@ class ServiceController extends Controller
             'description' => ['nullable', 'string', 'max:10000'],
             'icon' => ['required', Rule::in(array_keys(Service::ICONS))],
             'duration_minutes' => ['nullable', 'integer', 'min:5', 'max:480'],
+            'clerking_form' => ['required', Rule::in(array_keys(\App\Support\ClerkingForms::SERVICE_CHOICES))],
             'fee' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
             'fee_note' => ['nullable', 'string', 'max:150'],
             'express_fee' => ['nullable', 'numeric', 'min:0', 'max:10000000'],

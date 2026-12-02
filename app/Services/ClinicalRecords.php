@@ -40,7 +40,7 @@ class ClinicalRecords
             'patient_phone' => $appointment->phone,
             'doctor_id' => $appointment->doctor_id,
             // The form follows the patient's age on the day of the visit.
-            'form_type' => \App\Support\ClerkingForms::typeForAge($appointment->ageYears()),
+            'form_type' => \App\Support\ClerkingForms::typeFor($appointment),
         ]);
 
         $last = self::forPatient($appointment, limit: 1)->first();
@@ -83,6 +83,27 @@ class ClinicalRecords
                 ]);
             }
             $extra['guardian_phone'] ??= $appointment->phone;
+            $record->extra = $extra;
+        }
+
+        // Forensic form: carry identification and the court case from the last forensic assessment.
+        if ($record->form_type === 'forensic') {
+            $extra = $last?->form_type === 'forensic' ? \Illuminate\Support\Arr::only($last->extra ?? [], [
+                'hospital_number', 'national_id', 'residence', 'occupation', 'marital_status', 'next_of_kin', 'next_of_kin_contact',
+                'court', 'court_station', 'case_number', 'judicial_officer', 'referring_officer', 'custody_station',
+                'charge', 'offence_date', 'offence_place', 'legal_status', 'developmental', 'education_work', 'designation',
+            ]) : [];
+            $extra['assessed_at'] = $appointment->visitDate()->format('j M Y').($appointment->confirmed_for ? ', '.$appointment->confirmed_for->format('g:i a') : '');
+            $extra['assessment_status'] = 'draft';
+            $extra['next_of_kin_contact'] ??= $appointment->phone;
+            if ($triage) {
+                $extra['vital_signs'] = collect([
+                    $triage->bp ? 'BP '.$triage->bp : null, $triage->pulse ? 'P '.$triage->pulse : null,
+                    $triage->temperature ? 'T '.$triage->temperature.'°C' : null, $triage->resp_rate ? 'RR '.$triage->resp_rate : null,
+                    $triage->spo2 ? 'SpO₂ '.$triage->spo2.'%' : null,
+                ])->filter()->implode(', ') ?: null;
+            }
+            $extra['designation'] ??= $appointment->doctor?->doctorProfile?->specialty;
             $record->extra = $extra;
         }
 

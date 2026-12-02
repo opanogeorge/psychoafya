@@ -17,7 +17,44 @@ class ClerkingForms
     public const TYPES = [
         'adult' => 'Adult psychiatric clerking',
         'child' => 'Child & adolescent psychiatric clerking',
+        'forensic' => 'Forensic psychiatry clerking & assessment',
     ];
+
+    /** Short names and badge colours (classes written out in full for Tailwind). */
+    public const STYLE = [
+        'adult' => ['Adult', 'bg-brand-50 text-brand-800 ring-brand-600/20', 'bg-brand-50 text-brand-700'],
+        'child' => ['Child & adolescent', 'bg-violet-50 text-violet-800 ring-violet-600/20', 'bg-violet-50 text-violet-700'],
+        'forensic' => ['Forensic', 'bg-amber-50 text-amber-900 ring-amber-600/20', 'bg-amber-50 text-amber-800'],
+    ];
+
+    /** Service setting: which form a booking for that service uses. */
+    public const SERVICE_CHOICES = [
+        'auto' => 'Automatic – by age (child & adolescent / adult)',
+        'adult' => 'Adult psychiatric clerking',
+        'child' => 'Child & adolescent psychiatric clerking',
+        'forensic' => 'Forensic psychiatry clerking & assessment',
+    ];
+
+    /** The form an appointment should start with: the service's form, or by age. */
+    public static function typeFor(\App\Models\Appointment $a): string
+    {
+        $chosen = $a->service?->clerking_form;
+        if ($chosen && $chosen !== 'auto' && array_key_exists($chosen, self::TYPES)) {
+            return $chosen;
+        }
+
+        return self::typeForAge($a->ageYears());
+    }
+
+    /** Section definitions for a generic (non-adult) form. */
+    public static function definitions(string $type): array
+    {
+        return match ($type) {
+            'child' => self::child(),
+            'forensic' => self::forensic(),
+            default => [],
+        };
+    }
 
     /** Which form a patient of this age gets (null age = adult, with a prompt to record the DOB). */
     public static function typeForAge(?int $years): string
@@ -228,6 +265,150 @@ class ClerkingForms
         ];
     }
 
+    /** Forensic psychiatry clerking and assessment – JOOTRH Department of Mental Health form, sections A–P. */
+    public static function forensic(): array
+    {
+        return [
+            'A' => ['Patient identification', [
+                ['info', 'demographics'],
+                ['text', 'hospital_number', 'Hospital number'],
+                ['text', 'national_id', 'National ID / passport number'],
+                ['text', 'residence', 'County and place of residence'],
+                ['text', 'occupation', 'Occupation'],
+                ['text', 'marital_status', 'Marital status'],
+                ['text', 'next_of_kin', 'Next of kin and relationship'],
+                ['text', 'next_of_kin_contact', 'Next of kin contact'],
+            ]],
+            'B' => ['Legal and referral information', [
+                ['info', 'forensic_note'],
+                ['text', 'court', 'Name of court'],
+                ['text', 'court_station', 'Court station'],
+                ['text', 'case_number', 'Case number'],
+                ['text', 'judicial_officer', 'Judicial officer'],
+                ['date', 'order_date', 'Date of court order / referral'],
+                ['text', 'assessed_at', 'Date and time of assessment', 'e.g. 2 Dec 2026, 10:30'],
+                ['text', 'referring_officer', 'Referring officer / institution'],
+                ['text', 'custody_station', 'Prison / police station, if applicable'],
+                ['checks', 'referral_reasons', 'Reason for forensic referral', [
+                    'fitness' => 'Fitness to plead', 'mso' => 'Mental state at time of alleged offence', 'court_assessment' => 'Psychiatric assessment for court',
+                    'risk' => 'Risk assessment', 'sentencing' => 'Sentencing-related assessment', 'custody_treatment' => 'Treatment in custody', 'other' => 'Other',
+                ], 'wide'],
+                ['textarea', 'court_questions', 'Specific questions or instructions from the court', null, 'wide', 'rows' => 4],
+            ]],
+            'C' => ['Alleged offence and legal history', [
+                ['text', 'charge', 'Alleged offence / charge'],
+                ['date', 'offence_date', 'Date of alleged offence'],
+                ['text', 'offence_place', 'Place of alleged offence'],
+                ['radio', 'legal_status', 'Current legal status', ['police' => 'Police custody', 'remand' => 'Remand', 'bail' => 'Bail', 'prison' => 'Prison', 'other' => 'Other'], 'wide'],
+                ['textarea', 'circumstances', 'Summary of alleged circumstances (identify the source of information)', null, 'wide', 'rows' => 5],
+                ['textarea', 'forensic_history', 'Previous arrests, charges, convictions and relevant legal history', null, 'wide', 'col' => 'forensic_history'],
+                ['textarea', 'documents_reviewed', 'Legal documents and collateral sources reviewed', null, 'wide'],
+            ]],
+            'D' => ['History of presenting psychiatric complaints', [
+                ['textarea', 'presenting_complaint', 'Presenting complaints: onset, duration, progression and associated symptoms', null, 'wide', 'col' => 'presenting_complaint', 'required' => true, 'rows' => 5],
+                ['textarea', 'history_presenting', 'Behaviour before, during and after the alleged offence – separate reported information from verified evidence', null, 'wide', 'col' => 'history_presenting', 'rows' => 6],
+                ['textarea', 'previous_episodes', 'Previous episodes of abnormal behaviour, psychosis, mood disturbance, cognitive changes or other psychiatric symptoms', null, 'wide'],
+            ]],
+            'E' => ['Past psychiatric and medical history', [
+                ['textarea', 'past_psychiatric', 'Previous psychiatric diagnoses, admissions, treatment and response', null, 'wide', 'col' => 'past_psychiatric'],
+                ['textarea', 'violence_history', 'History of self-harm, suicide attempts, violence or aggression', null, 'wide'],
+                ['textarea', 'past_medical', 'Medical, neurological and surgical history, including head injury, seizures and loss of consciousness', null, 'wide', 'col' => 'past_medical'],
+                ['textarea', 'medications', 'Current and previous medications, adherence and side effects', null, null, 'col' => 'medications'],
+                ['text', 'allergies', 'Allergies', 'NKDA, or drug & reaction', 'col' => 'allergies'],
+                ['textarea', 'substance_use', 'Alcohol and substance use: type, frequency, quantity and last use', null, 'wide', 'col' => 'substance_use'],
+            ]],
+            'F' => ['Personal, developmental and social history', [
+                ['textarea', 'developmental', 'Birth, developmental and childhood history'],
+                ['textarea', 'education_work', 'Education, employment and occupational functioning'],
+                ['textarea', 'family_history', 'Family structure, relationships and family psychiatric history', null, null, 'col' => 'family_history'],
+                ['textarea', 'personal_social', 'Social circumstances, housing, support system and psychosocial stressors', null, null, 'col' => 'personal_social'],
+            ]],
+            'G' => ['Mental status examination', [
+                ['textarea', 'mse.appearance', 'General appearance and behaviour', 'Grooming, dress, posture, eye contact, cooperation and psychomotor activity', null, 'col' => 'mse.appearance'],
+                ['textarea', 'mse.speech', 'Speech', 'Rate, volume, tone, fluency and coherence', null, 'col' => 'mse.speech'],
+                ['textarea', 'mse.mood', 'Mood and affect', 'Subjective mood, observed affect, range and reactivity', null, 'col' => 'mse.mood'],
+                ['textarea', 'mse.thought_form', 'Thought form', 'Coherence, organisation, flight of ideas and loosening of associations', null, 'col' => 'mse.thought_form'],
+                ['textarea', 'mse.thought_content', 'Thought content', 'Delusions, preoccupations, suicidal or homicidal thoughts', null, 'col' => 'mse.thought_content'],
+                ['textarea', 'mse.perception', 'Perception', 'Hallucinations and other perceptual disturbances', null, 'col' => 'mse.perception'],
+                ['textarea', 'mse.cognition', 'Cognition', 'Consciousness, orientation, attention, concentration and memory', null, 'col' => 'mse.cognition'],
+                ['textarea', 'mse.insight', 'Insight and judgment', 'Awareness of illness, need for treatment and decision-making', null, 'col' => 'mse.insight'],
+            ]],
+            'H' => ['Cognitive assessment', [
+                ['text', 'cognitive_tool', 'Cognitive screening tool used', 'e.g. MoCA / MMSE'],
+                ['text', 'cognitive_score', 'Score and interpretation'],
+                ['textarea', 'cognitive_findings', 'Orientation, attention, memory, language, executive function and other findings', null, 'wide'],
+                ['textarea', 'assessment_limits', 'Limitations affecting assessment: language, education, cooperation, intoxication or other factors', null, 'wide'],
+            ]],
+            'I' => ['Forensic assessment: fitness to plead', [
+                ['info', 'fitness_note'],
+                ['grid', 'fitness', 'Ability assessed', [
+                    'nature' => 'Understands the nature and purpose of the court proceedings',
+                    'charges' => 'Understands the charge or charges faced',
+                    'consequences' => 'Understands the possible consequences of the proceedings',
+                    'follow' => 'Can follow and understand court proceedings',
+                    'communicate' => 'Can communicate relevant information to their advocate',
+                    'instruct' => 'Can instruct and participate meaningfully in their defence',
+                    'evidence' => 'Can understand and respond to evidence presented',
+                ], 'wide', 'options' => ['intact' => 'Intact', 'impaired' => 'Impaired', 'uncertain' => 'Uncertain'], 'detail' => 'Clinical observations / evidence'],
+                ['radio', 'fitness_opinion', 'Overall clinical opinion on fitness to plead', ['fit' => 'Fit to plead', 'unfit' => 'Unfit to plead at present', 'further' => 'Requires further assessment', 'undetermined' => 'Unable to determine'], 'wide'],
+                ['textarea', 'fitness_reasoning', 'Clinical reasoning and recommendations', null, 'wide', 'rows' => 4],
+            ]],
+            'J' => ['Mental state at the time of the alleged offence', [
+                ['textarea', 'mso_information', 'Available information about mental state around the time of the alleged offence', null, 'wide'],
+                ['textarea', 'mso_evidence', 'Evidence of psychosis, mood disturbance, cognitive impairment, intoxication or other relevant mental state', null, 'wide'],
+                ['textarea', 'mso_collateral', 'Evidence from witness accounts, police records, medical records and collateral history', null, 'wide'],
+                ['radio', 'mso_opinion', 'Clinical opinion on mental state at the time', ['significant' => 'Evidence suggests significant mental disturbance', 'none' => 'No significant mental disturbance established', 'insufficient' => 'Insufficient information', 'further' => 'Further assessment required'], 'wide'],
+                ['textarea', 'mso_limitations', 'Clinical formulation and limitations of opinion', null, 'wide'],
+            ]],
+            'K' => ['Risk assessment', [
+                ['grid', 'risk', 'Risk domain', [
+                    'suicide' => 'Suicide and self-harm', 'violence' => 'Violence or aggression towards others', 'vulnerable' => 'Risk to vulnerable persons',
+                    'absconding' => 'Absconding or escape risk', 'substance' => 'Substance-related risk', 'self_neglect' => 'Self-neglect and vulnerability',
+                    'deterioration' => 'Risk of deterioration in mental state',
+                ], 'wide', 'options' => self::RISK, 'detail' => 'Evidence / risk factors'],
+                ['textarea', 'protective', 'Protective factors and risk management plan', null, 'wide'],
+            ]],
+            'L' => ['Physical examination and investigations', [
+                ['info', 'vitals'],
+                ['text', 'vital_signs', 'Vital signs', 'BP, pulse, temp, RR, SpO₂'],
+                ['textarea', 'physical_exam', 'Relevant physical findings', null, null, 'col' => 'physical_exam'],
+                ['textarea', 'neuro_exam', 'Neurological examination'],
+                ['textarea', 'investigations', 'Laboratory investigations and results', null, null, 'col' => 'investigations'],
+                ['textarea', 'imaging', 'Neuroimaging, EEG or other investigations and results'],
+                ['textarea', 'further_investigations', 'Further investigations recommended', null, 'wide'],
+            ]],
+            'M' => ['Clinical formulation and diagnosis', [
+                ['textarea', 'formulation', 'Biopsychosocial formulation and relevant forensic considerations', null, 'wide', 'col' => 'formulation', 'rows' => 6],
+            ], 'component' => 'diagnosis'],
+            'N' => ['Management and recommendations', [
+                ['checks', 'recommendations', 'Recommendations', [
+                    'treatment' => 'Psychiatric treatment initiated / continued', 'diagnostic' => 'Further diagnostic evaluation required',
+                    'admission' => 'Inpatient admission recommended', 'outpatient' => 'Outpatient follow-up recommended',
+                    'psychology' => 'Psychological assessment / therapy', 'substance' => 'Substance use treatment',
+                    'forensic' => 'Further forensic assessment', 'other' => 'Other',
+                ], 'wide'],
+                ['textarea', 'court_recommendations', 'Detailed treatment plan, referrals, follow-up and recommendations to court', null, 'wide', 'rows' => 5],
+            ], 'component' => 'plan'],
+            'O' => ['Documents and attachments', [
+                ['checks', 'documents', 'Documents reviewed / attached', [
+                    'court_order' => 'Court order / referral letter', 'charge_sheet' => 'Charge sheet', 'police' => 'Police abstract / investigation records',
+                    'records' => 'Previous medical / psychiatric records', 'collateral' => 'Collateral history / witness information',
+                    'lab' => 'Laboratory / imaging reports', 'other' => 'Other supporting documents',
+                ], 'wide'],
+                ['textarea', 'attachments', 'Attachment references / document descriptions', null, 'wide'],
+            ]],
+            'P' => ['Psychiatrist’s certification', [
+                ['info', 'certification'],
+                ['text', 'designation', 'Designation', 'e.g. Consultant Psychiatrist'],
+                ['radio', 'assessment_status', 'Assessment status', ['draft' => 'Draft', 'completed' => 'Completed', 'further' => 'Requires further assessment', 'finalized' => 'Report finalized'], 'wide'],
+                ['textarea', 'certification_comments', 'Additional comments', null, 'wide'],
+                ['checks', 'certify', 'Certification', [
+                    'yes' => 'I certify that I conducted the assessment documented above and that this record accurately reflects the information available to me, my clinical observations and my professional opinion. I have identified relevant limitations and sources of information where applicable.',
+                ], 'wide'],
+            ]],
+        ];
+    }
+
     /** Normalise a field definition array into named keys. */
     public static function field(array $f): array
     {
@@ -254,11 +435,12 @@ class ClerkingForms
     /** All fields of a form, flattened. */
     public static function fields(string $type): array
     {
-        if ($type !== 'child') {
+        $defs = self::definitions($type);
+        if (! $defs) {
             return [];
         }
 
-        return collect(self::child())->flatMap(fn ($s) => $s[1])->map(fn ($f) => self::field($f))
+        return collect($defs)->flatMap(fn ($s) => $s[1])->map(fn ($f) => self::field($f))
             ->filter(fn ($f) => ! in_array($f['type'], ['info', 'heading'], true))->values()->all();
     }
 
@@ -307,9 +489,11 @@ class ClerkingForms
         }
 
         // Overall risk = the highest rated domain.
-        if ($type === 'child') {
+        if (array_key_exists('risk', $extra)) {
             $levels = collect($extra['risk'] ?? [])->pluck('v')->filter();
             $cols['risk_level'] = $levels->contains('high') ? 'high' : ($levels->contains('moderate') ? 'moderate' : ($levels->contains('low') ? 'low' : null));
+        }
+        if ($type === 'child') {
             if ($extra['weight'] ?? null) {
                 $h = (float) ($extra['height'] ?? 0) / 100;
                 $extra['bmi'] = $h > 0 ? (string) round((float) $extra['weight'] / ($h * $h), 1) : null;
@@ -325,6 +509,28 @@ class ClerkingForms
     public static function signingErrors(string $type, array $cols, array $extra): array
     {
         $errors = [];
+
+        if ($type === 'forensic') {
+            $reasons = $extra['referral_reasons'] ?? [];
+            if (! $reasons) {
+                $errors['extra.referral_reasons'] = 'Tick the reason for forensic referral (section B).';
+            }
+            if (in_array('fitness', $reasons, true) && blank($extra['fitness_opinion'] ?? null)) {
+                $errors['extra.fitness_opinion'] = 'Fitness to plead was asked – give the overall clinical opinion (section I).';
+            }
+            if (in_array('mso', $reasons, true) && blank($extra['mso_opinion'] ?? null)) {
+                $errors['extra.mso_opinion'] = 'Mental state at the time of the alleged offence was asked – give the clinical opinion (section J).';
+            }
+            if (! collect($extra['risk'] ?? [])->pluck('v')->filter()->count()) {
+                $errors['extra.risk'] = 'Rate at least one risk domain (section K) before signing.';
+            }
+            if (! in_array('yes', $extra['certify'] ?? [], true)) {
+                $errors['extra.certify'] = 'Tick the psychiatrist’s certification (section P) before signing.';
+            }
+
+            return $errors;
+        }
+
         if ($type !== 'child') {
             return $errors;
         }

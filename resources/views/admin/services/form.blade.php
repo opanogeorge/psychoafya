@@ -60,6 +60,15 @@
                         <label for="sort_order" class="label">Display order</label>
                         <input id="sort_order" type="number" min="0" name="sort_order" value="{{ old('sort_order', $service->sort_order ?? 0) }}" class="input">
                     </div>
+                    <div class="col-span-2">
+                        <label for="clerking_form" class="label">Clerking form</label>
+                        <select id="clerking_form" name="clerking_form" class="input">
+                            @foreach (\App\Support\ClerkingForms::SERVICE_CHOICES as $k => $l)
+                                <option value="{{ $k }}" @selected(old('clerking_form', $service->clerking_form ?? 'auto') === $k)>{{ $l }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-slate-500">The form doctors get when clerking a patient booked for this service. Use <em>Forensic</em> for the forensic psychiatry clinic.</p>
+                    </div>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>

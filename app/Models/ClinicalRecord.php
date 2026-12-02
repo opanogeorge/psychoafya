@@ -83,6 +83,12 @@ class ClinicalRecord extends Model
         return $this->form_type === 'child';
     }
 
+    /** Forms rendered from a definition (child, forensic…) rather than the fixed adult layout. */
+    public function isGenericForm(): bool
+    {
+        return \App\Support\ClerkingForms::definitions($this->form_type ?? 'adult') !== [];
+    }
+
     public function formName(): string
     {
         return \App\Support\ClerkingForms::TYPES[$this->form_type ?? 'adult'] ?? 'Adult';

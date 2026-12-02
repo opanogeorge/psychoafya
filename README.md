@@ -1,4 +1,4 @@
-# Psycho Afia: Laravel site with patient and doctor portals (v16.2)
+# Psycho Afia: Laravel site with patient and doctor portals (v17)
 
 These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 through Vite.
 
@@ -14,6 +14,29 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 3. Log in as admin and work through the **Finish setting up your site** checklist on the dashboard.
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
+
+## What's new in v17: forensic psychiatry clerking & assessment form
+- **Clerking form chosen by service/clinic**: Admin → Services → each service has a **Clerking form** setting: *Automatic – by age* (child & adolescent / adult), *Adult*, *Child & adolescent* or **Forensic**. Services with "forensic" in their name are set to Forensic on upgrade.
+- The doctor can still change the form on a draft with **Use another form**, and sees a note when the service or the patient's age suggests a different one.
+- **Forensic form** follows the JOOTRH Department of Mental Health form, sections **A–P**:
+  - **A** identification and next of kin;
+  - **B** court, case number, judicial officer, referral reasons and the court's questions;
+  - **C** alleged offence, legal status, circumstances (with source), legal history and documents reviewed;
+  - **D** presenting complaints and behaviour around the alleged offence (reported vs verified);
+  - **E** past psychiatric, violence, medical, medication and substance history;
+  - **F** personal and social history;
+  - **G** mental status examination;
+  - **H** cognitive assessment (MoCA / MMSE);
+  - **I** **fitness to plead**: 7 abilities rated Intact / Impaired / Uncertain with evidence, the overall opinion and reasoning;
+  - **J** **mental state at the time of the alleged offence**, with the opinion and its limitations;
+  - **K** a 7-domain risk grid; the overall risk is set to the highest rating;
+  - **L** physical examination and investigations (vitals from triage);
+  - **M** formulation and the shared **ICD-11 diagnosis search** (primary / secondary / differential);
+  - **N** recommendations, plus the shared prescribing, plan and follow-up;
+  - **O** documents;
+  - **P** the psychiatrist's certification: name, registration number and electronic signature are filled in automatically; designation and assessment status are entered.
+- **Signing a forensic record** also requires: a referral reason; a fitness-to-plead opinion if fitness was asked; a mental-state-at-the-time opinion if that was asked; at least one risk rating; and the certification box ticked.
+- Identification and court-case details carry over to the next forensic assessment of the same patient. The print view includes the certification block and the legal note.
 
 ## What's new in v16.2: general UI polish
 - **Styled confirmation dialog** replaces the browser's grey confirm box everywhere (`data-confirm`). It's red with a warning icon for destructive actions (delete, cancel, reject, revoke…). Esc or Cancel closes it.

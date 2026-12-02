@@ -24,7 +24,7 @@ class Service extends Model
 
     protected $fillable = [
         'name', 'slug', 'summary', 'description', 'icon', 'image_path',
-        'duration_minutes', 'fee', 'fee_note', 'payment_exempt', 'express_available', 'express_fee', 'offers_telehealth', 'is_active', 'sort_order',
+        'duration_minutes', 'fee', 'fee_note', 'payment_exempt', 'express_available', 'express_fee', 'offers_telehealth', 'clerking_form', 'is_active', 'sort_order',
     ];
 
     protected function casts(): array

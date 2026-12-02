@@ -20,7 +20,7 @@
 
 @elseif ($type === 'info' && $key === 'demographics')
     <div class="grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-4 lg:col-span-2">
-        <div><p class="text-xs text-slate-500">Child’s full name</p><p class="font-medium">{{ $appointment->full_name }}</p></div>
+        <div><p class="text-xs text-slate-500">{{ $record->form_type === 'child' ? 'Child’s full name' : 'Patient’s full name' }}</p><p class="font-medium">{{ $appointment->full_name }}</p></div>
         <div><p class="text-xs text-slate-500">Date of birth</p><p class="font-medium">{{ $appointment->dob()?->format('j M Y') ?? 'Not recorded' }}</p></div>
         <div>
             <p class="text-xs text-slate-500">Age</p>
@@ -38,6 +38,20 @@
 
 @elseif ($type === 'info' && $key === 'safeguarding')
     <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 lg:col-span-2">Complete sensitively and privately where appropriate. Follow hospital child protection and reporting procedures.</p>
+
+@elseif ($type === 'info' && $key === 'forensic_note')
+    <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 lg:col-span-2">Confidential forensic record. Record the source of each material fact, distinguish reported information from direct clinical observation, and don’t present an allegation as an established fact.</p>
+
+@elseif ($type === 'info' && $key === 'fitness_note')
+    <p class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 lg:col-span-2">Assess each ability separately and record the clinical evidence supporting the rating. This section documents a clinical opinion and does not replace the court’s legal determination.</p>
+
+@elseif ($type === 'info' && $key === 'certification')
+    <div class="grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-3 lg:col-span-2">
+        <div><p class="text-xs text-slate-500">Assessing psychiatrist</p><p class="font-medium">{{ ($record->signer ?? auth()->user())->display_name }}</p></div>
+        <div><p class="text-xs text-slate-500">Professional registration no.</p><p class="font-medium">{{ ($record->signer ?? auth()->user())->doctorProfile?->registration_number ?: '—' }}</p></div>
+        <div><p class="text-xs text-slate-500">Electronic signature / staff ID</p><p class="font-medium">{{ $record->isSigned() ? 'Signed '.$record->signed_at->format('j M Y, g:i a').' · ID '.$record->signed_by : 'Applied when you click “Sign & finish”' }}</p></div>
+    </div>
+    <p class="rounded-xl border border-slate-200 px-4 py-3 text-xs leading-relaxed text-slate-600 lg:col-span-2">Fitness to plead and criminal responsibility are distinct forensic questions. The psychiatrist provides a reasoned clinical opinion based on the evidence available; the court retains responsibility for legal determinations.</p>
 
 @elseif ($type === 'info' && $key === 'vitals')
     @if ($triage)

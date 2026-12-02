@@ -72,8 +72,8 @@
             </section>
         @endif
 
-        @if ($record->isChildForm())
-            @include('clinical.partials.child-record')
+        @if ($record->isGenericForm())
+            @include('clinical.partials.form-record')
         @else
         @if ($history)
             <section class="mt-6">
