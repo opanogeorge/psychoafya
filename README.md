@@ -15,6 +15,10 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
 
+## v18.1 fix
+
+- Fixed the error when previewing the General / Child forms (*ClinicalRecord::x(): Argument #1 must be of type string, null given*). Sub-headings and guidance notes no longer try to read a saved answer.
+
 ## What's new in v18: clerking form builder
 
 **Clinical → Clerking forms** now lets admins (permission *Manage clerking forms*, given automatically to roles that can manage services) build their own forms.

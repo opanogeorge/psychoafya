@@ -793,8 +793,8 @@ class ClerkingForms
         }
 
         $type = $f[0];
-        if ($type === 'heading') {
-            return ['type' => 'heading', 'key' => null, 'label' => $f[1] ?? '', 'hint' => null, 'wide' => true, 'choices' => []];
+        if ($type === 'heading' || $type === 'note') {
+            return ['type' => $type, 'key' => null, 'label' => $f[1] ?? '', 'hint' => null, 'wide' => true, 'choices' => []];
         }
         $out = ['type' => $type, 'key' => $f[1] ?? null, 'label' => $f[2] ?? null];
 

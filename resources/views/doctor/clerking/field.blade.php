@@ -3,7 +3,11 @@
     $type = $f['type'];
     $key = $f['key'];
     $wide = $f['wide'] || in_array($type, ['grid', 'milestones', 'heading', 'info', 'note'], true);
-    if (! empty($f['col'])) {
+    if (in_array($type, ['heading', 'note', 'info'], true) || ($key === null && empty($f['col']))) {
+        $name = null;
+        $value = null;
+        $errKey = null;
+    } elseif (! empty($f['col'])) {
         $name = str_starts_with($f['col'], 'mse.') ? 'mse['.substr($f['col'], 4).']' : $f['col'];
         $value = old($f['col'], \App\Support\ClerkingForms::display($f, $record));
         $errKey = $f['col'];

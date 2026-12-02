@@ -95,8 +95,11 @@ class ClinicalRecord extends Model
     }
 
     /** A value from the form-specific answers. */
-    public function x(string $key, $default = null)
+    public function x(?string $key, $default = null)
     {
+        if ($key === null || $key === '') {
+            return $default;
+        }
         return data_get($this->extra ?? [], $key, $default);
     }
 }

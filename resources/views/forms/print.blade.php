@@ -69,7 +69,7 @@
                                 @endforeach
                             </div>
                         @elseif ($t === 'info')
-                            @if (isset($notes[$f['key']]))<p class="col-span-2 rounded border border-slate-300 px-2 py-1.5 text-[11px] text-slate-600">{{ $notes[$f['key']] }}</p>@endif
+                            @if ($f['key'] !== null && isset($notes[$f['key']]))<p class="col-span-2 rounded border border-slate-300 px-2 py-1.5 text-[11px] text-slate-600">{{ $notes[$f['key']] }}</p>@endif
                         @elseif ($t === 'grid')
                             <table class="col-span-2 w-full border-collapse text-[12px]">
                                 <thead><tr class="bg-slate-50"><th class="border border-slate-300 px-2 py-1 text-left">{{ $f['label'] }}</th>@foreach ($f['options'] as $o)<th class="w-16 border border-slate-300 px-1 py-1">{{ $o }}</th>@endforeach<th class="border border-slate-300 px-2 py-1 text-left">{{ $f['detail'] ?? 'Details' }}</th></tr></thead>
