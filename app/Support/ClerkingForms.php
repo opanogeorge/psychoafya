@@ -14,7 +14,8 @@ use Illuminate\Support\Carbon;
  */
 class ClerkingForms
 {
-    public const TYPES = [
+    /** Built-in forms (defined in code; cannot be deleted). */
+    public const SYSTEM_TYPES = [
         'general' => 'General psychiatry clerkship (Part 4A)',
         'adult' => 'Adult psychiatric clerking',
         'child' => 'Child & adolescent psychiatric clerking',
@@ -22,42 +23,210 @@ class ClerkingForms
     ];
 
     /** Short names and badge colours (classes written out in full for Tailwind). */
-    public const STYLE = [
+    public const SYSTEM_STYLE = [
         'general' => ['General psychiatry', 'bg-sky-50 text-sky-800 ring-sky-600/20', 'bg-sky-50 text-sky-700'],
         'adult' => ['Adult (short)', 'bg-brand-50 text-brand-800 ring-brand-600/20', 'bg-brand-50 text-brand-700'],
         'child' => ['Child & adolescent', 'bg-violet-50 text-violet-800 ring-violet-600/20', 'bg-violet-50 text-violet-700'],
         'forensic' => ['Forensic', 'bg-amber-50 text-amber-900 ring-amber-600/20', 'bg-amber-50 text-amber-800'],
     ];
 
-    /** Service setting: which form a booking for that service uses. */
-    public const SERVICE_CHOICES = [
-        'auto' => 'Automatic – by age (child & adolescent / adult)',
-        'general' => 'General psychiatry clerkship (Part 4A)',
-        'adult' => 'Adult psychiatric clerking (short)',
-        'child' => 'Child & adolescent psychiatric clerking',
-        'forensic' => 'Forensic psychiatry clerking & assessment',
-    ];
 
     /** The form an appointment should start with: the service's form, or by age. */
     public static function typeFor(\App\Models\Appointment $a): string
     {
         $chosen = $a->service?->clerking_form;
-        if ($chosen && $chosen !== 'auto' && array_key_exists($chosen, self::TYPES)) {
+        if ($chosen && $chosen !== 'auto' && array_key_exists($chosen, self::types())) {
             return $chosen;
         }
 
         return self::typeForAge($a->ageYears());
     }
 
-    /** Section definitions for a generic (non-adult) form. */
+    /** Colours for custom forms: name => [pill classes, chip classes] (written out in full for Tailwind). */
+    public const PALETTE = [
+        'brand' => ['bg-brand-50 text-brand-800 ring-brand-600/20', 'bg-brand-50 text-brand-700'],
+        'sky' => ['bg-sky-50 text-sky-800 ring-sky-600/20', 'bg-sky-50 text-sky-700'],
+        'violet' => ['bg-violet-50 text-violet-800 ring-violet-600/20', 'bg-violet-50 text-violet-700'],
+        'amber' => ['bg-amber-50 text-amber-900 ring-amber-600/20', 'bg-amber-50 text-amber-800'],
+        'emerald' => ['bg-emerald-50 text-emerald-800 ring-emerald-600/20', 'bg-emerald-50 text-emerald-700'],
+        'rose' => ['bg-rose-50 text-rose-800 ring-rose-600/20', 'bg-rose-50 text-rose-700'],
+        'slate' => ['bg-slate-100 text-slate-700 ring-slate-500/20', 'bg-slate-100 text-slate-700'],
+    ];
+
+    /** Standard record fields a custom form field can be linked to (keeps summaries, history and printouts working). */
+    public const COLUMNS = [
+        'presenting_complaint' => 'Presenting complaint',
+        'history_presenting' => 'History of presenting complaint',
+        'informant' => 'Informant',
+        'past_psychiatric' => 'Past psychiatric history',
+        'past_medical' => 'Past medical history',
+        'medications' => 'Current medications',
+        'allergies' => 'Allergies',
+        'family_history' => 'Family history',
+        'personal_social' => 'Personal & social history',
+        'substance_use' => 'Substance use',
+        'forensic_history' => 'Forensic / legal history',
+        'premorbid_personality' => 'Premorbid personality',
+        'mse.appearance' => 'MSE – appearance & behaviour',
+        'mse.speech' => 'MSE – speech',
+        'mse.mood' => 'MSE – mood & affect',
+        'mse.thought' => 'MSE – thought',
+        'mse.perception' => 'MSE – perception',
+        'mse.cognition' => 'MSE – cognition',
+        'mse.insight' => 'MSE – insight & judgement',
+        'physical_exam' => 'Physical examination',
+        'investigations' => 'Investigations',
+        'formulation' => 'Formulation',
+        'plan_psychological' => 'Psychological interventions',
+        'risk_level' => 'Overall risk (Low / Moderate / High)',
+    ];
+
+    /** Standard blocks a custom form can include. */
+    public const BLOCKS = [
+        'demographics' => 'Patient details (name, date of birth, age, sex)',
+        'vitals' => 'Note: vitals pre-filled from triage',
+        'safeguarding' => 'Safeguarding guidance note',
+        'forensic_note' => 'Forensic confidentiality note',
+        'fitness_note' => 'Fitness-to-plead guidance note',
+        'screening' => 'Screening tools guidance note',
+        'certification' => 'Psychiatrist’s certification (name, registration no., e-signature)',
+    ];
+
+    private static ?\Illuminate\Support\Collection $rowsCache = null;
+
+    /** Rows of the clerking_forms table (empty before the migration has run). */
+    public static function rows(): \Illuminate\Support\Collection
+    {
+        if (self::$rowsCache === null) {
+            try {
+                self::$rowsCache = \App\Models\ClerkingForm::orderBy('sort_order')->orderBy('name')->get()->keyBy('key');
+            } catch (\Throwable) {
+                self::$rowsCache = collect();
+            }
+        }
+
+        return self::$rowsCache;
+    }
+
+    public static function flush(): void
+    {
+        self::$rowsCache = null;
+    }
+
+    public static function isSystem(string $type): bool
+    {
+        return array_key_exists($type, self::SYSTEM_TYPES);
+    }
+
+    /** All forms: key => full name. $activeOnly hides forms that were switched off. */
+    public static function types(bool $activeOnly = false): array
+    {
+        $rows = self::rows();
+        $out = [];
+        foreach (self::SYSTEM_TYPES as $key => $name) {
+            if (! $activeOnly || ($rows[$key]->is_active ?? true)) {
+                $out[$key] = $name;
+            }
+        }
+        foreach ($rows as $key => $row) {
+            if (! $row->is_system && (! $activeOnly || $row->is_active)) {
+                $out[$key] = $row->name;
+            }
+        }
+
+        return $out;
+    }
+
+    /** [short name, pill classes, chip classes] */
+    public static function style(string $type): array
+    {
+        if (isset(self::SYSTEM_STYLE[$type])) {
+            return self::SYSTEM_STYLE[$type];
+        }
+        $row = self::rows()[$type] ?? null;
+        [$pill, $chip] = self::PALETTE[$row?->color ?? 'slate'] ?? self::PALETTE['slate'];
+
+        return [$row?->short_name ?: ($row?->name ?? $type), $pill, $chip];
+    }
+
+    /** Service setting choices: auto + every active form. */
+    public static function serviceChoices(): array
+    {
+        return ['auto' => 'Automatic – by age (child & adolescent / adult)'] + self::types(true);
+    }
+
+    /** Section definitions for a form rendered generically (everything except the fixed adult layout). */
     public static function definitions(string $type): array
     {
         return match ($type) {
             'general' => self::general(),
             'child' => self::child(),
             'forensic' => self::forensic(),
-            default => [],
+            'adult' => [],
+            default => self::customSections($type),
         };
+    }
+
+    /** A custom form's stored definition in section format: ['A' => [title, [fields], 'component' => …], …] */
+    public static function customSections(string $type): array
+    {
+        $def = self::rows()[$type]->definition ?? null;
+        if (! is_array($def) || empty($def['sections'])) {
+            return [];
+        }
+        $out = [];
+        foreach (array_values($def['sections']) as $i => $sec) {
+            $letter = $i < 26 ? chr(65 + $i) : 'S'.($i + 1);
+            $entry = [$sec['title'] ?? 'Section', $sec['fields'] ?? []];
+            if (! empty($sec['component'])) {
+                $entry['component'] = $sec['component'];
+            }
+            $out[$letter] = $entry;
+        }
+
+        return $out;
+    }
+
+    public static function hasComponent(string $type, string $component): bool
+    {
+        if ($type === 'adult') {
+            return true;
+        }
+
+        return collect(self::definitions($type))->contains(fn ($s) => ($s['component'] ?? null) === $component);
+    }
+
+    public static function mapsColumn(string $type, string $col): bool
+    {
+        if ($type === 'adult') {
+            return true;
+        }
+
+        return collect(self::fields($type))->contains(fn ($f) => ($f['col'] ?? null) === $col);
+    }
+
+    /** Convert a form (any) into the storable custom-definition format – used for "Duplicate". */
+    public static function toStorable(string $type): array
+    {
+        return ['sections' => collect(self::outline($type))->map(fn ($sec) => array_filter([
+            'title' => $sec[0],
+            'component' => $sec['component'] ?? null,
+            'fields' => collect($sec[1])->map(function ($raw) {
+                $f = self::field($raw);
+                // The short adult outline has no links yet: link fields whose key is a standard field.
+                if (empty($f['col']) && array_key_exists((string) $f['key'], self::COLUMNS)) {
+                    $f['col'] = $f['key'];
+                }
+                if (! empty($f['col']) && ! array_key_exists($f['col'], self::COLUMNS)) {
+                    unset($f['col']);
+                }
+                if (str_contains((string) $f['key'], '.')) {
+                    $f['key'] = str_replace('.', '_', $f['key']);
+                }
+
+                return array_filter($f, fn ($v) => $v !== null && $v !== false && $v !== []);
+            })->values()->all(),
+        ], fn ($v) => $v !== null))->values()->all()];
     }
 
     /** Which form a patient of this age gets (null age = adult, with a prompt to record the DOB). */
@@ -612,7 +781,21 @@ class ClerkingForms
     /** Normalise a field definition array into named keys. */
     public static function field(array $f): array
     {
+        if (isset($f['type'])) { // stored (custom) format
+            return [
+                'type' => $f['type'],
+                'key' => $f['key'] ?? null,
+                'label' => $f['label'] ?? null,
+                'hint' => $f['hint'] ?? null,
+                'wide' => ! empty($f['wide']),
+                'choices' => $f['choices'] ?? [],
+            ] + array_intersect_key($f, array_flip(['col', 'required', 'rows', 'options', 'detail', 'step', 'readonly']));
+        }
+
         $type = $f[0];
+        if ($type === 'heading') {
+            return ['type' => 'heading', 'key' => null, 'label' => $f[1] ?? '', 'hint' => null, 'wide' => true, 'choices' => []];
+        }
         $out = ['type' => $type, 'key' => $f[1] ?? null, 'label' => $f[2] ?? null];
 
         if (in_array($type, ['radio', 'checks', 'grid', 'milestones'], true)) {
@@ -641,7 +824,7 @@ class ClerkingForms
         }
 
         return collect($defs)->flatMap(fn ($s) => $s[1])->map(fn ($f) => self::field($f))
-            ->filter(fn ($f) => ! in_array($f['type'], ['info', 'heading'], true))->values()->all();
+            ->filter(fn ($f) => ! in_array($f['type'], ['info', 'heading', 'note'], true))->values()->all();
     }
 
     /**
@@ -712,6 +895,31 @@ class ClerkingForms
     public static function signingErrors(string $type, array $cols, array $extra): array
     {
         $errors = [];
+
+        if (! self::isSystem($type)) {
+            foreach (self::fields($type) as $f) {
+                if (empty($f['required']) || ($f['col'] ?? null) === 'presenting_complaint') {
+                    continue;
+                }
+                if (! empty($f['col'])) {
+                    $v = str_starts_with($f['col'], 'mse.') ? ($cols['mse'][substr($f['col'], 4)] ?? null) : ($cols[$f['col']] ?? null);
+                    $errKey = $f['col'];
+                } else {
+                    $v = $extra[$f['key']] ?? null;
+                    $errKey = 'extra.'.$f['key'];
+                    if ($f['type'] === 'grid') {
+                        $v = collect($v ?? [])->pluck('v')->filter()->all();
+                    } elseif ($f['type'] === 'milestones') {
+                        $v = array_filter((array) $v);
+                    }
+                }
+                if (blank($v)) {
+                    $errors[$errKey] = '“'.$f['label'].'” is required before signing.';
+                }
+            }
+
+            return $errors;
+        }
 
         if ($type === 'general') {
             if (blank($cols['risk_level'] ?? null)) {

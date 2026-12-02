@@ -91,7 +91,7 @@ class ClinicalRecord extends Model
 
     public function formName(): string
     {
-        return \App\Support\ClerkingForms::TYPES[$this->form_type ?? 'adult'] ?? 'Adult';
+        return \App\Support\ClerkingForms::types()[$this->form_type ?? 'adult'] ?? ucfirst((string) $this->form_type);
     }
 
     /** A value from the form-specific answers. */

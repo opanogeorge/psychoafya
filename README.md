@@ -15,6 +15,22 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
 
+## What's new in v18: clerking form builder
+
+**Clinical → Clerking forms** now lets admins (permission *Manage clerking forms*, given automatically to roles that can manage services) build their own forms.
+
+- **New form**: name, short name, colour and description, then sections and fields. Field types: short text, long text, date, number, single choice, tick list, table (rows × answer columns, e.g. Present/Absent + details), list of short answers, sub-heading, guidance note, and standard blocks (demographics, vitals, safeguarding, screening, certification…).
+- Each section can carry the shared **ICD-11 diagnosis** block or the **prescribing & plan** block (stock, medication plan, follow-up); each can be used once per form.
+- Fields can be **required before signing**, full width, and **linked to a standard field** (presenting complaint, history, impression, overall risk…) so summaries, the patient record and reports keep working.
+- Move fields and sections up/down, duplicate or delete them; unsaved changes are warned about.
+- **Edit** custom forms at any time. Field and option keys stay the same when you rename them, so answers already saved in patient records keep their meaning.
+- **Duplicate** any form – including the built-in ones – to start from it. Copies start hidden until you switch them on.
+- **Hide / Show** removes a form from doctors' choices and the service list without touching old records. The child form and the adult default can't be hidden.
+- **Delete** works on custom forms only. A form that's already used by records or services is hidden instead of deleted. **Built-in forms (General, Adult, Child & Adolescent, Forensic) can never be edited or deleted** – duplicate them instead.
+- Custom forms appear in the Services "Clerking form" choice, in the doctor's form switcher, in Preview / Print blank, and print with the clinical record.
+
+Run `php artisan migrate` (adds the `clerking_forms` table and seeds the built-in forms).
+
 ## What's new in v17.2: preview the clerking forms
 - **Clerking forms** page: Admin → Clinical → *Clerking forms*, and Doctor → Clinic → *Clerking forms*.
   - A card for each form (General psychiatry, Adult (short), Child & adolescent, Forensic) shows the number of sections and fields, how many records use it, and **which services use it**, including *Automatic* services by age.

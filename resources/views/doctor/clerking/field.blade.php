@@ -2,7 +2,7 @@
 @php
     $type = $f['type'];
     $key = $f['key'];
-    $wide = $f['wide'] || in_array($type, ['grid', 'milestones', 'heading', 'info'], true);
+    $wide = $f['wide'] || in_array($type, ['grid', 'milestones', 'heading', 'info', 'note'], true);
     if (! empty($f['col'])) {
         $name = str_starts_with($f['col'], 'mse.') ? 'mse['.substr($f['col'], 4).']' : $f['col'];
         $value = old($f['col'], \App\Support\ClerkingForms::display($f, $record));
@@ -16,7 +16,10 @@
 @endphp
 
 @if ($type === 'heading')
-    <h4 class="border-t border-slate-100 pt-4 text-sm font-semibold uppercase tracking-wide text-slate-500 lg:col-span-2">{{ $rawField[1] }}</h4>
+    <h4 class="border-t border-slate-100 pt-4 text-sm font-semibold uppercase tracking-wide text-slate-500 lg:col-span-2">{{ $f['label'] }}</h4>
+
+@elseif ($type === 'note')
+    <p class="whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 lg:col-span-2">{{ $f['label'] }}</p>
 
 @elseif ($type === 'info' && $key === 'demographics')
     <div class="grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-4 lg:col-span-2">

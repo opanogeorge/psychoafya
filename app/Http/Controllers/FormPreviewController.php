@@ -14,15 +14,15 @@ class FormPreviewController extends Controller
     public function index(Request $request)
     {
         $services = Service::orderBy('name')->get(['id', 'name', 'clerking_form', 'is_active']);
-        $usage = collect(ClerkingForms::TYPES)->keys()->mapWithKeys(fn ($t) => [$t => $services->filter(fn ($s) => ($s->clerking_form ?: 'auto') === $t)->values()]);
+        $usage = collect(ClerkingForms::types())->keys()->mapWithKeys(fn ($t) => [$t => $services->filter(fn ($s) => ($s->clerking_form ?: 'auto') === $t)->values()]);
         $auto = $services->filter(fn ($s) => ($s->clerking_form ?: 'auto') === 'auto')->values();
 
         return view('forms.index', [
             'usage' => $usage,
             'auto' => $auto,
-            'counts' => collect(ClerkingForms::TYPES)->keys()->mapWithKeys(fn ($t) => [$t => [
+            'counts' => collect(ClerkingForms::types())->keys()->mapWithKeys(fn ($t) => [$t => [
                 'sections' => count(ClerkingForms::outline($t)),
-                'fields' => collect(ClerkingForms::outline($t))->flatMap(fn ($s) => $s[1])->reject(fn ($f) => in_array($f[0], ['info', 'heading'], true))->count(),
+                'fields' => collect(ClerkingForms::outline($t))->flatMap(fn ($s) => $s[1])->reject(fn ($f) => in_array(ClerkingForms::field($f)['type'], ['info', 'heading', 'note'], true))->count(),
                 'used' => ClinicalRecord::where('form_type', $t)->count(),
             ]]),
             'routePrefix' => $this->prefix($request),
@@ -31,7 +31,7 @@ class FormPreviewController extends Controller
 
     public function show(Request $request, string $type)
     {
-        abort_unless(array_key_exists($type, ClerkingForms::TYPES), 404);
+        abort_unless(array_key_exists($type, ClerkingForms::types()), 404);
 
         // An example patient – never saved.
         $sampleAge = $type === 'child' ? 9 : 34;

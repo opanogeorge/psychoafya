@@ -89,6 +89,7 @@ class RoleController extends Controller
             'appointments.clinical_notes' => 'appointments.view',
             'appointments.triage' => 'appointments.view',
             'inventory.manage' => 'inventory.view',
+            'forms.manage' => 'appointments.view',
             'inventory.adjust' => 'inventory.view',
             'doctors.manage' => 'doctors.view',
             'doctors.approve' => 'doctors.view',

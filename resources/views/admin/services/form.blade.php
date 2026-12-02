@@ -63,7 +63,7 @@
                     <div class="col-span-2">
                         <label for="clerking_form" class="label">Clerking form</label>
                         <select id="clerking_form" name="clerking_form" class="input">
-                            @foreach (\App\Support\ClerkingForms::SERVICE_CHOICES as $k => $l)
+                            @foreach (\App\Support\ClerkingForms::serviceChoices() as $k => $l)
                                 <option value="{{ $k }}" @selected(old('clerking_form', $service->clerking_form ?? 'auto') === $k)>{{ $l }}</option>
                             @endforeach
                         </select>

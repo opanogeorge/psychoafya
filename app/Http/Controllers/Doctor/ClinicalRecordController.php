@@ -54,7 +54,7 @@ class ClinicalRecordController extends Controller
         ]);
 
         // Which form: the doctor may switch while the record is still a draft.
-        $formType = array_key_exists((string) $request->input('form_type'), ClerkingForms::TYPES) ? $request->input('form_type') : ($record->form_type ?: 'adult');
+        $formType = array_key_exists((string) $request->input('form_type'), ClerkingForms::types()) ? $request->input('form_type') : ($record->form_type ?: 'adult');
 
         // Record a missing date of birth / sex given on the clerking page.
         $this->saveDemographics($request, $appointment);
@@ -80,7 +80,11 @@ class ClinicalRecordController extends Controller
                 'prescriptions', 'prescriptions.*.drug', 'prescriptions.*.dose', 'prescriptions.*.route', 'prescriptions.*.frequency',
                 'prescriptions.*.duration', 'prescriptions.*.instructions', 'prescriptions.*.medicine_id', 'prescriptions.*.quantity', 'prescriptions.*.dispense',
                 'plan_medication', 'plan_psychological', 'plan_referrals', 'plan_other', 'patient_advice', 'follow_up_on', 'follow_up_note',
-            ]) + ['presenting_complaint' => $signing ? ['required', 'string', 'max:10000'] : ['nullable', 'string', 'max:10000'], 'extra' => ['nullable', 'array']];
+            ]) + ['presenting_complaint' => $signing && ClerkingForms::mapsColumn($formType, 'presenting_complaint') ? ['required', 'string', 'max:10000'] : ['nullable', 'string', 'max:10000'], 'extra' => ['nullable', 'array']];
+            // A custom form without a diagnosis block can be signed without one.
+            if (! ClerkingForms::hasComponent($formType, 'diagnosis')) {
+                $shared['diagnoses'] = ['nullable', 'array', 'max:10'];
+            }
             $data = \Illuminate\Support\Arr::except($request->validate($shared, $messages), ['extra']);
 
             [$cols, $extra] = ClerkingForms::clean($formType, $request->all());
@@ -139,7 +143,7 @@ class ClinicalRecordController extends Controller
     public function switchForm(Request $request, Appointment $appointment)
     {
         $this->mine($request, $appointment);
-        $data = $request->validate(['form_type' => ['required', \Illuminate\Validation\Rule::in(array_keys(ClerkingForms::TYPES))]]);
+        $data = $request->validate(['form_type' => ['required', \Illuminate\Validation\Rule::in(array_keys(ClerkingForms::types()))]]);
         $record = ClinicalRecords::forAppointment($appointment);
         abort_if($record->isSigned(), 403);
 
@@ -149,7 +153,7 @@ class ClinicalRecordController extends Controller
             $request->session()->put('clerking_form.'.$appointment->id, $data['form_type']);
         }
 
-        return redirect()->route('doctor.clerking.edit', $appointment)->with('status', 'Switched to the '.strtolower(ClerkingForms::TYPES[$data['form_type']]).' form.');
+        return redirect()->route('doctor.clerking.edit', $appointment)->with('status', 'Switched to the '.strtolower(ClerkingForms::types()[$data['form_type']] ?? $data['form_type']).' form.');
     }
 
     /** Date of birth / sex entered on the clerking page fills gaps on the booking and the patient's profile. */

@@ -19,6 +19,7 @@ class Permissions
                 'appointments.manage' => ['Manage appointments', 'Confirm, reschedule, assign a clinician and cancel.'],
                 'appointments.triage' => ['Triage patients', 'Record vital signs and the urgency category, and use the triage queue.'],
                 'appointments.clinical_notes' => ['See clinical notes', 'Read clinicians’ notes and clerking records (read-only). Give this only to clinical staff.'],
+                'forms.manage' => ['Manage clerking forms', 'Create, edit, duplicate, hide and delete custom clerking forms.'],
                 'appointments.delete' => ['Delete appointments', 'Permanently remove requests (e.g. spam).'],
             ],
             'Clinic schedule' => [

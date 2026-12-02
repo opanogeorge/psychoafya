@@ -54,21 +54,21 @@
                 · {{ $appointment->visitDate()->format('D j M Y') }}
             </p>
             <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ring-1 ring-inset {{ \App\Support\ClerkingForms::STYLE[$formType][1] }}">
-                    <x-icon name="file-text" class="size-3.5" /> {{ \App\Support\ClerkingForms::TYPES[$formType] }}
+                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ring-1 ring-inset {{ \App\Support\ClerkingForms::style($formType)[1] }}">
+                    <x-icon name="file-text" class="size-3.5" /> {{ (\App\Support\ClerkingForms::types()[$formType] ?? $formType) }}
                 </span>
                 @unless ($locked)
                     <form method="POST" action="{{ route('doctor.clerking.form', $appointment) }}" class="inline-flex items-center gap-1.5" data-confirm="Switch form? Anything typed and not yet saved on this page will be lost.">
                         @csrf
                         <label for="switch_form" class="text-slate-500">Use another form:</label>
                         <select id="switch_form" name="form_type" class="rounded-lg border border-slate-200 bg-white py-1 pl-2 text-xs text-slate-700" onchange="this.form.requestSubmit()">
-                            @foreach (\App\Support\ClerkingForms::TYPES as $k => $l)
-                                <option value="{{ $k }}" @selected($k === $formType)>{{ \App\Support\ClerkingForms::STYLE[$k][0] }}</option>
+                            @foreach (\App\Support\ClerkingForms::types(true) + [$formType => $formType] as $k => $l)
+                                <option value="{{ $k }}" @selected($k === $formType)>{{ \App\Support\ClerkingForms::style($k)[0] }}</option>
                             @endforeach
                         </select>
                     </form>
                     @if ($suggested !== $formType)
-                        <span class="text-amber-700">· {{ $appointment->service?->clerking_form && $appointment->service->clerking_form !== 'auto' ? 'This service uses' : 'Age suggests' }} the {{ strtolower(\App\Support\ClerkingForms::STYLE[$suggested][0]) }} form</span>
+                        <span class="text-amber-700">· {{ $appointment->service?->clerking_form && $appointment->service->clerking_form !== 'auto' ? 'This service uses' : 'Age suggests' }} the {{ strtolower(\App\Support\ClerkingForms::style($suggested)[0]) }} form</span>
                     @endif
                 @endunless
             </div>

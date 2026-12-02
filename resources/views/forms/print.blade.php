@@ -16,7 +16,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>{{ $CF::TYPES[$type] }} – blank form</title>
+    <title>{{ $CF::types()[$type] }} – blank form</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @page { size: A4; margin: 12mm; }
@@ -38,7 +38,7 @@
                 @if ($logo)<img src="{{ $logo }}" alt="{{ config('psychoafia.name') }}" class="h-11 w-auto">@else<p class="font-serif text-2xl text-brand-800">{{ config('psychoafia.name') }}</p>@endif
                 <p class="mt-1 text-[11px] text-slate-500">Department of Mental Health · Confidential clinical record</p>
             </div>
-            <p class="max-w-xs text-right text-base font-semibold uppercase tracking-wide text-brand-800">{{ $CF::TYPES[$type] }}</p>
+            <p class="max-w-xs text-right text-base font-semibold uppercase tracking-wide text-brand-800">{{ $CF::types()[$type] }}</p>
         </header>
 
         @foreach ($outline as $letter => $sec)
@@ -49,10 +49,12 @@
                         @php
                             $f = $CF::field($raw);
                             $t = $f['type'];
-                            $wide = $f['wide'] || in_array($t, ['grid', 'milestones', 'heading', 'info', 'checks'], true) || ($t === 'radio' && count($f['choices'] ?? []) > 3);
+                            $wide = $f['wide'] || in_array($t, ['grid', 'milestones', 'heading', 'info', 'note', 'checks'], true) || ($t === 'radio' && count($f['choices'] ?? []) > 3);
                         @endphp
                         @if ($t === 'heading')
-                            <h3 class="col-span-2 mt-1 text-xs font-bold uppercase tracking-wide text-slate-500">{{ $raw[1] }}</h3>
+                            <h3 class="col-span-2 mt-1 text-xs font-bold uppercase tracking-wide text-slate-500">{{ $f['label'] }}</h3>
+                        @elseif ($t === 'note')
+                            <p class="col-span-2 whitespace-pre-line rounded border border-slate-300 px-2 py-1.5 text-[11px] text-slate-600">{{ $f['label'] }}</p>
                         @elseif ($t === 'info' && $f['key'] === 'demographics')
                             <div class="col-span-2 grid grid-cols-4 gap-4">
                                 @foreach (['Full name', 'Date of birth', 'Age', 'Sex'] as $lbl)

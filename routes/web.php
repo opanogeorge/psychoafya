@@ -218,8 +218,17 @@ Route::middleware(['auth', 'role:admin,staff'])->prefix('admin')->name('admin.')
         Route::get('/medicines/{medicine}', [Admin\InventoryController::class, 'show'])->name('show');
     });
 
-    // Clerking forms: preview and blank print
+    // Clerking forms: preview, blank print, and the form builder
     Route::get('/forms', [\App\Http\Controllers\FormPreviewController::class, 'index'])->middleware('can:appointments.view')->name('forms.index');
+    Route::middleware('can:forms.manage')->group(function () {
+        Route::get('/forms/create', [Admin\ClerkingFormController::class, 'create'])->name('forms.create');
+        Route::post('/forms', [Admin\ClerkingFormController::class, 'store'])->name('forms.store');
+        Route::get('/forms/{form}/edit', [Admin\ClerkingFormController::class, 'edit'])->name('forms.edit');
+        Route::put('/forms/{form}', [Admin\ClerkingFormController::class, 'update'])->name('forms.update');
+        Route::post('/forms/{type}/duplicate', [Admin\ClerkingFormController::class, 'duplicate'])->name('forms.duplicate');
+        Route::patch('/forms/{form}/toggle', [Admin\ClerkingFormController::class, 'toggle'])->name('forms.toggle');
+        Route::delete('/forms/{form}', [Admin\ClerkingFormController::class, 'destroy'])->name('forms.destroy');
+    });
     Route::get('/forms/{type}', [\App\Http\Controllers\FormPreviewController::class, 'show'])->middleware('can:appointments.view')->name('forms.show');
 
     // One-time prescriptions

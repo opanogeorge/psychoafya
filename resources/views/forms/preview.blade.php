@@ -1,6 +1,6 @@
 @extends('layouts.portal')
 
-@section('title', 'Preview: '.\App\Support\ClerkingForms::TYPES[$type])
+@section('title', 'Preview: '.(\App\Support\ClerkingForms::types()[$type] ?? $type))
 @section('subtitle', 'Example patient – nothing on this page is saved')
 
 @section('actions')
@@ -20,7 +20,7 @@
         $triage = null;
         $pp = null;
         $outline = \App\Support\ClerkingForms::outline($type);
-        [$short, $pill] = \App\Support\ClerkingForms::STYLE[$type];
+        [$short, $pill] = \App\Support\ClerkingForms::style($type);
     @endphp
 
     <div class="grid gap-6 xl:grid-cols-[220px_minmax(0,1fr)]">
@@ -41,7 +41,7 @@
                 <div>
                     <h2 class="text-xl font-medium">{{ $appointment->full_name }}</h2>
                     <p class="mt-1 text-sm text-slate-500">EXAMPLE · {{ $appointment->ageLabel() }} · {{ $appointment->sex() }} · {{ today()->format('D j M Y') }}</p>
-                    <span class="pill mt-2 {{ $pill }}">{{ \App\Support\ClerkingForms::TYPES[$type] }}</span>
+                    <span class="pill mt-2 {{ $pill }}">{{ (\App\Support\ClerkingForms::types()[$type] ?? $type) }}</span>
                 </div>
                 <p class="max-w-sm rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900" data-preview-note>This is read-only. Click <strong>Try filling it in</strong> to type and tick things – nothing is saved.</p>
             </section>

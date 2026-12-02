@@ -5,7 +5,7 @@
         $rows = [];
         foreach ($sec[1] as $raw) {
             $f = $CF::field($raw);
-            if (in_array($f['type'], ['info', 'heading'], true)) continue;
+            if (in_array($f['type'], ['info', 'heading', 'note'], true)) continue;
             if ($f['key'] === 'certify') continue;
             $v = $CF::display($f, $record);
             if ($f['type'] === 'radio') { $v = $f['choices'][$v] ?? null; }
@@ -51,7 +51,7 @@
                         <div><p class="font-medium text-slate-900">{{ $r['f']['label'] }}</p><p class="whitespace-pre-line text-slate-700">{{ $r['v'] }}</p></div>
                     @endif
                 @endforeach
-                @if (collect($sec[1])->contains(fn ($r) => ($r[1] ?? null) === 'risk') && $record->risk_level)
+                @if (collect($sec[1])->contains(fn ($r) => $CF::field($r)['key'] === 'risk') && $record->risk_level)
                     <p><span class="font-medium">Overall risk:</span> {{ \App\Support\Clinical::RISK_LEVELS[$record->risk_level][0] }}</p>
                 @endif
             </div>

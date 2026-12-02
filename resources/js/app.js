@@ -1604,3 +1604,229 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
             : 'This is read-only. Click <strong>Try filling it in</strong> to type and tick things – nothing is saved.';
     });
 })();
+
+/* ---------- Clerking form builder ---------- */
+(() => {
+    const root = document.querySelector('[data-builder]');
+    const dataEl = document.getElementById('builder-data');
+    if (!root || !dataEl) return;
+    const cfg = JSON.parse(dataEl.textContent);
+    const state = cfg.old && cfg.old.sections ? cfg.old : cfg.definition;
+    state.sections = state.sections || [];
+    const open = new Set();
+    let dirty = false;
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const hasChoices = (t) => ['radio', 'checks', 'grid', 'milestones'].includes(t);
+    const letter = (i) => (i < 26 ? String.fromCharCode(65 + i) : 'S' + (i + 1));
+    const usedCols = () => state.sections.flatMap((s) => s.fields.map((f) => f.col).filter(Boolean));
+    const iconBtn = (act, title, path) => `<button type="button" class="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" data-act="${act}" title="${title}" aria-label="${title}"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg></button>`;
+    const UP = '<path d="m18 15-6-6-6 6"/>', DOWN = '<path d="m6 9 6 6 6-6"/>', COPY = '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', DEL = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', GEAR = '<path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z"/><path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/>';
+
+    const lines = (list) => (list || []).map((c) => c.label).join('\n');
+    const fromLines = (text, old) => {
+        const pool = [...(old || [])];
+        return text.split('\n').map((l) => l.trim()).filter(Boolean).map((label) => {
+            const i = pool.findIndex((c) => c.label.toLowerCase() === label.toLowerCase());
+            const key = i >= 0 ? pool.splice(i, 1)[0].key : null;
+            return { key, label };
+        });
+    };
+
+    const fieldHtml = (f, si, fi) => {
+        const id = `${si}-${fi}`;
+        const isOpen = open.has(id);
+        const typeSel = `<select class="rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-2 text-xs font-medium text-slate-700" data-fk="type" aria-label="Field type">${Object.entries(cfg.types).map(([k, l]) => `<option value="${k}" ${k === f.type ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+        let main;
+        if (f.type === 'info') {
+            main = `<select class="input py-2 text-sm" data-fk="key"><option value="">Choose a standard block…</option>${Object.entries(cfg.blocks).map(([k, l]) => `<option value="${k}" ${k === f.key ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+        } else if (f.type === 'note') {
+            main = `<textarea class="input py-2 text-sm" rows="2" data-fk="label" placeholder="Guidance text shown to the clinician">${esc(f.label)}</textarea>`;
+        } else {
+            main = `<input class="input py-2 text-sm ${f.type === 'heading' ? 'font-semibold uppercase tracking-wide' : 'font-medium'}" data-fk="label" value="${esc(f.label)}" placeholder="${f.type === 'heading' ? 'Sub-heading text' : 'Question / label'}">`;
+        }
+        const badges = [f.required ? '<span class="pill bg-rose-50 text-rose-700 ring-rose-600/20">Required</span>' : '', f.col ? `<span class="pill bg-brand-50 text-brand-800 ring-brand-600/20">→ ${esc(cfg.columns[f.col] || f.col)}</span>` : '', hasChoices(f.type) ? `<span class="pill bg-slate-100 text-slate-600 ring-slate-500/20">${(f.choices || []).length} ${f.type === 'grid' || f.type === 'milestones' ? 'rows' : 'options'}</span>` : ''].join(' ');
+
+        let settings = '';
+        if (isOpen && !['heading', 'note', 'info'].includes(f.type)) {
+            const cols = usedCols();
+            const colOptions = Object.entries(cfg.columns).filter(([k]) => (k === 'risk_level' ? f.type === 'radio' : ['text', 'textarea'].includes(f.type)) && (!cols.includes(k) || k === f.col));
+            settings = `
+                <div class="mt-3 grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+                    <div class="sm:col-span-2"><label class="label text-xs">Hint / placeholder</label><input class="input py-2 text-sm" data-fk="hint" value="${esc(f.hint)}" placeholder="Optional guidance shown inside the field"></div>
+                    ${hasChoices(f.type) && f.col !== 'risk_level' ? `<div class="${f.type === 'grid' ? '' : 'sm:col-span-2'}"><label class="label text-xs">${f.type === 'grid' || f.type === 'milestones' ? 'Rows' : 'Options'} – one per line</label><textarea class="input py-2 text-sm" rows="${Math.min(10, Math.max(3, (f.choices || []).length + 1))}" data-fk="choices" placeholder="${f.type === 'grid' ? 'Auditory hallucinations\nVisual hallucinations' : 'Yes\nNo'}">${esc(lines(f.choices))}</textarea></div>` : ''}
+                    ${f.type === 'grid' ? `<div><label class="label text-xs">Answer columns – one per line (2–6)</label><textarea class="input py-2 text-sm" rows="3" data-fk="options" placeholder="Present\nAbsent">${esc(lines(f.options))}</textarea><label class="label mt-2 text-xs">Details column title</label><input class="input py-2 text-sm" data-fk="detail" value="${esc(f.detail || 'Details')}"></div>` : ''}
+                    ${f.col === 'risk_level' ? '<p class="text-xs text-slate-500 sm:col-span-2">Options are fixed: Low / Moderate / High.</p>' : ''}
+                    ${colOptions.length ? `<div><label class="label text-xs">Link to standard field</label><select class="input py-2 text-sm" data-fk="col"><option value="">— Not linked —</option>${colOptions.map(([k, l]) => `<option value="${k}" ${k === f.col ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
+                    ${f.type === 'textarea' ? `<div><label class="label text-xs">Height (lines)</label><input type="number" min="2" max="12" class="input py-2 text-sm" data-fk="rows" value="${esc(f.rows || 3)}"></div>` : ''}
+                    <div class="flex flex-wrap items-center gap-4 text-sm sm:col-span-2">
+                        <label class="flex items-center gap-2"><input type="checkbox" class="size-4" data-fk="required" ${f.required ? 'checked' : ''}> Required before signing</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" class="size-4" data-fk="wide" ${f.wide ? 'checked' : ''}> Full width</label>
+                    </div>
+                </div>`;
+        }
+
+        return `<div class="rounded-xl border ${isOpen ? 'border-brand-300 bg-brand-50/30' : 'border-slate-200 bg-white'} p-3" data-f="${fi}">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="cursor-default text-xs font-semibold text-slate-400">${fi + 1}</span>
+                ${typeSel}
+                <div class="min-w-48 flex-1">${main}</div>
+                <div class="flex items-center">
+                    ${['heading', 'note', 'info'].includes(f.type) ? '' : iconBtn('toggle', 'Settings', GEAR)}
+                    ${iconBtn('fup', 'Move up', UP)}${iconBtn('fdown', 'Move down', DOWN)}${iconBtn('fcopy', 'Duplicate field', COPY)}${iconBtn('fdel', 'Delete field', DEL)}
+                </div>
+            </div>
+            ${badges.trim() ? `<div class="mt-2 flex flex-wrap gap-1.5 pl-5">${badges}</div>` : ''}
+            ${settings}
+        </div>`;
+    };
+
+    const render = () => {
+        root.innerHTML = state.sections.map((s, si) => `
+            <section class="card overflow-hidden" data-s="${si}">
+                <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-100 text-sm font-bold text-brand-800">${letter(si)}</span>
+                    <input class="input min-w-48 flex-1 py-2 font-semibold" data-sk="title" value="${esc(s.title)}" placeholder="Section title">
+                    <select class="input w-auto py-2 text-sm" data-sk="component" title="Add a shared block after this section's fields">
+                        <option value="">No shared block</option>
+                        <option value="diagnosis" ${s.component === 'diagnosis' ? 'selected' : ''}>+ ICD-11 diagnosis block</option>
+                        <option value="plan" ${s.component === 'plan' ? 'selected' : ''}>+ Prescribing & plan block</option>
+                    </select>
+                    <div class="flex">${iconBtn('sup', 'Move section up', UP)}${iconBtn('sdown', 'Move section down', DOWN)}${iconBtn('sdel', 'Delete section', DEL)}</div>
+                </div>
+                <div class="space-y-2 p-4">
+                    ${s.fields.map((f, fi) => fieldHtml(f, si, fi)).join('') || '<p class="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">No fields yet.</p>'}
+                    ${s.component ? `<p class="rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-800">${s.component === 'diagnosis' ? 'The ICD-11 diagnosis search appears here.' : 'Prescribing from stock, medication plan, advice and follow-up appear here.'}</p>` : ''}
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <select class="rounded-lg border border-dashed border-slate-300 bg-white py-2 pl-3 text-sm font-medium text-brand-700" data-add-field>
+                            <option value="">+ Add field…</option>
+                            ${Object.entries(cfg.types).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}
+                        </select>
+                    </div>
+                </div>
+            </section>`).join('') || '<p class="card p-8 text-center text-sm text-slate-500">This form has no sections yet.</p>';
+        const fieldCount = state.sections.reduce((n, s) => n + s.fields.filter((f) => !['heading', 'note', 'info'].includes(f.type)).length, 0);
+        const counter = document.querySelector('[data-builder-count]');
+        if (counter) counter.textContent = `${state.sections.length} sections · ${fieldCount} fields`;
+    };
+
+    const newField = (type) => {
+        const f = { type, key: null, label: '', hint: '', required: false, wide: ['textarea', 'grid', 'checks', 'milestones'].includes(type), choices: [], options: [] };
+        if (type === 'radio') f.choices = [{ key: null, label: 'Yes' }, { key: null, label: 'No' }];
+        if (type === 'grid') { f.options = [{ key: null, label: 'Present' }, { key: null, label: 'Absent' }]; f.detail = 'Details'; }
+        if (type === 'textarea') f.rows = 3;
+        return f;
+    };
+    const swap = (arr, i, j) => { if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; };
+
+    root.addEventListener('input', (e) => {
+        const sEl = e.target.closest('[data-s]');
+        if (!sEl) return;
+        const s = state.sections[+sEl.dataset.s];
+        dirty = true;
+        if (e.target.dataset.sk === 'title') { s.title = e.target.value; return; }
+        const fEl = e.target.closest('[data-f]');
+        if (!fEl) return;
+        const f = s.fields[+fEl.dataset.f];
+        const k = e.target.dataset.fk;
+        if (['label', 'hint', 'detail'].includes(k)) f[k] = e.target.value;
+        if (k === 'rows') f.rows = +e.target.value || 3;
+        if (k === 'choices') f.choices = fromLines(e.target.value, f.choices);
+        if (k === 'options') f.options = fromLines(e.target.value, f.options);
+    });
+
+    root.addEventListener('change', (e) => {
+        const sEl = e.target.closest('[data-s]');
+        if (!sEl) return;
+        const si = +sEl.dataset.s;
+        const s = state.sections[si];
+        dirty = true;
+        if (e.target.dataset.sk === 'component') {
+            const v = e.target.value;
+            if (v) state.sections.forEach((o, oi) => { if (oi !== si && o.component === v) o.component = ''; });
+            s.component = v;
+            render();
+            return;
+        }
+        if (e.target.matches('[data-add-field]')) {
+            if (!e.target.value) return;
+            s.fields.push(newField(e.target.value));
+            if (!['heading', 'note', 'info'].includes(e.target.value)) open.add(`${si}-${s.fields.length - 1}`);
+            render();
+            root.querySelector(`[data-s="${si}"] [data-f="${s.fields.length - 1}"] [data-fk="label"], [data-s="${si}"] [data-f="${s.fields.length - 1}"] [data-fk="key"]`)?.focus();
+            return;
+        }
+        const fEl = e.target.closest('[data-f]');
+        if (!fEl) return;
+        const f = s.fields[+fEl.dataset.f];
+        const k = e.target.dataset.fk;
+        if (k === 'type') {
+            f.type = e.target.value;
+            if (f.type === 'info') f.key = null;
+            if (f.col && !(f.col === 'risk_level' ? f.type === 'radio' : ['text', 'textarea'].includes(f.type))) f.col = '';
+            if (hasChoices(f.type) && !(f.choices || []).length) f.choices = newField(f.type).choices;
+            if (f.type === 'grid' && !(f.options || []).length) { f.options = newField('grid').options; f.detail = 'Details'; }
+            render();
+        } else if (k === 'required' || k === 'wide') {
+            f[k] = e.target.checked;
+            render();
+        } else if (k === 'col') {
+            f.col = e.target.value;
+            if (f.col === 'risk_level') f.choices = [{ key: 'low', label: 'Low' }, { key: 'moderate', label: 'Moderate' }, { key: 'high', label: 'High' }];
+            if (f.col && !f.label) f.label = cfg.columns[f.col];
+            render();
+        } else if (k === 'key') {
+            f.key = e.target.value;
+            f.label = cfg.blocks[f.key] || '';
+        }
+    });
+
+    root.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-act]');
+        if (!btn) return;
+        const si = +btn.closest('[data-s]').dataset.s;
+        const s = state.sections[si];
+        const fEl = btn.closest('[data-f]');
+        const fi = fEl ? +fEl.dataset.f : null;
+        dirty = true;
+        switch (btn.dataset.act) {
+            case 'sup': swap(state.sections, si, si - 1); open.clear(); break;
+            case 'sdown': swap(state.sections, si, si + 1); open.clear(); break;
+            case 'sdel':
+                if (s.fields.length && !window.confirm(`Delete section “${s.title || letter(si)}” and its ${s.fields.length} field(s)?`)) return;
+                state.sections.splice(si, 1); open.clear(); break;
+            case 'toggle': { const id = `${si}-${fi}`; open.has(id) ? open.delete(id) : open.add(id); break; }
+            case 'fup': swap(s.fields, fi, fi - 1); open.clear(); break;
+            case 'fdown': swap(s.fields, fi, fi + 1); open.clear(); break;
+            case 'fcopy': {
+                const copy = JSON.parse(JSON.stringify(s.fields[fi]));
+                copy.key = null; copy.col = '';
+                (copy.choices || []).forEach((c) => { c.key = c.key; });
+                s.fields.splice(fi + 1, 0, copy); open.clear(); open.add(`${si}-${fi + 1}`); break;
+            }
+            case 'fdel': s.fields.splice(fi, 1); open.clear(); break;
+        }
+        render();
+    });
+
+    document.querySelector('[data-add-section]')?.addEventListener('click', () => {
+        state.sections.push({ title: '', component: '', fields: [] });
+        dirty = true;
+        render();
+        root.querySelector(`[data-s="${state.sections.length - 1}"] [data-sk="title"]`)?.focus();
+    });
+
+    const form = document.querySelector('[data-builder-form]');
+    form?.addEventListener('submit', () => {
+        dirty = false;
+        document.querySelector('[data-builder-output]').value = JSON.stringify({
+            sections: state.sections.map((s) => ({
+                title: s.title, component: s.component || '',
+                fields: s.fields.map((f) => ({ type: f.type, key: f.key || null, label: f.label, hint: f.hint || '', required: !!f.required, wide: !!f.wide, rows: f.rows || null, choices: f.choices || [], options: f.options || [], detail: f.detail || '', col: f.col || '', step: f.step || null })),
+            })),
+        });
+    });
+    form?.addEventListener('input', () => { dirty = true; });
+    window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+    render();
+})();
