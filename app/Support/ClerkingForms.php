@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
 class ClerkingForms
 {
     public const TYPES = [
+        'general' => 'General psychiatry clerkship (Part 4A)',
         'adult' => 'Adult psychiatric clerking',
         'child' => 'Child & adolescent psychiatric clerking',
         'forensic' => 'Forensic psychiatry clerking & assessment',
@@ -22,7 +23,8 @@ class ClerkingForms
 
     /** Short names and badge colours (classes written out in full for Tailwind). */
     public const STYLE = [
-        'adult' => ['Adult', 'bg-brand-50 text-brand-800 ring-brand-600/20', 'bg-brand-50 text-brand-700'],
+        'general' => ['General psychiatry', 'bg-sky-50 text-sky-800 ring-sky-600/20', 'bg-sky-50 text-sky-700'],
+        'adult' => ['Adult (short)', 'bg-brand-50 text-brand-800 ring-brand-600/20', 'bg-brand-50 text-brand-700'],
         'child' => ['Child & adolescent', 'bg-violet-50 text-violet-800 ring-violet-600/20', 'bg-violet-50 text-violet-700'],
         'forensic' => ['Forensic', 'bg-amber-50 text-amber-900 ring-amber-600/20', 'bg-amber-50 text-amber-800'],
     ];
@@ -30,7 +32,8 @@ class ClerkingForms
     /** Service setting: which form a booking for that service uses. */
     public const SERVICE_CHOICES = [
         'auto' => 'Automatic – by age (child & adolescent / adult)',
-        'adult' => 'Adult psychiatric clerking',
+        'general' => 'General psychiatry clerkship (Part 4A)',
+        'adult' => 'Adult psychiatric clerking (short)',
         'child' => 'Child & adolescent psychiatric clerking',
         'forensic' => 'Forensic psychiatry clerking & assessment',
     ];
@@ -50,6 +53,7 @@ class ClerkingForms
     public static function definitions(string $type): array
     {
         return match ($type) {
+            'general' => self::general(),
             'child' => self::child(),
             'forensic' => self::forensic(),
             default => [],
@@ -59,7 +63,15 @@ class ClerkingForms
     /** Which form a patient of this age gets (null age = adult, with a prompt to record the DOB). */
     public static function typeForAge(?int $years): string
     {
-        return $years !== null && $years <= self::childMaxAge() ? 'child' : 'adult';
+        return $years !== null && $years <= self::childMaxAge() ? 'child' : self::adultDefault();
+    }
+
+    /** Form for adults when the service is set to Automatic (Settings → Clinical forms). */
+    public static function adultDefault(): string
+    {
+        $t = (string) config('psychoafia.clinical.adult_form', 'general');
+
+        return in_array($t, ['general', 'adult'], true) ? $t : 'general';
     }
 
     public static function childMaxAge(): int
@@ -265,6 +277,168 @@ class ClerkingForms
         ];
     }
 
+    /** General psychiatry clerkship form (Psychiatrist forms – General Psychiatry, Part 4A). */
+    public static function general(): array
+    {
+        $yn = ['no' => 'No', 'yes' => 'Yes'];
+        $nir = ['normal' => 'Normal', 'increased' => 'Increased', 'reduced' => 'Reduced'];
+
+        return [
+            'A' => ['Patient identification', [
+                ['info', 'demographics'],
+                ['date', 'assessment_date', 'Date of assessment'],
+                ['text', 'ward_clinic', 'Ward / clinic'],
+                ['text', 'marital_status', 'Marital status'],
+                ['text', 'occupation', 'Occupation'],
+                ['text', 'residence', 'Residence'],
+                ['text', 'religion', 'Religion'],
+                ['text', 'informant', 'Informant', null, 'col' => 'informant'],
+                ['text', 'informant_relationship', 'Relationship to patient'],
+            ]],
+            'B' => ['Presenting complaint', [
+                ['textarea', 'presenting_complaint', 'Presenting complaint', null, 'wide', 'col' => 'presenting_complaint', 'required' => true, 'rows' => 3],
+                ['textarea', 'history_presenting', 'History of presenting complaint', null, 'wide', 'col' => 'history_presenting', 'rows' => 7],
+            ]],
+            'C' => ['Past psychiatric history', [
+                ['textarea', 'past_psychiatric', 'Previous psychiatric illness', null, 'wide', 'col' => 'past_psychiatric'],
+                ['radio', 'previous_admissions', 'Previous admissions', $yn],
+                ['number', 'admissions_count', 'Number of admissions, if yes'],
+                ['textarea', 'previous_treatment', 'Previous treatment'],
+                ['textarea', 'treatment_response', 'Response to treatment'],
+                ['radio', 'previous_psychotherapy', 'Previous psychotherapy', $yn],
+                ['number', 'psychotherapy_sessions', 'Number of sessions, if yes'],
+                ['radio', 'ect', 'History of ECT', $yn],
+                ['radio', 'previous_self_harm', 'Previous suicide attempts / self-harm', $yn],
+            ]],
+            'D' => ['Medical and surgical history', [
+                ['textarea', 'past_medical', 'Known chronic medical conditions', null, null, 'col' => 'past_medical'],
+                ['textarea', 'previous_hospital_admissions', 'Previous hospital admissions'],
+                ['textarea', 'previous_surgeries', 'Previous surgeries'],
+                ['radio', 'head_injury', 'History of head injury', $yn],
+                ['radio', 'seizures', 'History of seizures', $yn],
+                ['radio', 'chronic_illness', 'Chronic illness', $yn],
+                ['textarea', 'medications', 'Current medications', null, null, 'col' => 'medications'],
+                ['text', 'allergies', 'Allergies', 'NKDA, or drug & reaction', 'col' => 'allergies'],
+            ]],
+            'E' => ['Substance use history', [
+                ['radio', 'substance_any', 'Substance use', $yn, 'wide'],
+                ['textarea', 'substance_use', 'If yes, name them', null, null, 'col' => 'substance_use'],
+                ['textarea', 'substance_frequency', 'Frequency for each'],
+                ['textarea', 'substance_quantity', 'Quantity for each'],
+                ['textarea', 'substance_duration', 'Duration for each'],
+                ['text', 'substance_first', 'First used (each)'],
+                ['text', 'substance_last', 'Last used (each)'],
+                ['radio', 'withdrawal', 'Withdrawal symptoms', $yn],
+                ['radio', 'intoxication', 'Intoxication symptoms', $yn],
+                ['textarea', 'substance_symptoms', 'If yes, list them', null, 'wide'],
+            ]],
+            'F' => ['Family history', [
+                ['textarea', 'family_structure', 'Family structure'],
+                ['textarea', 'family_relationship', 'Relationship with family'],
+                ['radio', 'family_psychiatric', 'Family psychiatric history', $yn],
+                ['textarea', 'family_history', 'If yes, who and what were the presentations', null, null, 'col' => 'family_history'],
+                ['radio', 'family_suicide', 'Family history of suicide', $yn],
+                ['radio', 'family_substance', 'Family history of substance use', $yn],
+            ]],
+            'G' => ['Personal and developmental history', [
+                ['heading', 'Birth and early development'],
+                ['textarea', 'birth_complications', 'Pregnancy / birth complications'],
+                ['textarea', 'milestones', 'Developmental milestones'],
+                ['textarea', 'childhood_illnesses', 'Childhood illnesses', null, 'wide'],
+                ['heading', 'Education'],
+                ['text', 'education_level', 'Highest level attained'],
+                ['text', 'academic_performance', 'Academic performance'],
+                ['heading', 'Occupational history'],
+                ['text', 'current_occupation', 'Current occupation'],
+                ['text', 'previous_occupations', 'Previous occupations'],
+                ['textarea', 'work_difficulties', 'Work-related difficulties', null, 'wide'],
+                ['heading', 'Relationship and sexual history'],
+                ['text', 'relationship_status', 'Marital / relationship status'],
+                ['text', 'children', 'Children'],
+                ['textarea', 'personal_social', 'Relationship difficulties', null, 'wide', 'col' => 'personal_social'],
+                ['heading', 'Legal history'],
+                ['radio', 'previous_arrests', 'Previous arrests / convictions', $yn],
+                ['radio', 'current_legal', 'Current legal problems', $yn],
+                ['textarea', 'forensic_history', 'Details', null, 'wide', 'col' => 'forensic_history'],
+            ]],
+            'H' => ['Premorbid personality', [
+                ['textarea', 'premorbid_personality', 'Usual personality before the illness', null, null, 'col' => 'premorbid_personality'],
+                ['textarea', 'social_relationships', 'Social relationships'],
+                ['textarea', 'coping_style', 'Coping style'],
+                ['textarea', 'interests', 'Interests and hobbies'],
+            ]],
+            'I' => ['Mental state examination', [
+                ['heading', 'Appearance and behaviour'],
+                ['textarea', 'mse.appearance', 'General appearance', null, null, 'col' => 'mse.appearance'],
+                ['textarea', 'mse.behaviour', 'Behaviour', null, null, 'col' => 'mse.behaviour'],
+                ['radio', 'grooming', 'Grooming', ['good' => 'Good', 'fair' => 'Fair', 'poor' => 'Poor']],
+                ['radio', 'eye_contact', 'Eye contact', ['good' => 'Good', 'reduced' => 'Reduced', 'avoidant' => 'Avoidant']],
+                ['radio', 'psychomotor', 'Psychomotor activity', ['normal' => 'Normal', 'increased' => 'Increased', 'reduced' => 'Reduced', 'retarded' => 'Retarded']],
+                ['checks', 'attitude', 'Attitude', ['cooperative' => 'Cooperative', 'guarded' => 'Guarded', 'hostile' => 'Hostile', 'suspicious' => 'Suspicious', 'withdrawn' => 'Withdrawn', 'disinhibited' => 'Disinhibited']],
+                ['heading', 'Speech'],
+                ['radio', 'speech_rate', 'Rate', $nir],
+                ['radio', 'speech_volume', 'Volume', $nir],
+                ['radio', 'speech_quantity', 'Quantity', $nir],
+                ['radio', 'speech_fluency', 'Fluency', ['normal' => 'Normal', 'impaired' => 'Impaired']],
+                ['textarea', 'mse.speech', 'Other abnormalities of speech', null, 'wide', 'col' => 'mse.speech'],
+                ['heading', 'Mood and affect'],
+                ['radio', 'mood', 'Mood (choose one)', ['euthymic' => 'Euthymic', 'depressed' => 'Depressed', 'anxious' => 'Anxious', 'angry' => 'Angry', 'euphoric' => 'Euphoric', 'dysphoric' => 'Dysphoric', 'empty' => 'Empty / numb', 'hopeless' => 'Hopeless', 'fearful' => 'Fearful', 'other' => 'Other'], 'wide'],
+                ['text', 'mood_other', 'Other mood'],
+                ['text', 'mse.mood', 'Patient’s own words', null, 'col' => 'mse.mood'],
+                ['checks', 'affect', 'Affect', ['euthymic' => 'Euthymic', 'depressed' => 'Depressed', 'anxious' => 'Anxious', 'irritable' => 'Irritable', 'angry' => 'Angry', 'elevated' => 'Elevated', 'blunted' => 'Blunted', 'flat' => 'Flat', 'restricted' => 'Restricted', 'labile' => 'Labile', 'incongruent' => 'Incongruent', 'reactive' => 'Reactive', 'other' => 'Other'], 'wide'],
+                ['text', 'affect_other', 'Other affect'],
+                ['radio', 'congruence', 'Congruence', ['congruent' => 'Congruent', 'incongruent' => 'Incongruent']],
+                ['heading', 'Thought'],
+                ['checks', 'thought_form', 'Thought form / process', ['circumstantial' => 'Circumstantial', 'tangential' => 'Tangential', 'flight' => 'Flight of ideas', 'loose' => 'Loose associations', 'derailment' => 'Derailment', 'blocking' => 'Thought blocking', 'perseveration' => 'Perseveration', 'neologisms' => 'Neologisms', 'clang' => 'Clang associations', 'incoherent' => 'Incoherent', 'poverty' => 'Poverty of thought', 'other' => 'Other']],
+                ['checks', 'thought_content', 'Thought content', ['persecutory' => 'Persecutory delusions', 'grandiose' => 'Grandiose delusions', 'referential' => 'Referential delusions', 'jealous' => 'Jealous delusions', 'somatic' => 'Somatic delusions', 'nihilistic' => 'Nihilistic delusions', 'religious' => 'Religious delusions', 'guilt' => 'Guilt / worthlessness', 'obsessions' => 'Obsessions', 'overvalued' => 'Overvalued ideas', 'phobias' => 'Phobias', 'suicidal' => 'Suicidal thoughts', 'homicidal' => 'Homicidal thoughts', 'self_harm' => 'Self-harm thoughts', 'ideas_reference' => 'Ideas of reference', 'preoccupations' => 'Preoccupations', 'other' => 'Other']],
+                ['text', 'thought_form_other', 'Other (thought form)'],
+                ['text', 'thought_content_other', 'Other (thought content)'],
+                ['textarea', 'mse.thought', 'Thought – further description', null, 'wide', 'col' => 'mse.thought'],
+                ['heading', 'Perception'],
+                ['grid', 'perception', 'Perceptual disturbance', ['auditory' => 'Auditory hallucinations', 'visual' => 'Visual hallucinations', 'tactile' => 'Tactile hallucinations', 'olfactory' => 'Olfactory hallucinations', 'gustatory' => 'Gustatory hallucinations', 'somatic' => 'Somatic hallucinations', 'illusions' => 'Illusions', 'depersonalisation' => 'Depersonalisation', 'derealisation' => 'Derealisation', 'other' => 'Other perceptual disturbance'], 'wide', 'options' => ['present' => 'Present', 'absent' => 'Absent'], 'detail' => 'Details'],
+                ['heading', 'Cognition'],
+                ['grid', 'cognition', 'Domain', ['consciousness' => 'Level of consciousness', 'person' => 'Orientation to person', 'place' => 'Orientation to place', 'time' => 'Orientation to time', 'attention' => 'Attention', 'concentration' => 'Concentration', 'immediate' => 'Immediate memory', 'recent' => 'Recent memory', 'remote' => 'Remote memory', 'registration' => 'Registration', 'recall' => 'Recall', 'language' => 'Language', 'executive' => 'Executive function', 'abstract' => 'Abstract thinking', 'visuospatial' => 'Visuospatial function', 'knowledge' => 'General knowledge'], 'wide', 'options' => ['normal' => 'Normal', 'impaired' => 'Impaired'], 'detail' => 'Comments / score'],
+                ['radio', 'cognitive_impression', 'Overall cognitive impression', ['intact' => 'Intact', 'mild' => 'Mild impairment', 'moderate' => 'Moderate impairment', 'severe' => 'Severe impairment'], 'wide'],
+                ['heading', 'Insight'],
+                ['radio', 'insight', 'Insight', [
+                    'full' => 'Full – recognises the illness, symptoms, need for treatment and consequences',
+                    'partial' => 'Partial – recognises a problem but limited understanding of the illness or need for treatment',
+                    'poor' => 'Poor – minimal recognition of illness, limited acceptance of treatment',
+                    'absent' => 'Absent – completely denies illness, does not recognise symptoms as pathological',
+                ], 'wide'],
+            ]],
+            'J' => ['Physical examination', [
+                ['info', 'vitals'],
+                ['textarea', 'physical_exam', 'General examination', null, 'wide', 'col' => 'physical_exam'],
+                ['text', 'bp', 'BP (mmHg)', 'e.g. 120/80'],
+                ['number', 'pulse', 'Pulse (bpm)'],
+                ['number', 'temperature', 'Temperature (°C)', null, 'step' => '0.1'],
+                ['number', 'resp_rate', 'Respiratory rate (/min)'],
+                ['number', 'spo2', 'SpO₂ (%)'],
+                ['textarea', 'systemic_exam', 'Systemic examination', null, 'wide'],
+                ['textarea', 'neuro_exam', 'Neurological examination', null, 'wide'],
+            ]],
+            'K' => ['Investigations', [
+                ['textarea', 'investigations', 'Investigations and results', null, 'wide', 'col' => 'investigations', 'rows' => 4],
+            ]],
+            'L' => ['Formulation', [
+                ['textarea', 'predisposing', 'Predisposing factors'],
+                ['textarea', 'precipitating', 'Precipitating factors'],
+                ['textarea', 'perpetuating', 'Perpetuating factors'],
+                ['textarea', 'protective', 'Protective factors'],
+                ['textarea', 'formulation', 'Summary formulation (optional)', null, 'wide', 'col' => 'formulation'],
+            ], 'component' => 'diagnosis'],
+            'M' => ['Management plan', [
+                ['textarea', 'plan_investigations', 'Investigations', null, 'wide'],
+                ['textarea', 'plan_psychological', 'Treatment – psychological', null, null, 'col' => 'plan_psychological'],
+                ['textarea', 'social_treatment', 'Treatment – social'],
+                ['textarea', 'risk_management', 'Risk management', null, 'wide'],
+                ['radio', 'risk_level', 'Overall risk', ['low' => 'Low', 'moderate' => 'Moderate', 'high' => 'High'], 'wide', 'col' => 'risk_level'],
+                ['textarea', 'further_investigations', 'Further investigations', null, 'wide'],
+            ], 'component' => 'plan'],
+        ];
+    }
+
     /** Forensic psychiatry clerking and assessment – JOOTRH Department of Mental Health form, sections A–P. */
     public static function forensic(): array
     {
@@ -459,6 +633,9 @@ class ClerkingForms
 
             if (! empty($f['col'])) {
                 $value = $str(data_get($input, $f['col']));
+                if ($f['type'] === 'radio' && ! array_key_exists($value, $f['choices'] ?? [])) {
+                    $value = null;
+                }
                 if (str_starts_with($f['col'], 'mse.')) {
                     $cols['mse'][substr($f['col'], 4)] = $value;
                 } else {
@@ -509,6 +686,17 @@ class ClerkingForms
     public static function signingErrors(string $type, array $cols, array $extra): array
     {
         $errors = [];
+
+        if ($type === 'general') {
+            if (blank($cols['risk_level'] ?? null)) {
+                $errors['risk_level'] = 'Choose the overall risk (section M · Management plan) before signing.';
+            }
+            if (blank($extra['insight'] ?? null)) {
+                $errors['extra.insight'] = 'Record insight (section I · Mental state examination) before signing.';
+            }
+
+            return $errors;
+        }
 
         if ($type === 'forensic') {
             $reasons = $extra['referral_reasons'] ?? [];

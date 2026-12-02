@@ -126,6 +126,7 @@ class SettingsRegistry
                         'prescriptions.valid_days' => self::f('number', 'Valid for (days)', 'required|integer|min:1|max:365'),
                     ],
                     'Clinical forms' => [
+                        'clinical.adult_form' => self::f('select', 'Form for adults (services set to Automatic)', 'required|in:general,adult', 'Individual services can use a different form – see Admin → Services.', ['general' => 'General psychiatry clerkship (Part 4A)', 'adult' => 'Adult psychiatric clerking (short)']),
                         'clinical.child_max_age' => self::f('number', 'Child & adolescent clerking form up to age', 'required|integer|min:1|max:25', 'Patients this age or younger on the day of the visit get the child & adolescent form (default 16). Date of birth is required when booking or registering.'),
                     ],
                     'Clinician practising licences' => [

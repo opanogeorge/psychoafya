@@ -1,4 +1,4 @@
-# Psycho Afia: Laravel site with patient and doctor portals (v17)
+# Psycho Afia: Laravel site with patient and doctor portals (v17.1)
 
 These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 through Vite.
 
@@ -14,6 +14,32 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 3. Log in as admin and work through the **Finish setting up your site** checklist on the dashboard.
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
+
+## What's new in v17.1: General psychiatry clerkship form (Part 4A)
+- **The hospital's general psychiatry clerkship form** is now the **default form for adult patients** (services set to *Automatic*). Change it under Settings → Booking & accounts → *Clinical forms → Form for adults*. The earlier short adult form is still available.
+- Each service can use any of the four forms: General psychiatry, Adult (short), Child & adolescent, Forensic.
+- **Sections**:
+  - **A** identification: ward/clinic, marital status, occupation, residence, religion, informant and relationship;
+  - **B** presenting complaint and history of presenting complaint;
+  - **C** past psychiatric history: admissions (number), treatment and response, psychotherapy (sessions), ECT, previous self-harm;
+  - **D** medical and surgical history: head injury, seizures, chronic illness, medications, allergies;
+  - **E** substance use: names, frequency, quantity, duration, first and last use, withdrawal and intoxication;
+  - **F** family history;
+  - **G** personal and developmental history: birth, education, occupation, relationships, legal;
+  - **H** premorbid personality;
+  - **I** **structured mental state examination**:
+    - grooming, eye contact, psychomotor activity and attitude;
+    - speech: rate, volume, quantity, fluency;
+    - **mood** (one choice) and **affect** (several), congruence;
+    - **thought form** and **thought content** tick lists;
+    - **perception grid** (Present / Absent);
+    - **cognition grid** of 16 domains (Normal / Impaired + comments or score) and the overall cognitive impression;
+    - **insight**: Full / Partial / Poor / Absent, with the descriptions;
+  - **J** physical examination, with vitals filled in from triage;
+  - **K** investigations;
+  - **L** formulation (predisposing / precipitating / perpetuating / protective) and the shared **ICD-11 diagnostic impression**;
+  - **M** management: investigations, biological treatment (shared prescribing from stock, medication plan, follow-up), psychological, social, risk management, overall risk, further investigations.
+- **Signing** also requires the overall risk and insight. Stable background (family, personal, developmental, past history) carries over to the next general clerking.
 
 ## What's new in v17: forensic psychiatry clerking & assessment form
 - **Clerking form chosen by service/clinic**: Admin → Services → each service has a **Clerking form** setting: *Automatic – by age* (child & adolescent / adult), *Adult*, *Child & adolescent* or **Forensic**. Services with "forensic" in their name are set to Forensic on upgrade.

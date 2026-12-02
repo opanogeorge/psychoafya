@@ -80,7 +80,7 @@
                             @foreach ($f['options'] as $opt => $optLabel)
                                 <td class="px-2 py-2 text-center">
                                     <input type="radio" name="{{ $name }}[{{ $row }}][v]" value="{{ $opt }}" aria-label="{{ $rowLabel }}: {{ $optLabel }}" @checked(($cell['v'] ?? null) === $opt)
-                                           @class(['size-4', 'accent-rose-600' => in_array($opt, ['present', 'yes', 'high'], true), 'accent-amber-500' => $opt === 'moderate', 'accent-brand-700' => ! in_array($opt, ['present', 'yes', 'high', 'moderate'], true)])>
+                                           @class(['size-4', 'accent-rose-600' => in_array($opt, ['present', 'yes', 'high', 'impaired'], true), 'accent-amber-500' => in_array($opt, ['moderate', 'uncertain'], true), 'accent-brand-700' => ! in_array($opt, ['present', 'yes', 'high', 'impaired', 'moderate', 'uncertain'], true)])>
                                 </td>
                             @endforeach
                             <td class="px-3 py-1.5"><input name="{{ $name }}[{{ $row }}][d]" value="{{ $cell['d'] ?? '' }}" class="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none" aria-label="{{ $rowLabel }} – {{ $f['detail'] ?? 'details' }}"></td>
@@ -104,6 +104,20 @@
                 </label>
             @endforeach
         </div>
+    </div>
+
+@elseif ($type === 'radio' && collect($f['choices'])->contains(fn ($l) => mb_strlen($l) > 40))
+    <div @class(['lg:col-span-2' => $wide])>
+        <p class="label">{{ $f['label'] }}</p>
+        <div class="grid gap-2">
+            @foreach ($f['choices'] as $opt => $optLabel)
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 px-3 py-2.5 text-sm hover:bg-slate-50 has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50">
+                    <input type="radio" name="{{ $name }}" value="{{ $opt }}" class="mt-0.5 size-4" @checked((string) $value === (string) $opt)>
+                    <span><strong class="font-semibold text-slate-900">{{ \Illuminate\Support\Str::before($optLabel, ' – ') }}</strong>{{ str_contains($optLabel, ' – ') ? ' – '.\Illuminate\Support\Str::after($optLabel, ' – ') : '' }}</span>
+                </label>
+            @endforeach
+        </div>
+        @error($errKey) <p class="field-error">{{ $message }}</p> @enderror
     </div>
 
 @elseif ($type === 'radio')

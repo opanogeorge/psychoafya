@@ -14,7 +14,7 @@
             elseif ($f['type'] === 'milestones') { $v = collect($f['choices'])->map(fn ($l, $k) => filled($v[$k] ?? null) ? $l.': '.$v[$k] : null)->filter()->implode("\n"); }
             elseif ($f['type'] === 'grid') {
                 $v = collect($f['choices'])->map(fn ($l, $k) => filled($v[$k]['v'] ?? null) || filled($v[$k]['d'] ?? null)
-                    ? ['label' => $l, 'v' => $f['options'][$v[$k]['v'] ?? ''] ?? '', 'd' => $v[$k]['d'] ?? '', 'hot' => in_array($v[$k]['v'] ?? '', ['present', 'yes', 'high'], true)]
+                    ? ['label' => $l, 'v' => $f['options'][$v[$k]['v'] ?? ''] ?? '', 'd' => $v[$k]['d'] ?? '', 'hot' => in_array($v[$k]['v'] ?? '', ['present', 'yes', 'high', 'impaired'], true)]
                     : null)->filter()->values()->all();
             }
             if (filled($v)) $rows[] = ['f' => $f, 'v' => $v];

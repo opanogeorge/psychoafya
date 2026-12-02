@@ -86,6 +86,25 @@ class ClinicalRecords
             $record->extra = $extra;
         }
 
+        // General psychiatry form: carry stable background from the last general clerking; vitals from triage.
+        if ($record->form_type === 'general') {
+            $extra = $last?->form_type === 'general' ? \Illuminate\Support\Arr::only($last->extra ?? [], [
+                'marital_status', 'occupation', 'residence', 'religion', 'informant_relationship', 'ward_clinic',
+                'previous_admissions', 'admissions_count', 'previous_treatment', 'treatment_response', 'previous_psychotherapy', 'psychotherapy_sessions',
+                'ect', 'previous_self_harm', 'previous_hospital_admissions', 'previous_surgeries', 'head_injury', 'seizures', 'chronic_illness',
+                'family_structure', 'family_relationship', 'family_psychiatric', 'family_suicide', 'family_substance',
+                'birth_complications', 'milestones', 'childhood_illnesses', 'education_level', 'academic_performance',
+                'current_occupation', 'previous_occupations', 'relationship_status', 'children', 'previous_arrests',
+                'social_relationships', 'coping_style', 'interests', 'predisposing',
+            ]) : [];
+            $extra['assessment_date'] = $appointment->visitDate()->toDateString();
+            $extra['ward_clinic'] ??= $appointment->service?->name;
+            if ($triage) {
+                $extra += array_filter(['bp' => $triage->bp, 'pulse' => $triage->pulse, 'temperature' => $triage->temperature, 'resp_rate' => $triage->resp_rate, 'spo2' => $triage->spo2]);
+            }
+            $record->extra = $extra;
+        }
+
         // Forensic form: carry identification and the court case from the last forensic assessment.
         if ($record->form_type === 'forensic') {
             $extra = $last?->form_type === 'forensic' ? \Illuminate\Support\Arr::only($last->extra ?? [], [
