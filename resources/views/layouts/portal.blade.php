@@ -22,29 +22,19 @@
                 ['Clerking forms', 'admin.forms.index', [], 'admin.forms.*', 'clipboard-check', null],
             ],
             'Pharmacy' => [
-                ['Medicine inventory', 'admin.inventory.index', [], 'admin.inventory.index|admin.inventory.create|admin.inventory.show|admin.inventory.edit', 'pill', \App\Models\Medicine::active()->whereColumn('stock_on_hand', '<=', 'reorder_level')->count() ?: null],
-                ['Stock log', 'admin.inventory.logs', [], 'admin.inventory.logs', 'clipboard-check', null],
-                ['Categories', 'admin.inventory.categories.index', [], 'admin.inventory.categories.*', 'layers', null],
-                ['Suppliers', 'admin.inventory.suppliers.index', [], 'admin.inventory.suppliers.*', 'truck', null],
+                ['Medicine inventory', 'admin.inventory.index', [], 'admin.inventory.index|admin.inventory.create|admin.inventory.show|admin.inventory.edit', 'pill', \App\Models\Medicine::active()->whereColumn('stock_on_hand', '<=', 'reorder_level')->count() ?: null, [
+                    ['Stock log', 'admin.inventory.logs', [], 'admin.inventory.logs', 'clipboard-check', null],
+                    ['Categories', 'admin.inventory.categories.index', [], 'admin.inventory.categories.*', 'layers', null],
+                    ['Suppliers', 'admin.inventory.suppliers.index', [], 'admin.inventory.suppliers.*', 'truck', null],
+                ]],
             ],
             'Website' => [
                 ['Services', 'admin.services.index', [], 'admin.services.*', 'clipboard-check', null],
                 ['Website content', 'admin.settings.edit', ['content'], 'admin.settings.edit:content', 'pencil', null],
                 ['Contact & crisis lines', 'admin.settings.edit', ['contact'], 'admin.settings.edit:contact', 'phone', null],
             ],
-            'Settings' => [
-                ['General', 'admin.settings.edit', ['general'], 'admin.settings.edit:general', 'sparkles', null],
-                ['Booking & accounts', 'admin.settings.edit', ['booking'], 'admin.settings.edit:booking', 'calendar', null],
-                ['Payments & M-Pesa', 'admin.settings.edit', ['payments'], 'admin.settings.edit:payments', 'wallet', null],
-                ['Express (VIP)', 'admin.settings.edit', ['express'], 'admin.settings.edit:express', 'zap', null],
-                ['Self-assessment & AI', 'admin.settings.edit', ['screening'], 'admin.settings.edit:screening', 'activity', null],
-                ['Telepsychiatry & Zoom', 'admin.settings.edit', ['telepsychiatry'], 'admin.settings.edit:telepsychiatry', 'video', null],
-                ['Email', 'admin.settings.edit', ['email'], 'admin.settings.edit:email', 'mail', null],
-                ['SMS', 'admin.settings.edit', ['sms'], 'admin.settings.edit:sms', 'message-circle', null],
-                ['Notifications', 'admin.settings.edit', ['notifications'], 'admin.settings.edit:notifications', 'inbox', null],
-                ['Notification log', 'admin.settings.logs', [], 'admin.settings.logs', 'clipboard-check', null],
-            ],
-            'Users & access' => [
+            'Administration' => [
+                ['Settings', 'admin.settings.edit', ['__first'], 'admin.settings.*', 'settings', null],
                 ['Staff users', 'admin.staff.index', [], 'admin.staff.*', 'users', null],
                 ['Roles & permissions', 'admin.roles.index', [], 'admin.roles.*', 'shield-check', null],
             ],
@@ -101,8 +91,24 @@
             };
         };
 
+        // "Settings" opens the first settings tab this user may edit.
+        $firstTab = collect($settingsTabs)->search(fn ($t) => $authUser->can($t['permission'] ?? 'settings.manage'));
+
         foreach ($groups as $label => $items) {
-            $groups[$label] = array_values(array_filter($items, fn ($item) => $authUser->can($permissionFor($item[1], $item[2]))));
+            $kept = [];
+            foreach ($items as $item) {
+                if ($item[1] === 'admin.settings.edit' && ($item[2][0] ?? null) === '__first') {
+                    if ($firstTab === false) continue;
+                    $item[2] = [$firstTab];
+                } elseif (! $authUser->can($permissionFor($item[1], $item[2]))) {
+                    continue;
+                }
+                if (! empty($item[6])) {
+                    $item[6] = array_values(array_filter($item[6], fn ($c) => $authUser->can($permissionFor($c[1], $c[2]))));
+                }
+                $kept[] = $item;
+            }
+            $groups[$label] = $kept;
             if ($groups[$label] === []) {
                 unset($groups[$label]);
             }
@@ -111,9 +117,6 @@
     $groups = array_filter($groups, fn ($items) => $items !== []);
 
     $groups['Account'] = array_merge($groups['Account'] ?? [], [['My profile', 'profile.edit', [], 'profile.*', 'pencil', null]]);
-    if ($authUser->isDoctor() && $authUser->isActive() && $authUser->doctorProfile?->is_public) {
-        $groups['Account'][] = ['My public profile', 'team.show', [$authUser->id], '__none', 'external', null];
-    }
 
     // "admin.settings.edit:email" = route name + tab parameter must both match.
     // Which self-care tab the current page belongs to (forms and results pages included).
@@ -140,6 +143,18 @@
         return request()->routeIs(...explode('|', $pattern));
     };
 
+    // Where am I? (header breadcrumb)
+    $crumb = null;
+    foreach ($groups as $gl => $its) {
+        foreach ($its as $it) {
+            foreach (array_merge([$it], $it[6] ?? []) as $c) {
+                if (! $crumb && $isActive($c[3])) {
+                    $crumb = [$gl, $it[0], route($it[1], $it[2]), $c === $it ? null : $c[0]];
+                }
+            }
+        }
+    }
+
     $areaLabel = match ($authUser->role) {
         'admin' => 'Admin',
         'staff' => 'Staff · '.($authUser->accessRole?->name ?? 'No role'),
@@ -157,7 +172,7 @@
     };
 
     // Long, rarely-used groups start folded (the user's own choice is remembered in the browser).
-    $foldedByDefault = ['Settings', 'Users & access', 'Website'];
+    $foldedByDefault = ['Administration', 'Website'];
 
     // One main action per area.
     $quickAction = match (true) {
@@ -213,16 +228,21 @@
                     <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-brand-400" />
                     <input type="search" placeholder="Search menu…" autocomplete="off" aria-label="Search menu"
                            class="w-full rounded-lg border border-white/10 bg-white/5 py-2 pl-9 pr-8 text-sm text-white placeholder:text-brand-400 focus:border-brand-400 focus:bg-white/10 focus:outline-none" data-nav-search>
-                    <kbd class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-white/15 px-1.5 text-[10px] text-brand-400">/</kbd>
+                    <kbd class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-white/15 px-1.5 text-[10px] text-brand-400" title="Press / or Ctrl+K">/</kbd>
                 </div>
             </div>
 
             {{-- Navigation --}}
             <nav class="mt-3 flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 pb-6 [scrollbar-width:thin]" aria-label="Portal" data-nav>
+                {{-- Pinned links (filled from the browser's saved pins) --}}
+                <div class="hidden py-1" data-pinned>
+                    <p class="flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-300/90" data-mini-hide><x-icon name="star" class="size-3" /> Pinned</p>
+                    <div class="mt-0.5 space-y-0.5" data-pinned-items></div>
+                </div>
                 @foreach ($groups as $groupLabel => $items)
                     @php
                         $groupId = \Illuminate\Support\Str::slug($groupLabel);
-                        $hasActive = collect($items)->contains(fn ($i) => $isActive($i[3]));
+                        $hasActive = collect($items)->contains(fn ($i) => $isActive($i[3]) || collect($i[6] ?? [])->contains(fn ($c) => $isActive($c[3])));
                         $open = $hasActive || ! in_array($groupLabel, $foldedByDefault, true);
                         $groupBadges = collect($items)->pluck(5)->filter(fn ($b) => is_numeric($b))->sum();
                         $single = count($items) === 1 && $groupLabel === 'Overview';
@@ -238,31 +258,15 @@
                             </button>
                         @endunless
                         <div @class(['mt-0.5 space-y-0.5', 'hidden' => ! $open]) data-nav-items>
-                            @foreach ($items as [$label, $route, $params, $pattern, $icon, $badge])
-                                @php $active = $isActive($pattern); @endphp
-                                <a href="{{ route($route, $params) }}"
-                                   @if ($route === 'team.show') target="_blank" @endif
-                                   data-nav-link data-label="{{ $label }}" data-search="{{ strtolower($label.' '.$groupLabel) }}"
-                                   @class([
-                                       'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand-300',
-                                       'bg-white/10 text-white shadow-inner shadow-black/10' => $active,
-                                       'text-brand-200 hover:bg-white/5 hover:text-white' => ! $active,
-                                   ])
-                                   @if ($active) aria-current="page" @endif>
-                                    @if ($active)
-                                        <span class="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-brand-300"></span>
-                                    @endif
-                                    <span class="relative shrink-0">
-                                        <x-icon :name="$icon" class="size-[18px] {{ $active ? 'text-white' : 'opacity-80 group-hover:opacity-100' }}" />
-                                        @if ($badge)
-                                            <span class="absolute -right-1.5 -top-1.5 hidden size-2.5 rounded-full ring-2 ring-brand-950 {{ \Illuminate\Support\Str::before($badgeTone($route), ' ') }}" data-mini-dot></span>
-                                        @endif
-                                    </span>
-                                    <span class="flex-1 truncate" data-mini-hide>{{ $label }}</span>
-                                    @if ($badge)
-                                        <span class="min-w-5 rounded-full px-1.5 py-0.5 text-center text-[11px] font-semibold {{ $badgeTone($route) }}" data-mini-hide>{{ $badge }}</span>
-                                    @endif
-                                </a>
+                            @foreach ($items as $item)
+                                @include('layouts.partials.nav-link', ['item' => $item, 'child' => false])
+                                @if (! empty($item[6]))
+                                    <div class="ml-5 space-y-0.5 border-l border-white/10 pl-2" data-mini-hide data-nav-children>
+                                        @foreach ($item[6] as $sub)
+                                            @include('layouts.partials.nav-link', ['item' => $sub, 'child' => true])
+                                        @endforeach
+                                    </div>
+                                @endif
                             @endforeach
                         </div>
                     </div>
@@ -282,6 +286,9 @@
                 </button>
                 <div class="absolute bottom-full left-3 right-3 mb-2 hidden overflow-hidden rounded-xl border border-white/10 bg-brand-900 py-1 text-sm shadow-2xl" data-account-menu>
                     <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 px-4 py-2.5 text-brand-100 hover:bg-white/10"><x-icon name="pencil" class="size-4" /> My profile</a>
+                    @if ($authUser->isDoctor() && $authUser->isActive() && $authUser->doctorProfile?->is_public)
+                        <a href="{{ route('team.show', $authUser) }}" target="_blank" class="flex items-center gap-3 px-4 py-2.5 text-brand-100 hover:bg-white/10"><x-icon name="users" class="size-4" /> My public profile</a>
+                    @endif
                     <a href="{{ route('home') }}" target="_blank" class="flex items-center gap-3 px-4 py-2.5 text-brand-100 hover:bg-white/10"><x-icon name="external" class="size-4" /> View website</a>
                     <button type="button" class="hidden w-full items-center gap-3 px-4 py-2.5 text-left text-brand-100 hover:bg-white/10 lg:flex" data-sidebar-mini><x-icon name="layers" class="size-4" /> <span data-mini-label>Collapse menu</span></button>
                     <form method="POST" action="{{ route('logout') }}" class="border-t border-white/10">
@@ -299,6 +306,14 @@
                     <div class="flex min-w-0 items-center gap-3">
                         <button type="button" class="-ml-2 rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" data-sidebar-open aria-label="Open menu"><x-icon name="menu" class="size-6" /></button>
                         <div class="min-w-0">
+                            @if ($crumb && $crumb[0] !== 'Overview')
+                                <nav class="flex items-center gap-1 text-[11px] font-medium text-slate-400" aria-label="Breadcrumb">
+                                    <span>{{ $crumb[0] }}</span>
+                                    <x-icon name="chevron-right" class="size-3" />
+                                    <a href="{{ $crumb[2] }}" class="hover:text-brand-700">{{ $crumb[1] }}</a>
+                                    @if ($crumb[3])<x-icon name="chevron-right" class="size-3" /><span>{{ $crumb[3] }}</span>@endif
+                                </nav>
+                            @endif
                             <h1 class="truncate font-sans text-lg font-semibold tracking-tight text-slate-900">@yield('title', 'Dashboard')</h1>
                             @hasSection('subtitle')
                                 <p class="truncate text-xs text-slate-500">@yield('subtitle')</p>

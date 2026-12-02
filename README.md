@@ -15,6 +15,15 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
 
+## What's new in v20.1: sidebar
+
+- **Shorter menu**: the ten settings links are now one **Settings** link (the settings page has its own tabs). Settings, Staff users and Roles & permissions sit together under **Administration**.
+- **Stock log, Categories and Suppliers** are nested under **Medicine inventory**.
+- **Pin your favourite pages**: hover a menu item and click the ★ – it appears under *Pinned* at the top (saved in that browser, up to 8).
+- **Breadcrumb** above each page title (e.g. *Pharmacy › Medicine inventory › Suppliers*).
+- **Faster search**: press **Ctrl+K** (or **/**), type, use ↑ ↓ and Enter.
+- *My public profile* moved to the account menu at the bottom.
+
 ## What's new in v20: MAT clinic (like the other clinics)
 
 The **MAT Clinic (Medically Assisted Therapy)** is now a normal bookable clinic, the same way the forensic clinic works – no separate menu.

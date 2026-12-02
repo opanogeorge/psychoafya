@@ -1498,16 +1498,31 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
     // Keep the current page visible in a long menu.
     aside.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'center' });
 
-    // Search the menu.
+    // Search the menu (arrow keys move through the results, Enter opens one).
+    let cursor = -1;
+    const visibleLinks = () => groups.flatMap((g) => [...g.querySelectorAll('[data-nav-row]:not(.hidden) [data-nav-link]')]);
+    const highlight = (i) => {
+        const links = visibleLinks();
+        links.forEach((a) => a.classList.remove('ring-2', 'ring-brand-300', 'bg-white/10'));
+        cursor = links.length ? (i + links.length) % links.length : -1;
+        if (cursor >= 0) {
+            links[cursor].classList.add('ring-2', 'ring-brand-300', 'bg-white/10');
+            links[cursor].scrollIntoView({ block: 'nearest' });
+        }
+    };
     const filter = () => {
         const q = (search?.value || '').trim().toLowerCase();
         let shown = 0;
         groups.forEach((g) => {
             let any = false;
-            g.querySelectorAll('[data-nav-link]').forEach((a) => {
+            g.querySelectorAll('[data-nav-row]').forEach((row) => {
+                const a = row.querySelector('[data-nav-link]');
                 const hit = !q || q.split(/\s+/).every((t) => a.dataset.search.includes(t));
-                a.classList.toggle('hidden', !hit);
+                row.classList.toggle('hidden', !hit);
                 if (hit) { any = true; shown++; }
+            });
+            g.querySelectorAll('[data-nav-children]').forEach((box) => {
+                box.classList.toggle('hidden', !box.querySelector('[data-nav-row]:not(.hidden)'));
             });
             g.classList.toggle('hidden', !any);
             if (q) {
@@ -1519,17 +1534,62 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
                 setOpen(g, open, false);
             }
         });
+        aside.querySelector('[data-pinned]')?.classList.toggle('hidden', !!q || !pins().length);
         empty?.classList.toggle('hidden', shown > 0);
+        highlight(q ? 0 : -1);
+        if (!q) visibleLinks().forEach((a) => a.classList.remove('ring-2', 'ring-brand-300', 'bg-white/10'));
     };
     search?.addEventListener('input', filter);
     search?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            const first = aside.querySelector('[data-nav-link]:not(.hidden)');
-            if (first) { e.preventDefault(); window.location = first.href; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            highlight(cursor + (e.key === 'ArrowDown' ? 1 : -1));
+        } else if (e.key === 'Enter') {
+            const target = visibleLinks()[Math.max(0, cursor)];
+            if (target) { e.preventDefault(); window.location = target.href; }
         } else if (e.key === 'Escape') {
             search.value = ''; filter(); search.blur();
         }
     });
+
+    // Pinned links (saved in this browser).
+    const pinBox = aside.querySelector('[data-pinned]');
+    const pinItems = aside.querySelector('[data-pinned-items]');
+    const pins = () => { try { return JSON.parse(store.get('pa.nav.pins') || '[]'); } catch (e) { return []; } };
+    const renderPins = () => {
+        if (!pinBox || !pinItems) return;
+        const list = pins().filter((id) => aside.querySelector('[data-nav-group] [data-pin-id="' + CSS.escape(id) + '"]'));
+        pinItems.innerHTML = '';
+        list.forEach((id) => {
+            const row = aside.querySelector('[data-nav-group] [data-pin-id="' + CSS.escape(id) + '"]').closest('[data-nav-row]');
+            const copy = row.cloneNode(true);
+            copy.querySelector('[data-nav-link]').classList.remove('py-1.5', 'text-[13px]', 'hidden');
+            copy.querySelector('[data-nav-link]').classList.add('py-2');
+            copy.classList.remove('hidden');
+            copy.dataset.pinnedCopy = '1';
+            pinItems.appendChild(copy);
+        });
+        aside.querySelectorAll('[data-pin-toggle]').forEach((b) => {
+            const id = b.closest('[data-nav-row]').querySelector('[data-nav-link]').dataset.pinId;
+            const on = list.includes(id);
+            b.classList.toggle('text-amber-300', on);
+            b.classList.toggle('opacity-100', on && !!b.closest('[data-pinned]'));
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            b.title = on ? 'Unpin' : 'Pin to the top';
+        });
+        pinBox.classList.toggle('hidden', !list.length || !!(search && search.value.trim()));
+    };
+    aside.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pin-toggle]');
+        if (!btn) return;
+        e.preventDefault();
+        const id = btn.closest('[data-nav-row]').querySelector('[data-nav-link]').dataset.pinId;
+        const list = pins();
+        const next = list.includes(id) ? list.filter((x) => x !== id) : [...list, id].slice(-8);
+        store.set('pa.nav.pins', JSON.stringify(next));
+        renderPins();
+    });
+    renderPins();
 
     // Mini rail (desktop).
     const setMini = (on) => {
@@ -1544,6 +1604,14 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
 
     // Keyboard: "/" focuses the menu search, "[" toggles the rail.
     document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && search) {
+            e.preventDefault();
+            if (isMini()) setMini(false);
+            if (!window.matchMedia('(min-width: 64rem)').matches) document.querySelector('[data-sidebar-open]')?.click();
+            search.focus();
+            search.select();
+            return;
+        }
         if (e.target.closest('input, textarea, select, [contenteditable="true"]') || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.key === '/' && search) {
             e.preventDefault();
@@ -1554,22 +1622,21 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
         }
     });
 
-    // Tooltips for the icon-only rail.
-    aside.querySelectorAll('[data-nav-link]').forEach((a) => {
-        a.addEventListener('mouseenter', () => {
-            if (!isMini() || !tip) return;
-            const r = a.getBoundingClientRect();
-            const badge = a.querySelector('[data-mini-dot]') ? ' •' : '';
-            tip.textContent = a.dataset.label + badge;
-            tip.style.left = (r.right + 10) + 'px';
-            tip.style.top = (r.top + r.height / 2) + 'px';
-            tip.style.transform = 'translateY(-50%)';
-            tip.classList.remove('hidden');
-        });
-        a.addEventListener('mouseleave', () => tip?.classList.add('hidden'));
-        a.addEventListener('focus', () => a.dispatchEvent(new Event('mouseenter')));
-        a.addEventListener('blur', () => tip?.classList.add('hidden'));
-    });
+    // Tooltips for the icon-only rail (delegated, so pinned copies get them too).
+    const showTip = (a) => {
+        if (!isMini() || !tip) return;
+        const r = a.getBoundingClientRect();
+        tip.textContent = a.dataset.label + (a.querySelector('[data-mini-dot]') ? ' •' : '');
+        tip.style.left = (r.right + 10) + 'px';
+        tip.style.top = (r.top + r.height / 2) + 'px';
+        tip.style.transform = 'translateY(-50%)';
+        tip.classList.remove('hidden');
+    };
+    aside.addEventListener('mouseover', (e) => { const a = e.target.closest('[data-nav-link]'); if (a) showTip(a); });
+    aside.addEventListener('mouseout', (e) => { if (e.target.closest('[data-nav-link]')) tip?.classList.add('hidden'); });
+    aside.addEventListener('focusin', (e) => { const a = e.target.closest('[data-nav-link]'); if (a) showTip(a); });
+    aside.addEventListener('focusout', () => tip?.classList.add('hidden'));
+    aside.querySelector('[data-nav]')?.addEventListener('scroll', () => tip?.classList.add('hidden'));
 
     // Account menu.
     const accBtn = aside.querySelector('[data-account-toggle]');
