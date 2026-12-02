@@ -142,3 +142,11 @@ dialog.confirm-dialog[open] { animation: dialog-in 160ms ease-out; }
 [data-form-section].is-folded [data-section-body] { display: none; }
 [data-form-section].is-folded [data-section-chevron] { transform: rotate(-90deg); }
 [data-form-section].is-folded [data-section-filled] { display: inline-flex; }
+
+/* ---------- Clerking: one section at a time ---------- */
+.steps-on [data-section-chevron], .steps-on [data-section-filled] { display: none !important; }
+.steps-on [data-section-toggle] { pointer-events: none; }
+.steps-on [data-form-section].is-folded [data-section-body] { display: grid; }
+[data-step-link].is-current { background: var(--color-brand-50); color: var(--color-brand-900); font-weight: 600; }
+[data-step-link].is-done [data-step-chip] { background: var(--color-emerald-100); color: var(--color-emerald-800); }
+[data-step-link].has-error [data-step-chip] { background: var(--color-rose-100); color: var(--color-rose-700); }

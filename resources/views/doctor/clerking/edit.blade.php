@@ -100,6 +100,8 @@
                 </div>
             @endif
 
+            @php $isGeneric = (bool) \App\Support\ClerkingForms::definitions($formType); @endphp
+            @unless ($isGeneric)
             {{-- Section tabs --}}
             <nav class="sticky top-16 z-10 -mx-1 flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-sm backdrop-blur">
                 <div class="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:thin]">
@@ -116,6 +118,7 @@
                     </span>
                 </div>
             </nav>
+            @endunless
 
             <input type="hidden" name="form_type" value="{{ $formType }}">
 
@@ -137,8 +140,8 @@
                 </section>
             @endif
 
-            @if (\App\Support\ClerkingForms::definitions($formType))
-                @include('doctor.clerking.form-sections')
+            @if ($isGeneric)
+                @include('doctor.clerking.form-steps')
             @else
                 @include('doctor.clerking.adult-sections')
                 @include('doctor.clerking.diagnosis')

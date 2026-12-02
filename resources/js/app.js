@@ -1982,3 +1982,104 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
         wideBtn.addEventListener('click', () => setWide(!layout.classList.contains('clerk-wide')));
     }
 })();
+
+/* ---------- Clerking: section column – choose a section and only that part of the form shows ---------- */
+(() => {
+    const wrap = document.querySelector('[data-steps]');
+    if (!wrap) return;
+    const steps = [...wrap.querySelectorAll('[data-form-step]')];
+    const links = [...wrap.querySelectorAll('[data-step-link]')];
+    const pager = wrap.querySelector('[data-step-pager]');
+    const prev = wrap.querySelector('[data-step-prev]');
+    const next = wrap.querySelector('[data-step-next]');
+    const pos = wrap.querySelector('[data-step-pos]');
+    const modeBtn = wrap.querySelector('[data-steps-mode]');
+    if (!steps.length) return;
+    const store = {
+        get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+        set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+    };
+    const pageKey = 'pa.clerk.step.' + location.pathname;
+    let mode = store.get('pa.clerk.mode') === 'all' ? 'all' : 'step';
+    let current = steps[0].dataset.formStep;
+    const idx = (l) => steps.findIndex((s) => s.dataset.formStep === l);
+
+    const answered = (step) => {
+        const names = new Set();
+        step.querySelectorAll('[data-section-body] input, [data-section-body] textarea, [data-section-body] select').forEach((el) => {
+            if (!el.name || el.type === 'hidden' || el.readOnly) return;
+            const on = (el.type === 'radio' || el.type === 'checkbox') ? el.checked : el.value.trim() !== '';
+            if (on) names.add(el.name.replace(/\[\]$/, '').replace(/\[[dv]\]$/, ''));
+        });
+        return names.size;
+    };
+    const refreshCounts = () => {
+        steps.forEach((step) => {
+            const link = links.find((a) => a.dataset.stepLink === step.dataset.formStep);
+            if (!link) return;
+            const n = answered(step);
+            const badge = link.querySelector('[data-step-count]');
+            if (badge) { badge.textContent = n || ''; badge.classList.toggle('hidden', !n); }
+            link.classList.toggle('is-done', n > 0);
+            link.classList.toggle('has-error', !!step.querySelector('.field-error, .input-error'));
+        });
+    };
+
+    const scrollToForm = () => {
+        const top = wrap.getBoundingClientRect().top + window.scrollY - 80;
+        if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
+    };
+
+    const show = (letter, scroll = true) => {
+        if (idx(letter) < 0) letter = steps[0].dataset.formStep;
+        current = letter;
+        try { sessionStorage.setItem(pageKey, letter); } catch (e) { /* ignore */ }
+        links.forEach((a) => {
+            const on = a.dataset.stepLink === letter;
+            a.classList.toggle('is-current', on);
+            if (on) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current');
+            if (on && !window.matchMedia('(min-width: 64rem)').matches) a.scrollIntoView({ inline: 'center', block: 'nearest' });
+        });
+        if (mode === 'all') {
+            if (scroll) document.getElementById('step-' + letter)?.scrollIntoView({ behavior: 'smooth' });
+            return;
+        }
+        steps.forEach((s) => {
+            s.classList.toggle('hidden', s.dataset.formStep !== letter);
+            s.querySelector('[data-form-section]')?.classList.remove('is-folded');
+        });
+        const i = idx(letter);
+        prev.classList.toggle('invisible', i === 0);
+        next.classList.toggle('invisible', i === steps.length - 1);
+        pos.textContent = 'Section ' + (i + 1) + ' of ' + steps.length + (i === steps.length - 1 ? ' – the last one: save or sign below' : '');
+        if (scroll) scrollToForm();
+    };
+
+    const setMode = (m) => {
+        mode = m;
+        store.set('pa.clerk.mode', m);
+        wrap.classList.toggle('steps-on', m === 'step');
+        pager.classList.toggle('hidden', m === 'all');
+        modeBtn.textContent = m === 'all' ? 'One section at a time' : 'Show all sections';
+        if (m === 'all') steps.forEach((s) => s.classList.remove('hidden'));
+        show(current, false);
+    };
+
+    links.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); show(a.dataset.stepLink); }));
+    prev.addEventListener('click', (e) => { e.preventDefault(); const i = idx(current); if (i > 0) show(steps[i - 1].dataset.formStep); });
+    next.addEventListener('click', (e) => { e.preventDefault(); refreshCounts(); const i = idx(current); if (i < steps.length - 1) show(steps[i + 1].dataset.formStep); });
+    modeBtn?.addEventListener('click', (e) => { e.preventDefault(); setMode(mode === 'all' ? 'step' : 'all'); });
+
+    let t = null;
+    wrap.addEventListener('input', () => { clearTimeout(t); t = setTimeout(refreshCounts, 300); });
+    wrap.addEventListener('change', () => { clearTimeout(t); t = setTimeout(refreshCounts, 100); });
+
+    // Start on: the section in the link (#step-X), else the first with an error, else where you were, else the first.
+    const fromHash = location.hash.startsWith('#step-') ? location.hash.slice(6) : null;
+    const withError = steps.find((s) => s.querySelector('.field-error, .input-error'))?.dataset.formStep;
+    let saved = null;
+    try { saved = sessionStorage.getItem(pageKey); } catch (e) { /* ignore */ }
+    current = withError || fromHash || saved || steps[0].dataset.formStep;
+    refreshCounts();
+    setMode(mode);
+})();

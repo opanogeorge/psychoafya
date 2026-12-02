@@ -15,6 +15,13 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
 
+## What's new in v20.5: long forms one section at a time
+
+- Long clerking forms (MAT clinic, forensic, child & adolescent, general psychiatry and custom forms) now have a **column of sections on the left**. Click a section and only that part of the form is shown; **Previous / Next** buttons move through them.
+- Each section in the column shows how many answers it has (green when started, red when it has an error). After saving, you come back to the section you were on; if signing fails you're taken to the section with the problem.
+- On phones the sections become a scrollable strip at the top.
+- Prefer the long page? Click **Show all sections** under the column (remembered); **One section at a time** switches back.
+
 ## What's new in v20.4: clerking forms resize properly (MAT clinic and other long forms)
 
 - Fields now adapt to the **space the form actually has**, not the screen size: two columns only when a section is wide enough, one column otherwise.

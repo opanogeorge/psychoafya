@@ -1,5 +1,6 @@
 {{-- A form rendered from its definition (child & adolescent, forensic…). Variables come from edit.blade.php --}}
 @foreach (\App\Support\ClerkingForms::definitions($formType) as $letter => $sec)
+<div class="space-y-6 scroll-mt-24" id="step-{{ $letter }}" data-form-step="{{ $letter }}">
     <section id="sec-{{ $letter }}" class="card @container scroll-mt-36 p-4 sm:p-6" data-form-section>
         <h3 class="text-lg font-medium text-slate-900">
             <div role="button" tabindex="0" class="flex w-full cursor-pointer select-none items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-brand-200" data-section-toggle aria-expanded="true" title="Fold / unfold this section">
@@ -21,4 +22,5 @@
     @elseif (($sec['component'] ?? null) === 'plan')
         @include('doctor.clerking.plan')
     @endif
+</div>
 @endforeach
