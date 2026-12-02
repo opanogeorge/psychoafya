@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../../app/Models/*.php';
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Fraunces', ui-serif, Georgia, 'Times New Roman', serif;
+
+    /* Brand teal built around the original theme colour #1f4d47 */
+    --color-brand-50: #eef6f4;
+    --color-brand-100: #d6eae5;
+    --color-brand-200: #afd4cb;
+    --color-brand-300: #80b7aa;
+    --color-brand-400: #549788;
+    --color-brand-500: #3a7b6d;
+    --color-brand-600: #2d6358;
+    --color-brand-700: #1f4d47;
+    --color-brand-800: #1a3f3a;
+    --color-brand-900: #14302d;
+    --color-brand-950: #0b1d1b;
+
+    /* Warm neutral for backgrounds */
+    --color-sand-50: #fbfaf7;
+    --color-sand-100: #f4f1ea;
+    --color-sand-200: #e8e2d4;
+}
+
+@layer base {
+    html { scroll-behavior: smooth; }
+    body { @apply bg-sand-50 font-sans text-slate-700 antialiased; }
+    h1, h2, h3, .font-display { @apply font-serif text-brand-900; font-optical-sizing: auto; }
+    ::selection { @apply bg-brand-200 text-brand-900; }
+}
+
+/* Reusable component classes (Tailwind v4 @utility so they can be combined with others) */
+@utility container-site { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 disabled:opacity-60; }
+@utility btn-primary { @apply btn bg-brand-700 text-white shadow-sm shadow-brand-900/20 hover:bg-brand-800; }
+@utility btn-secondary { @apply btn border border-slate-200 bg-white text-brand-800 hover:border-brand-300 hover:bg-brand-50; }
+@utility btn-ghost { @apply btn text-brand-700 hover:bg-brand-50; }
+@utility btn-danger { @apply btn bg-rose-600 text-white hover:bg-rose-700; }
+@utility btn-sm { @apply px-3 py-2 text-xs; }
+
+@utility eyebrow { @apply inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/70 px-4 py-1.5 text-sm font-medium text-brand-700 backdrop-blur; }
+
+@utility label { @apply mb-1.5 block text-sm font-medium text-slate-800; }
+@utility input { @apply block w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100; }
+@utility input-error { @apply border-rose-400 focus:border-rose-500 focus:ring-rose-100; }
+@utility field-error { @apply mt-1.5 text-sm text-rose-600; }
+
+@utility card { @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm; }
+
+@layer components {
+    .prose-site p { @apply mb-4 leading-relaxed; }
+}
+
+/* ---------- Portal sidebar: icon-only "mini" rail on desktop (toggle with the « button or the [ key) ---------- */
+@media (min-width: 64rem) {
+    .sidebar-mini [data-sidebar] { width: 5rem; }
+    .sidebar-mini [data-main] { padding-left: 5rem; }
+    .sidebar-mini [data-sidebar] [data-mini-hide] { display: none !important; }
+    .sidebar-mini [data-sidebar] [data-mini-dot] { display: block; }
+    .sidebar-mini [data-sidebar-head] { justify-content: center; }
+    .sidebar-mini [data-mini-chevron] { transform: rotate(180deg); }
+    .sidebar-mini [data-nav] { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .sidebar-mini [data-nav-items] { display: block !important; } /* every icon is visible in the rail */
+    .sidebar-mini [data-nav-group] + [data-nav-group] { border-top: 1px solid rgb(255 255 255 / 0.08); margin-top: 0.25rem; padding-top: 0.5rem; }
+    .sidebar-mini [data-nav-link] { justify-content: center; padding-left: 0; padding-right: 0; }
+    .sidebar-mini [data-account-toggle] { justify-content: center; }
+    .sidebar-mini [data-account-menu] { left: 0.75rem; right: auto; width: 14rem; }
+}

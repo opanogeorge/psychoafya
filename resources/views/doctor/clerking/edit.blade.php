@@ -1,0 +1,198 @@
+@extends('layouts.portal')
+
+@section('title', 'Clerking – '.$appointment->full_name)
+
+@section('actions')
+    <a href="{{ route('doctor.appointments.show', $appointment) }}" class="btn-secondary btn-sm">&larr; Appointment</a>
+    @if ($record->exists)
+        <a href="{{ route('doctor.records.show', $record) }}" target="_blank" class="btn-secondary btn-sm"><x-icon name="file-text" class="size-4" /> Clerking print view</a>
+        <a href="{{ route('doctor.records.plan', $record) }}" target="_blank" class="btn-secondary btn-sm"><x-icon name="printer" class="size-4" /> Medication plan</a>
+    @endif
+    @if ($record->isSigned())
+        <form method="POST" action="{{ route('doctor.records.plan.send', $record) }}" data-confirm="Send the medication plan and follow-up date to the patient?">
+            @csrf
+            <button class="btn-primary btn-sm" data-loading-text="Sending…"><x-icon name="mail" class="size-4" /> {{ $record->plan_sent_at ? 'Resend plan' : 'Send plan to patient' }}</button>
+        </form>
+    @endif
+@endsection
+
+@section('content')
+    @php
+        $C = \App\Support\Clinical::class;
+        $pp = $appointment->patient?->patientProfile;
+        $locked = $record->isSigned();
+        $mse = old('mse', $record->mse ?? []);
+        $risk = old('risk', $record->risk ?? []);
+        $diagnoses = old('diagnoses', $record->diagnoses ?? []);
+        $triage = $appointment->latestTriage;
+        $formType = old('form_type', $record->form_type ?: 'adult');
+        $ageLabel = $appointment->ageLabel();
+        $ageYears = $appointment->ageYears();
+        $suggested = \App\Support\ClerkingForms::typeForAge($ageYears);
+        $sections = $formType === 'child'
+            ? collect(\App\Support\ClerkingForms::child())->mapWithKeys(fn ($sec, $letter) => [$letter => $letter.' · '.\Illuminate\Support\Str::before($sec[0], ' and')])->all()
+            : [
+                'history' => 'History',
+                'mse' => 'Mental state exam',
+                'risk' => 'Risk assessment',
+                'exam' => 'Examination & investigations',
+                'formulation' => 'Formulation',
+                'diagnosis' => 'Diagnosis',
+                'plan' => 'Management plan',
+            ];
+    @endphp
+
+    @if (session('error'))
+        <div class="mb-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{{ session('error') }}</div>
+    @endif
+
+    {{-- Patient banner --}}
+    <section class="card mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
+        <div>
+            <h2 class="flex flex-wrap items-center gap-2 text-xl font-medium">{{ $appointment->full_name }} <x-express-badge :appointment="$appointment" /> <x-triage-badge :appointment="$appointment" /></h2>
+            <p class="mt-1 text-sm text-slate-500">
+                {{ $appointment->reference }} · {{ $appointment->service?->name ?? 'Consultation' }} · {{ $appointment->mode_label }}
+                @if ($ageLabel) · <strong class="text-slate-700">{{ $ageLabel }}</strong> (DOB {{ $appointment->dob()->format('j M Y') }}) @endif
+                @if ($appointment->sex()) · {{ $appointment->sex() }} @endif
+                · {{ $appointment->visitDate()->format('D j M Y') }}
+            </p>
+            <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <span @class(['inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ring-1 ring-inset', 'bg-violet-50 text-violet-800 ring-violet-600/20' => $formType === 'child', 'bg-brand-50 text-brand-800 ring-brand-600/20' => $formType !== 'child'])>
+                    <x-icon name="file-text" class="size-3.5" /> {{ \App\Support\ClerkingForms::TYPES[$formType] }}
+                </span>
+                @unless ($locked)
+                    <form method="POST" action="{{ route('doctor.clerking.form', $appointment) }}" class="inline-flex items-center gap-1" data-confirm="Switch form? Anything typed and not yet saved on this page will be lost.">
+                        @csrf
+                        <input type="hidden" name="form_type" value="{{ $formType === 'child' ? 'adult' : 'child' }}">
+                        <button class="text-brand-700 hover:underline">Use the {{ $formType === 'child' ? 'adult' : 'child & adolescent' }} form instead</button>
+                    </form>
+                    @if ($ageYears !== null && $suggested !== $formType)
+                        <span class="text-amber-700">· Age suggests the {{ $suggested === 'child' ? 'child & adolescent' : 'adult' }} form</span>
+                    @endif
+                @endunless
+            </div>
+        </div>
+        <div class="text-right text-sm">
+            @if ($locked)
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20"><x-icon name="lock" class="size-4" /> Signed</span>
+                <p class="mt-1 text-xs text-slate-500">{{ $record->signer?->name }} · {{ $record->signed_at->format('j M Y, g:i a') }}</p>
+            @elseif ($record->exists)
+                <span class="inline-flex rounded-full bg-amber-50 px-3 py-1 font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20">Draft</span>
+                <p class="mt-1 text-xs text-slate-500">Last saved {{ $record->updated_at->diffForHumans() }}</p>
+            @else
+                <span class="inline-flex rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-600">New record</span>
+                @if ($previous->isNotEmpty())<p class="mt-1 text-xs text-slate-500">Background history carried over from the last visit — please review.</p>@endif
+            @endif
+        </div>
+    </section>
+
+    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <form method="POST" action="{{ route('doctor.clerking.update', $appointment) }}" class="space-y-6" data-clerking-form>
+            @csrf
+            @method('PUT')
+            <fieldset @disabled($locked) class="space-y-6">
+
+            @if ($errors->any())
+                <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+                    <p class="font-medium">Please check the following:</p>
+                    <ul class="mt-1 list-disc pl-5">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+                </div>
+            @endif
+
+            {{-- Section tabs --}}
+            <nav class="sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-sm backdrop-blur">
+                @foreach ($sections as $id => $label)
+                    <a href="#sec-{{ $id }}" class="whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-brand-50 hover:text-brand-800">{{ $label }}</a>
+                @endforeach
+            </nav>
+
+            <input type="hidden" name="form_type" value="{{ $formType }}">
+
+            @if (! $appointment->dob() && ! $locked)
+                <section class="card border-amber-200 bg-amber-50 p-5">
+                    <p class="font-medium text-amber-900">Date of birth not recorded</p>
+                    <p class="mt-1 text-sm text-amber-800">It decides which clerking form is used (child &amp; adolescent up to {{ \App\Support\ClerkingForms::childMaxAge() }} years) and is saved to the booking and the patient’s profile.</p>
+                    <div class="mt-3 grid gap-3 sm:grid-cols-[200px_200px]">
+                        <div><label for="patient_dob" class="label">Date of birth</label><input id="patient_dob" type="date" name="patient_dob" value="{{ old('patient_dob') }}" max="{{ today()->toDateString() }}" class="input"></div>
+                        <div>
+                            <label for="patient_gender" class="label">Sex</label>
+                            <select id="patient_gender" name="patient_gender" class="input">
+                                <option value="">—</option>
+                                @foreach (\App\Models\PatientProfile::GENDERS as $g)<option @selected(old('patient_gender', $appointment->sex()) === $g)>{{ $g }}</option>@endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <p class="mt-2 text-xs text-amber-800">After saving, use “Use the child &amp; adolescent form” above if the patient is {{ \App\Support\ClerkingForms::childMaxAge() }} or younger.</p>
+                </section>
+            @endif
+
+            @if ($formType === 'child')
+                @include('doctor.clerking.child-sections')
+            @else
+                @include('doctor.clerking.adult-sections')
+                @include('doctor.clerking.diagnosis')
+                @include('doctor.clerking.plan')
+            @endif
+
+            </fieldset>
+
+            @unless ($locked)
+                <div class="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur">
+                    <div class="space-y-1.5">
+                        <p class="text-xs text-slate-500">Save as often as you like. Signing locks the record and counts the patient as clerked.</p>
+                        @php $plEmail = $appointment->email ?: $appointment->patient?->email; @endphp
+                        <label class="flex items-center gap-2 text-xs text-slate-700">
+                            <input type="checkbox" name="send_plan" value="1" class="size-4 accent-brand-700" @checked(old('send_plan', true))>
+                            On signing, send the medication plan &amp; follow-up date to the patient {{ $plEmail ? '('.$plEmail.')' : '(no email – SMS only)' }}
+                        </label>
+                    </div>
+                    <div class="flex gap-2">
+                        <button name="action" value="save" class="btn-secondary" data-loading-text="Saving…">Save draft</button>
+                        <button name="action" value="sign" class="btn-primary" data-confirm="Sign this clerking? It can’t be edited afterwards." data-loading-text="Signing…"><x-icon name="lock" class="size-4" /> Sign &amp; finish</button>
+                    </div>
+                </div>
+            @endunless
+        </form>
+
+        <aside class="space-y-6">
+            <section class="card p-5">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-medium text-slate-900">Triage</h3>
+                    <a href="{{ route('doctor.triage.create', $appointment) }}" class="text-sm font-medium text-brand-700 hover:underline">{{ $triage ? 'Re-triage' : 'Triage now' }}</a>
+                </div>
+                @if ($triage)
+                    <div class="mt-3 text-sm">
+                        <div class="flex items-center justify-between"><x-triage-badge :level="$triage->level" /><span class="text-xs text-slate-500">{{ $triage->created_at->format('j M, g:i a') }}</span></div>
+                        @if ($triage->chief_complaint)<p class="mt-2 text-slate-700">{{ $triage->chief_complaint }}</p>@endif
+                        @include('clinical.partials.vitals', ['t' => $triage])
+                    </div>
+                @else
+                    <p class="mt-2 text-sm text-slate-500">Not triaged yet.</p>
+                @endif
+            </section>
+
+            @if ($appointment->notes)
+                <section class="card p-5 text-sm">
+                    <h3 class="font-medium text-slate-900">Patient’s note when booking</h3>
+                    <p class="mt-2 whitespace-pre-line text-slate-700">{{ $appointment->notes }}</p>
+                </section>
+            @endif
+
+            <section class="card p-5">
+                <h3 class="font-medium text-slate-900">Previous clerkings</h3>
+                @forelse ($previous as $p)
+                    <a href="{{ route('doctor.records.show', $p) }}" target="_blank" class="mt-3 block rounded-xl border border-slate-200 p-3 text-sm hover:border-brand-300 hover:bg-brand-50/50">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-medium text-slate-900">{{ $p->created_at->format('j M Y') }}</span>
+                            @if ($p->risk_level)<span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset {{ $C::RISK_LEVELS[$p->risk_level][1] }}">{{ $C::RISK_LEVELS[$p->risk_level][0] }} risk</span>@endif
+                        </div>
+                        <p class="mt-1 text-xs text-slate-500">{{ $p->doctor?->display_name ?? '—' }}{{ $p->isSigned() ? '' : ' · draft' }}</p>
+                        @if ($p->diagnosisSummary())<p class="mt-1 text-xs text-slate-700">{{ \Illuminate\Support\Str::limit($p->diagnosisSummary(), 120) }}</p>@endif
+                    </a>
+                @empty
+                    <p class="mt-2 text-sm text-slate-500">No earlier records for this patient.</p>
+                @endforelse
+            </section>
+        </aside>
+    </div>
+@endsection

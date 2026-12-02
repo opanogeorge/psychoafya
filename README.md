@@ -1,0 +1,417 @@
+# Psycho Afia: Laravel site with patient and doctor portals (v16.1)
+
+These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 through Vite.
+
+## Upgrading from an earlier version
+
+1. Copy everything in this folder into `C:\xampp\htdocs\psychoafia`, overwriting when asked.
+2. Run:
+   ```cmd
+   php artisan migrate
+   php artisan optimize:clear
+   npm run build
+   ```
+3. Log in as admin and work through the **Finish setting up your site** checklist on the dashboard.
+
+(Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
+
+## What's new in v16.1: improved sidebar
+- **Regrouped menu**:
+  - Admin: **Front desk** (appointments, triage, patients, messages, payments), **Clinical** (doctors, schedule, workload, prescriptions), **Pharmacy**, **Website**, **Settings**, **Users & access**.
+  - Doctors: **Today** (My queue, My appointments), **Clinic**, **Account**.
+- **Foldable groups**: click a group title to fold it. Settings, Website and Users & access start folded. Your choices are remembered, and the group holding the current page always opens. A folded group shows the total of its badges.
+- **Menu search**: press **/** or click *Search menu…*, type part of a name (e.g. "sms", "stock"), then press Enter to open the first match.
+- **Icon-only rail** on desktop: use the « button at the top, *Collapse menu* in the account menu, or press **[**. Hover an icon to see its name. A badge becomes a coloured dot. This is remembered on that computer.
+- **Badge colours**: red = urgent (triage waiting, low stock, licence), amber = needs action, blue = unread messages, green = patients in your queue.
+- **Quick action** at the top: *Call next patient* (doctors), *Today's triage queue* (staff), *Book appointment* (patients).
+- **Account menu** at the bottom: My profile, View website, Collapse menu, Log out. The current page is scrolled into view in long menus.
+
+## What's new in v16: outpatient queue, one-time prescriptions, referral after 6 hours
+- **Outpatient queue (virtual and physical)**:
+  - Each confirmed patient gets a **waiting room** link. It's in the confirmation email (new `{room_link}` placeholder), on the patient's portal appointment page, and works without logging in.
+  - On the day, check-in opens 60 minutes before the booked time (configurable). After checking in, the patient sees their **place in the queue** and the **estimated wait**, updated every 10 seconds.
+  - Reception can check patients in from the Triage queue, and triage checks a patient in automatically.
+- **Doctor → My queue today**:
+  - **Now seeing** card: Start Zoom, Clerking, Call again, *Didn't join – back of queue*, **Finish** and **Finish & call next**.
+  - The waiting list is ordered: patients referred in first, then triage category, then Express, then check-in time, then booked time. Each patient has a **Call** button. The screen refreshes every 20 seconds.
+  - Calling a patient flips their waiting room to a big **Join the video consultation** button (in person: "please proceed to the consultation room"). It plays a chime, vibrates and flashes the tab title, and an SMS/email goes out with the Zoom link.
+  - **Finish** marks the patient as seen, which counts in the workload report.
+- **One-time prescription**:
+  - Issued automatically when a clerking with medicines is **signed**, with a code like **RX-7K3M-Q9TD**, valid for 30 days (configurable).
+  - The printable copy has the letterhead, patient, allergies and medicines (items already given at the clinic are crossed out: *do not dispense*), the prescriber's signature and registration number, and a **pharmacist box**. It tells the pharmacist to verify at `/rx`, dispense only if VALID, **tick "Dispensed" online to cancel it**, then tick, sign and stamp the paper.
+  - The **pharmacist page `/rx`** takes the code and shows VALID or NOT VALID, the patient (name partly hidden), age, prescriber and the medicines. The pharmacist enters their name and pharmacy, ticks *Dispensed*, and it can never be used again. A second attempt shows *Dispensed – no longer valid* with where and when.
+  - Patients download it from the portal and from the plan email. Admin → Pharmacy → **Prescriptions** lists every prescription with its status and where it was dispensed, and can **cancel** one.
+- **Not seen after 6 hours → offer another consultant**:
+  - Every 10 minutes (`php artisan psychoafia:referral-offers`, or on staff page loads when the scheduler isn't running), patients still not called N hours (default 6) after their booked time get an SMS/email: *"Would you like to be referred to another consultant? YES / NO"*. The clinic is told too.
+  - The links open a confirmation page, so link previews can't answer for the patient. **Yes** moves the appointment to the best available consultant (offers the service, video-capable, lightest load). The patient is placed **first in that consultant's queue** and gets their waiting-room link. If no consultant is free, the clinic is alerted.
+- **Settings**: Settings → Booking & accounts → *Outpatient queue* and *One-time prescriptions*. The message wording is under Notifications.
+
+## What's new in v15: child & adolescent clerking form, and date of birth required
+- **Date of birth is required** at patient sign-up, on the patient profile, and on **every booking**, guests included. Sex is optional. The booking form says *"Booking for a child? Enter the child's date of birth."* A DOB given on a booking also fills a missing DOB on the patient's profile.
+- **Different clerking forms by age**:
+  - The clerking form is chosen from the patient's age **on the visit date**: up to 16 gets the **Child & adolescent psychiatric clerking**, older patients get the adult form.
+  - The age limit is set under Settings → Booking & accounts → *Clinical forms*.
+  - The doctor can switch form while the record is a draft, and is warned if the age suggests the other form.
+  - Old bookings without a DOB show a prompt on the clerking page. The DOB entered there is saved to the booking and the patient's profile.
+- **Child & adolescent form** follows the JOOTRH Department of Mental Health form, sections **A–P**:
+  - **A** registration and guardian details;
+  - **B** consent and assent;
+  - **C** referral and presenting complaints;
+  - **D** pregnancy, birth and milestones;
+  - **E** education and social functioning;
+  - **F** past and family history;
+  - **G** a 17-domain symptom review (present / absent / uncertain + details);
+  - **H** safeguarding: 10 concerns (yes / no / uncertain + evidence), and the action required;
+  - **I** mental status examination, including play;
+  - **J** physical and developmental examination, with vitals pre-filled from triage and BMI calculated;
+  - **K** formulation and the shared **ICD-11 diagnosis search**;
+  - **L** a 7-domain risk grid; the overall risk is set to the highest rating;
+  - **M** interventions, plus the shared **prescribing from stock, medication plan and follow-up**;
+  - **N** follow-up and MDT review;
+  - **O** screening tools;
+  - **P** documents.
+- **Signing a child record** also requires: consent or assent recorded (or the reason it wasn't), at least one risk domain rated, and a safeguarding action whenever a safeguarding concern is marked *Yes*.
+- **Carry-forward**: on the next child visit, guardian, birth, development and school details are carried over, the visit is marked *Follow-up* and the visit number goes up by one.
+- **Print view**: child records print section by section, with symptom, safeguarding and risk tables. Appointment pages show the patient's age, with a *Child* tag.
+
+## What's new in v14.1: licences must be verified by an admin
+- **Uploading a licence no longer lets a clinician work by itself.** Every licence copy waits as *Awaiting verification* until an admin with **Approve & suspend doctors** verifies it. A licence an admin uploads on a doctor's behalf counts as verified. The old "admin must verify" setting has been removed because verification is now always required.
+- **Doctors with accounts (renewals)**:
+  - If their current verified licence is still valid, they keep working while the renewal waits. They see "Renewed licence awaiting verification".
+  - If it has expired, they're locked out, with the message "Your licence is awaiting verification – uploading alone doesn't activate your access", until the renewal is verified.
+- **New applicants – two approvals**: **1 · Account** (approve) and **2 · Licence** (verify). They can only work when both are done, in either order.
+  - The dashboard's waiting list shows both steps per clinician.
+  - The Doctors list has a *Verify licence* button.
+  - The sidebar badge counts accounts to approve plus licences to verify.
+  - Emails explain what's still outstanding.
+- The doctor's page shows the two steps. Uploads awaiting verification appear separately from the verified licence, with the AI reading and **Verify / Reject**. A verified licence can be **revoked**, for example if the regulator suspends the clinician. The clinician is emailed when a licence is verified or rejected.
+- Licences made current without verification in v14 return to *Awaiting verification* when you migrate.
+
+## What's new in v14: clinician practising licences
+- **Licence at sign-up**: applicants upload a copy of their licence (PDF or photo) with its **activation** and **expiry** dates. The licence number is taken from the same section.
+- **AI reads the dates from the licence**:
+  - When a copy is chosen, the AI (the same API key as Self-assessment & AI) reads the licence number, activation date and expiry date and fills them in, highlighted.
+  - The clinician checks the details and can correct them before submitting.
+  - The admin sees what the AI read next to what was entered, with a warning if they differ.
+  - If AI isn't set up, or a copy can't be read, the clinician types the dates.
+  - Turn it on or off under Settings → Booking & accounts → *Clinician practising licences*.
+- **Expiry tracking and lock-out**:
+  - When a licence has expired (or is missing or rejected), the clinician is sent to the **Practising licence** page on every sign-in and every page. The message is "Your practising licence has expired… upload your renewed licence to continue".
+  - They can't see appointments, and they're **hidden from booking**, transfers and automatic assignment until they upload a valid licence.
+  - Optional: the admin must verify each licence before the clinician can continue.
+- **Reminders**:
+  - A "renew soon" banner appears from 30 days before expiry (configurable).
+  - Email and SMS reminders go out on days 30, 14, 7 and 1 before expiry (configurable), plus a notice on the day the licence expires.
+  - The clinic gets a list of expired licences.
+  - The daily scheduler runs `php artisan psychoafia:licence-reminders` at 07:30. Without the scheduler, the first admin dashboard visit each day sends them.
+- **Admin → Doctors**:
+  - The list shows each doctor's licence status and expiry, with a filter (expired, expiring soon, awaiting verification, no licence, rejected).
+  - Each doctor's page has a licence panel: open the copy, see the AI reading, **Verify** or **Reject** with a reason (emailed to the clinician), see the full renewal history, and **upload a licence on their behalf**.
+- Licence copies are stored privately (`storage/app/private/licenses`) and are only viewable by the clinician and by staff with View doctors permission.
+- **Note:** doctors already in the system have no licence on record, so they'll be asked to upload one at their next sign-in. Upload theirs for them from Admin → Doctors, or switch tracking off until you're ready.
+
+## What's new in v13: medicine inventory and prescribing from stock
+- **Admin → Pharmacy → Medicine inventory**:
+  - Summary cards show the number of medicines, how many are low or out of stock, how many expire within 90 days, and the total stock value.
+  - You can search and filter (category, low, out, expiring, active or inactive) and export to CSV.
+- **Medicine catalogue**: name, strength, generic name or brand, form, unit, category, code or barcode, reorder level, unit cost, selling price, notes, and an active switch. You can enter **opening stock** when adding a medicine.
+- **Batches with expiry dates**:
+  - Stock is withdrawn from the batch that expires first. Expired batches are never dispensed, and you're warned when a medicine has expired stock.
+  - **Add stock**: record a delivery or opening stock, with quantity, batch number, expiry, unit cost, supplier and invoice or delivery-note number.
+  - **Adjust**: count correction (add or remove), returned by patient, expired (removes only expired batches) and damaged or lost. A reason is required, and you can choose a batch or let it pick automatically.
+- **Stock log** (Admin → Pharmacy → Stock log):
+  - Records every movement: opening, received, dispensed, returns, adjustments, expired, damaged and reversals.
+  - Each entry shows the quantity, the balance after, the batch, the reference or patient appointment, the reason, and who did it.
+  - Filter by date, type, medicine or user, see totals by type, and export to CSV.
+- **Reverse a dispense** (dispensed in error) returns the quantity to the same batch. Each dispense can only be reversed once, and the reversal is logged.
+- **Prescribing from stock** (clerking → Management plan):
+  - Type a medicine name to search **clinic stock**. Each result shows the live quantity: green when in stock, amber when low, red when out. Medicines that aren't stocked can still be prescribed.
+  - Picking a stocked medicine fills in the strength and shows **Qty** and **Give from clinic stock**.
+  - On **Sign & finish**, the quantities are withdrawn from stock and logged against the patient's appointment.
+  - If stock is **too low or out**, the medicine is still prescribed and printed, marked *Get from a pharmacy*, and **stock is not touched**. The doctor sees this before signing.
+  - The printed plan and the email have a **Supply** column: *Given here: 30 tablets* or *Get from a pharmacy*.
+- **Doctor → Medicine stock**: a read-only list of what's available, with quantities, grouped by category.
+- **Medicine categories** (v13.1): **Pharmacy → Categories** lets you add (+), rename, hide or delete categories, with a live search. Renaming updates every medicine in that category; a category that's in use is hidden instead of deleted. The Category box on the medicine form is searchable: type to filter, or pick **+ Add "…" as a new category**. New names are saved to the list automatically. The inventory category filter is searchable too.
+- **Suppliers** (v13.2): **Pharmacy → Suppliers** has a live search over name, contact, phone, email and KRA PIN; an Active/Inactive/All filter; and **+ Add supplier** (contact person, phone, email, KRA PIN, address, payment terms, notes). Each supplier's page shows their deliveries, the number of medicines supplied, the value supplied and the last delivery, with call/email buttons and an edit form. A supplier with deliveries is deactivated instead of deleted. The Supplier box on Add stock and on opening stock is searchable, with **+ Add "…" as a new supplier**. Supplier names already typed on old batches are turned into supplier records during the upgrade.
+- **New permissions**: View inventory, Manage medicines & receive stock, and Adjust stock. There's a new starter role **Pharmacy / Stores**, and the Clinic Manager role gets all three permissions.
+
+## What's new in v12: ICD-11 search, printable medication plan, follow-up notices
+- **ICD-11 search box** on the clerking Diagnosis section:
+  - Nothing is listed until you type. Matches are filtered as you go, by code, name or common words (e.g. *PTSD*, *depression*, *khat*, *6A7*).
+  - The matching text is highlighted and each result shows its group (Mood, Anxiety, Substance use…). You can move through the list with ↑ ↓ and Enter.
+  - Chosen diagnoses appear as neat rows, with a primary/secondary choice and provisional/confirmed/differential.
+  - Anything not on the list can be added as free text.
+- **Medication plan:**
+  - Each medicine is a row: medicine (type-ahead suggestions), dose, how often, route, duration and instructions. There's also *Advice for the patient*.
+  - **Print medication plan** gives a clean A4 sheet: clinic letterhead, patient details, allergies, a medicines table in plain language ("Twice a day"), advice, the follow-up date, a signature line and crisis numbers. The diagnosis and clinical notes are never on it.
+  - **Email to patient:** a tick-box on *Sign & finish* (on by default), or **Send plan to patient** afterwards. The email includes the medicines table and advice. Patients with an account also see **Your treatment plan** on their appointment page.
+  - Last visit's medicines are carried forward into the next clerking for easy refills.
+- **Follow-up date:**
+  - The date is included in the plan email and SMS.
+  - Quick buttons set it for 1 week, 2 weeks, 1 month or 3 months.
+  - **An automatic reminder** goes out the day before; the number of days is set in Settings → Notifications → *Patient: follow-up reminder*.
+  - The reminder runs each morning from the scheduler. If the scheduler isn't set up, the first admin or doctor dashboard visit after 8 a.m. sends that day's reminders. No patient is reminded twice.
+  - To use the scheduler on XAMPP, create a Windows Task Scheduler task that runs every minute:
+    `C:\xampp\php\php.exe C:\xampp\htdocs\psychoafia\artisan schedule:run`
+  - You can also run it by hand: `php artisan psychoafia:follow-up-reminders`.
+- The new email and SMS texts can be edited under Settings → Notifications.
+
+## What's new in v11: confirm-time picker, clerking and triage
+- **Confirming is quicker.** The date is pre-filled with the day the patient chose. The time is a drop-down of time slots, grouped by session. The patient's session is marked and its start time is selected. Both can be changed, including to another session or **Other times**. Times you already have a booking at are marked. Set the time steps under **Clinic schedule → Appointment time steps** (default every 30 minutes).
+- **Clerking record** (Doctor → appointment → **Start clerking**). It covers:
+  - Full psychiatric history: presenting complaint, HPC, past psychiatric and medical history, medications and allergies, family, personal/social, substance use (incl. khat), forensic and premorbid personality.
+  - **Mental state examination** (10 domains) and a **risk assessment**: to self, to others, from others, a safety plan and an overall Low/Moderate/High level.
+  - Physical exam, investigations and formulation.
+  - **Diagnoses with ICD-11 codes**: type a code or name to get suggestions; mark each as primary or secondary and provisional, confirmed or differential.
+  - **Management plan**: medication, psychological/social, referrals, follow-up date.
+  - **Save draft** as often as you like. **Sign & finish** locks the record and counts the patient as *clerked* in the workload report. Background history is carried forward from the patient's previous record, and earlier clerkings are listed alongside.
+  - A printable read-only view is included. Staff with **See clinical notes** can read it from Admin → appointment. Patients never see it.
+- **Triage**:
+  - Records vital signs (BP, pulse, temp, RR, SpO₂, weight/height with BMI, blood sugar), with values outside the normal range highlighted. It also records the chief complaint, quick safety flags and a category: **Emergency / Urgent / Semi-urgent / Routine**.
+  - Flags such as suicidal thoughts, aggression or acute psychosis automatically raise the category.
+  - **Emergency and Urgent** alert the assigned clinician and the clinic contacts by SMS and email. Edit the message under Settings → Notifications.
+  - New **Admin → Triage queue** for each clinic day: shows who is waiting for triage, then the triaged patients in the order they should be seen.
+  - Doctors can triage their own patients too.
+  - Lists put the most urgent category first, then Express, then by time, and show a coloured category badge.
+- New permission **Triage patients**, and a starter **Triage Nurse** role. The Clinic Manager role gets the new permission.
+
+## What's new in v10: clinician notifications, transfers and workload
+- **Doctors get notified (email + SMS)** when a patient's booking is submitted, i.e. paid, cash chosen, or nothing to pay:
+  - The **chosen or automatically assigned clinician** gets the patient's name, service, type, date, session and a link to confirm. Express bookings are marked ⚡.
+  - If nobody was chosen, the **clinicians on that session's rota** (who offer the service) get an "open request" email so one of them can take it.
+  - When staff **assign or change** the clinician, the new clinician is notified.
+- **Confirming notifies the patient.** "Notify the patient" is ticked by default when you confirm, reschedule or cancel.
+- **Transfers:**
+  - In the doctor panel, **"Not available? Transfer to another consultant"** lists the other clinicians, best matches first: offers the service, on that session, does video if needed, and how many patients they already have that day.
+  - The doctor gives a reason. The new clinician is notified, the patient is optionally told about the change, and the clinic office gets an alert.
+  - If the video meeting was on Zoom, it's re-created for the new clinician.
+  - Every change appears under **Clinician changes** on the appointment (who, when, why).
+- **Workload:**
+  - **Clerked** is counted when a clinician writes clinical notes, or ticks "I have clerked this patient".
+  - **Seen** is counted when the appointment is marked **Completed**.
+  - **Doctors** see their clerked, seen and booked counts for today, this week and this month on their dashboard.
+  - **Admin → Clinician workload** (permission "View doctors") shows each clinician's booked, clerked and seen patients, Express patients seen, transfers in and out, and cancellations, for any date range, with a **CSV export**.
+- **Message wording:** all clinician messages are editable in **Settings → Notifications**.
+- **Upgrade:** copy the files over, then run `php artisan migrate`, `php artisan optimize:clear` and `npm run build`.
+
+## What's new in v9: clinicians on sessions and Express (VIP) service
+
+### Clinicians per service (v9.1)
+- After a patient chooses a service, the **Preferred clinician** list shows **only doctors attached to that service**, under Admin → Doctors → Edit → Services, or the doctor's own profile. A short line says how many clinicians offer it.
+- If none are attached, the patient sees "Any available clinician – we'll assign one".
+- The server refuses a booking whose clinician doesn't offer the chosen service.
+
+### Clinicians on clinic sessions (the rota)
+- **Admin → Clinic schedule → a session → "Clinicians working in this session":** tick the doctors on that session's rota. Leave all unticked if any clinician may see patients in it.
+- **On the booking form,** choosing a clinician shows only the days and sessions they work. Each session lists who is on it ("with Dr. Achieng").
+- **Automatic assignment:** if a patient chooses "Any available" and exactly one clinician works in that session (and offers the service), the booking is assigned to them.
+- **Doctors** see "My clinic sessions" on their dashboard.
+
+### Express (VIP) priority service
+- **Settings → Express (VIP) service:**
+  - Switch it on and set its name and description.
+  - The extra charge can be a **fixed amount** or a **percentage** of the service charge.
+  - Choose whether it must be paid online (no cash), whether Express can book **full sessions and days**, and a **shorter minimum notice**.
+  - Add a response promise, e.g. "We will contact you within 2 hours".
+- **Admin → Services:** choose whether each service offers Express, and optionally set its own Express price.
+- **Booking:** patients tick **Upgrade to priority care**, which shows the price for the chosen service. The calendar then offers ⚡ priority places in full sessions and allows shorter notice.
+- **Payment:** the amount due is the service charge plus the Express charge, shown as two lines on the payment page. Express is charged even on otherwise exempt services.
+- **Priority everywhere:**
+  - Staff alerts start with "⚡ EXPRESS – PRIORITY BOOKING".
+  - Express requests are **at the top** of the admin appointments list, the dashboard and the doctor's lists, highlighted, with a ⚡ badge throughout.
+  - A dashboard card counts Express requests waiting, and there's an "Express only" filter.
+  - The appointment page shows a priority banner.
+  - Patients see the ⚡ badge on their bookings.
+- **Upgrade:** copy the files over, then run `php artisan migrate`, `php artisan optimize:clear` and `npm run build`.
+
+## What's new in v8: clinic schedule (days, sessions, limits, overbooking)
+- **Admin → Clinic schedule** (in the sidebar under Clinic; permission "Manage clinic schedule"):
+  - **Clinic days:** tick the weekdays you're open.
+  - **Sessions:** e.g. Morning 8:00–12:00, Afternoon 12:00–16:00. Each has its own **number of places**, the **days it runs**, and whether it's for in person, video, or both. You can add, edit, switch off or remove sessions.
+  - **Maximum bookings per day**, across all sessions.
+  - **Allow overbooking on/off.** When off, full sessions and days can't be chosen. When on, patients can still request them, and the booking is flagged **Overbooked** for staff.
+  - **Minimum notice** (hours), **how far ahead** people can book, and how long an **unpaid booking holds a place** (default 30 minutes).
+  - **Closed dates** (public holidays etc.) with a reason shown to patients.
+  - **A 14-day view** of bookings against each day's and session's limits.
+- **The booking form** now has a **calendar**:
+  - Only open days can be picked, with a green dot for available, amber for a few places left, and greyed out for full or closed.
+  - Picking a day lists its **sessions with places left**. Video-only and in-person-only sessions show for the right visit type.
+- **Services per session (v8.1):** tick which services each session offers, e.g. Addiction Care only in the Tuesday morning session. A session with nothing ticked offers all services.
+  - The calendar then shows only days and sessions that offer the chosen service.
+  - Each service's edit page lists the sessions it's attached to.
+- **Limits are also checked on the server**, inside a database lock, so two people can't take the last place at once.
+- **Existing bookings** keep their labels, because the starter sessions use the old Morning/Afternoon/Late afternoon keys.
+- **Upgrade:** copy the files over, then run `php artisan migrate`, `php artisan optimize:clear` and `npm run build`.
+
+## What's new in v7: payments (M-Pesa Daraja and cash) and self-assessment
+
+### Payments
+- **Settings → Payments & M-Pesa:**
+  - Switch payments on, and choose whether patients pay **when the appointment is created**.
+  - Choose the methods (**M-Pesa** and/or **Cash at the clinic**) and the **default method**, and whether guests may pay cash.
+  - Daraja settings: environment (Sandbox/Live), Paybill or Till, shortcode, till number, passkey, consumer key and secret, account reference, and the callback address.
+  - There's a **Test M-Pesa** button, and the page shows the callback URL to give Safaricom.
+- **Each service's charge:** in **Admin → Services**, set the charge (KES) or tick **Exempt from payment**.
+- **Booking flow:** Details → **Payment** → request sent.
+  - **Patients with an account** pay **inside the patient portal**. Until payment is complete, the booking stays an **"Awaiting payment"** draft: the clinic and doctors don't see it, and no notifications go out. The patient can come back and **Pay now** from the appointment page.
+  - Staff can still find drafts with Appointments → filter "Not submitted – awaiting payment". Recording a payment or waiving the charge submits the request.
+  - **M-Pesa:** the patient enters their phone, gets the STK prompt, enters their PIN, and the page updates by itself.
+  - **Cash:** the booking is marked "Pay at clinic".
+  - The clinic and patient are only told about the booking once it is paid, cash is chosen, or nothing is payable.
+- **If Safaricom's callback can't reach you** (e.g. on XAMPP without a tunnel), the site asks Daraja for the result after about 25 seconds.
+- **Admin:**
+  - A **Payments** page with today's and this month's totals, M-Pesa receipts, filters, and a status re-check.
+  - On each appointment, staff can record cash or a direct M-Pesa payment, **send an M-Pesa prompt** to the patient's phone, get a **payment link** to send them, or **waive** the charge.
+- **Patients** see the payment status, the M-Pesa receipt and a **Pay now** button in their portal.
+- **New permissions:** "View payments", "Record & waive payments" and "Payment & M-Pesa settings". The starter roles have been updated.
+- **Local testing:** Safaricom must reach the callback over HTTPS. Run `ngrok http 8000` and paste the https address in "Public website address for callbacks".
+
+### Self-assessment and Screening (two separate tabs in the patient portal)
+- **Self-assessment** (`/patient/self-assessment`): the wellness check-in, with an AI or standard summary.
+- **Screening** (`/patient/screening`): WHO-5, PHQ-9 and GAD-7. Each tab has its own history, and the menu highlights the right tab on its question and result pages.
+
+- **Wellness self-assessment:** sleep, energy, mood, stress, concentration, relationships, physical activity and coping, plus an optional "in your own words" box.
+  - When **AI is switched on**, the patient can tick "Write my summary with AI" and gets a personal, plain-language summary from Anthropic Claude.
+  - **When AI is off or unavailable,** a standard summary is produced automatically: strengths, areas that need care, practical tips, and whether to see a clinician.
+- **Screening tools** patients can use on their own: **WHO-5** (wellbeing), **PHQ-9** (mood) and **GAD-7** (anxiety), scored with the standard bands.
+- **Results:** every result is a **summary, never a diagnosis** (the disclaimer is editable). Results show change since last time, and history is private by default.
+- **Sharing:** patients can **share** a result with the clinic, or attach it when booking. Clinicians see shared results on the appointment, and staff with the "View shared screenings" permission can too.
+- **Safety:** if the PHQ-9 self-harm question is answered above "Not at all", or the free text mentions suicide or self-harm, the result shows crisis numbers prominently and an **"Ask the clinic to contact me"** button. That button sends an urgent email (and optional SMS) to staff.
+- **Settings → Self-assessment & AI:** turn each tool on or off, edit the disclaimer and sharing option, and set up AI (Anthropic API key, model, length) with a **Test AI** button.
+- **What goes to the AI:** only the answers and the patient's own words. Never their name or contact details.
+
+**Upgrade:** copy the files over, then run `php artisan migrate`, `php artisan optimize:clear` and `npm run build`.
+
+## What's new in v6: telepsychiatry (remote consultations) and Zoom
+- **Telepsychiatry page:** a public page at `/telepsychiatry`, linked from the menu, explaining how remote care works. It lists **services available remotely** (any service ticked "Available by video") and the clinicians who offer video, plus what patients need, when video isn't suitable, and FAQs.
+- **Patients can request remote sessions:**
+  - The booking form starts with **In person / Remotely by video**. Choosing video shows only services and clinicians that offer it.
+  - Patients say where they'll be during the session (for safety) and agree to have their consultation by video.
+  - Patient portal links ("Request a video consultation") and buttons on the Telepsychiatry page open the form with video already selected.
+- **Zoom settings:** **Settings → Telepsychiatry & Zoom** takes your Server-to-Server OAuth app (Account ID, Client ID, Client secret), a default host, and meeting options: waiting room, passcode, join before host, mute, recording. There's a **Test Zoom** button and step-by-step setup help.
+  - Each clinician can have their own Zoom host email (Admin → Doctors → Edit).
+  - No Zoom yet? Choose **Manual**: staff paste any meeting link (Zoom, Google Meet, Teams).
+- **Automatic meetings:**
+  - When a video appointment is **confirmed**, a Zoom meeting is created and the patient gets the join link and passcode by SMS and email, using the "Video consultation confirmed" template.
+  - Rescheduling updates the meeting, and cancelling, or switching to in person, deletes it.
+- **Join and start buttons:**
+  - Patients see **Join now** in their portal from 15 minutes before the session (configurable), plus a reminder of what they need.
+  - Clinicians get **Start as host** on their dashboard and the appointment page. It always fetches a fresh Zoom host link.
+  - Staff can change the visit type, paste or replace a link, copy the patient link, or recreate the Zoom meeting.
+- **Privacy:** Zoom meeting titles use only the booking reference, never the patient's name. Recording is off by default.
+- **Upgrade:** copy the files over, then run `php artisan migrate`, `php artisan optimize:clear` and `npm run build`.
+
+## What's new in v5: account activation by email
+- **Switch it on** in **Settings → Booking & accounts → Account activation by email**. Patients and clinicians each have their own switch, and you can set how long the link stays valid (default 48 hours).
+- **Patients** get an activation email when they register. Until they click the link they see a "Check your email" page, which has a resend button and lets them fix a mistyped email. They can't use the portal or book while logged in until then.
+- **Clinicians** confirm their email when they register, and still need admin approval. The admin dashboard and the Doctors list show whether each clinician has confirmed.
+- **Changing email:** if someone changes their email in their profile, they confirm the new address the same way.
+- **Admins** can resend the link or mark an account as confirmed by hand, for example after a phone call. This is on the doctor's edit page and the patient's page.
+- **The wording** of the activation email is editable in **Settings → Notifications → Account activation email**.
+- **Existing accounts** count as already confirmed, so switching this on never locks anyone out.
+- **Set up Email first.** Without it, activation emails only go to the log, and the Booking & accounts page warns you about this.
+- **Upgrade:** copy the files over, then run `php artisan migrate`, `php artisan optimize:clear` and `npm run build`.
+
+## What's new in v4: roles & permissions
+- **Users & access** in the admin sidebar has two pages:
+  - **Staff users:** add clinic staff (receptionists, managers, editors) and make each one either a Super administrator or Clinic staff with a role. You can also suspend or remove them.
+  - **Roles & permissions:** create roles, tick exactly what each role can do, duplicate a role, and see a who-can-do-what table.
+- **Three starter roles:** Clinic Manager, Receptionist and Content Editor. Edit or delete them as you like.
+- **18 permissions** covering the dashboard, appointments (view, manage, clinical notes, delete), doctors, patients, messages, services, website content, settings, email/SMS, and staff management.
+- **The sidebar shows only what each person is allowed to use.** Every page and button is also checked on the server, so typing a URL doesn't get around it.
+- **You can't lock yourself out:** you can't remove your own super-admin access, and the last active super administrator can't be removed.
+- **Upgrade:** copy the files over, then run `php artisan migrate`, `php artisan optimize:clear` and `npm run build`. Your existing admin account stays a Super administrator.
+
+## What's new in v3
+- **Settings, grouped in the admin sidebar:**
+  - General: name, logo, favicon, time zone, currency, social links
+  - Website content: announcement bar, home page text and photo, About, footer
+  - Contact & crisis lines: contact details and a Google Map
+  - Booking & accounts: turn booking or guest booking on and off, how far ahead people can book, open or close sign-ups
+  - Email: SMTP settings plus a test button
+  - SMS: Advanta or compatible gateway, plus a test button
+  - Notifications: what patients receive by SMS and email, with editable wording
+  - Notification log: every email and SMS sent, with errors if any failed
+- **Automatic notifications:**
+  - Patients hear from you when a booking is received, confirmed or rescheduled, and cancelled.
+  - Staff get an email (and optionally an SMS) for new bookings, cancellations, messages and clinician sign-ups.
+  - Clinicians get an email when their account is approved.
+- **Forgot password:** password reset by email works once email is set up.
+- **Design improvements:**
+  - Grouped sidebar that slides in on mobile
+  - Pop-up confirmation messages that close on their own
+  - Buttons that show a spinner while saving, so nothing gets submitted twice
+  - Show/hide buttons on password fields
+  - Previews when you pick a photo
+  - SMS character counters
+  - A sticky "Call / Book" bar on phones
+  - A header shadow when you scroll
+  - Service photos on the home page
+  - A setup checklist on the admin dashboard
+
+## Email setup tips
+- **Gmail:** host `smtp.gmail.com`, port 587, TLS. Your username is your Gmail address, and the password must be a Google *App Password*.
+- **Your domain's mail server (cPanel or DirectAdmin):** host `mail.yourdomain.com`, port 465 with SSL (or 587 with TLS). Use the full mailbox address as the username.
+- While "Send real emails" is off, emails are written to `storage/logs/laravel.log`, which is handy for testing.
+
+## SMS setup (Advanta)
+Get your **API key**, **Partner ID** and **Sender ID (shortcode)** from the Advanta dashboard. The default endpoint is `https://quicksms.advantasms.com/api/services/sendsms/`. Other gateways that use the same API (such as Celcom Africa) work too: just change the endpoint. Choose "Test mode" to try things without using credits.
+
+Secrets (the SMTP password and SMS API key) are stored encrypted with your `APP_KEY`. If you change `APP_KEY`, enter them again.
+
+## Fresh install
+
+```cmd
+cd C:\xampp\htdocs
+composer create-project laravel/laravel psychoafia
+cd psychoafia
+```
+Copy these files in, set the MySQL database in `.env`, then run:
+```cmd
+php artisan migrate --seed
+php artisan storage:link
+npm install
+npm run build
+php artisan serve
+```
+
+## Logins (local testing)
+
+| Role | URL | Email | Password |
+|---|---|---|---|
+| Admin | /login | admin@psychoafia.test (or your `ADMIN_EMAIL`) | ChangeMe@2026 (or your `ADMIN_PASSWORD`) |
+| Doctor (demo) | /login | doctor@psychoafia.test | Doctor@2026 |
+| Patient (demo) | /login | patient@psychoafia.test | Patient@2026 |
+
+All roles use the same login page, and each user is sent to their own area after signing in. The demo accounts are created only when `APP_ENV=local`. Delete them before going live.
+
+## What each role can do
+
+**Patients** register at `/register`, or book as a guest without an account. They can:
+- See a dashboard with upcoming appointments and recent history, plus crisis numbers
+- Book appointments with their details filled in automatically, and choose a clinician
+- Track status (pending → confirmed with date and time → completed) and cancel upcoming appointments
+- Edit their profile: name, email, phone, photo, date of birth, gender, address, insurance, emergency contact, and password
+
+**Doctors** register at `/register/doctor`. Their account stays pending until an admin approves it. They can:
+- See a dashboard with today's schedule, requests to confirm, and open requests for their services that they can take on
+- View their appointments and patient details, set the confirmed time and status, and write clinical notes that patients can't see
+- Edit their profile: title, specialty, qualifications, registration number, bio, languages, photo, services offered, and password
+- Appear on the public **Our Team** page and their own profile page, with a "Book with Dr. X" button, once the admin publishes them
+
+**Admin** can:
+- Approve, suspend, add, edit and remove doctors, and choose whether each one appears on the website
+- View and suspend patients
+- Assign a clinician to any appointment, and see doctors' notes
+- Configure services: name, text, icon, image, fee, duration, video option, order, visibility
+- Edit **site settings**: clinic name, home page headline and text, About text, contact details, WhatsApp number, alert email and crisis numbers. Changes go live immediately.
+
+## Notes
+- **Password resets** use email, so set up Email in Settings first.
+- **Privacy:** patients can see only their own appointments. Doctors see only appointments assigned to them, plus unassigned requests for services they offer.
+- **Photos** are stored in `storage/app/public`, which is why `php artisan storage:link` is needed.
+
+## Suggested next steps
+- Appointment reminders the day before (needs the Laravel scheduler or a cron job)
+- Doctor availability slots, so patients can pick an exact time
+- Patient documents and prescriptions

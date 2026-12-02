@@ -1,0 +1,1477 @@
+/* ------------------------------------------------------------------
+ | Small, dependency-free UI helpers for the public site and portals.
+ * ------------------------------------------------------------------ */
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+/* Generic show/hide: <button data-toggle="id" data-toggle-class="hidden"> */
+document.addEventListener('click', (event) => {
+    const toggle = event.target.closest('[data-toggle]');
+    if (!toggle) return;
+
+    const target = document.getElementById(toggle.dataset.toggle);
+    if (!target) return;
+
+    const hiddenClass = toggle.dataset.toggleClass || 'hidden';
+    const isOpen = !target.classList.contains(hiddenClass);
+    target.classList.toggle(hiddenClass, isOpen);
+    toggle.setAttribute('aria-expanded', String(!isOpen));
+});
+
+/* Portal sidebar (mobile slide-in with backdrop) */
+const sidebar = $('[data-sidebar]');
+const backdrop = $('[data-sidebar-backdrop]');
+const setSidebar = (open) => {
+    if (!sidebar) return;
+    sidebar.classList.toggle('-translate-x-full', !open);
+    backdrop?.classList.toggle('hidden', !open);
+    document.body.classList.toggle('overflow-hidden', open);
+};
+document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-sidebar-open]')) setSidebar(true);
+    if (event.target.closest('[data-sidebar-close]') || event.target === backdrop) setSidebar(false);
+});
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setSidebar(false);
+});
+
+/* Confirm before destructive actions: <form data-confirm="Delete this?"> */
+document.addEventListener('submit', (event) => {
+    const message = event.submitter?.dataset.confirm || event.target.dataset.confirm;
+    if (message && !window.confirm(message)) {
+        event.preventDefault();
+    }
+});
+
+/* Loading state on submit – prevents double bookings/double saves */
+document.addEventListener('submit', (event) => {
+    if (event.defaultPrevented) return;
+    const form = event.target;
+    const button = event.submitter || $('button[type="submit"], button:not([type])', form);
+    if (!button || button.dataset.noLoading !== undefined) return;
+
+    // Let the browser submit first, then disable (so the button's name/value is still sent).
+    setTimeout(() => {
+        button.disabled = true;
+        button.classList.add('opacity-70', 'cursor-wait');
+        if (button.dataset.loadingText) {
+            button.dataset.originalHtml = button.innerHTML;
+            button.innerHTML = `<svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg> ${button.dataset.loadingText}`;
+        }
+    }, 0);
+});
+// Re-enable buttons if the user comes back with the browser's back button.
+window.addEventListener('pageshow', () => {
+    $$('button[disabled].cursor-wait').forEach((button) => {
+        button.disabled = false;
+        button.classList.remove('opacity-70', 'cursor-wait');
+        if (button.dataset.originalHtml) button.innerHTML = button.dataset.originalHtml;
+    });
+});
+
+/* Show / hide password buttons on every password field */
+$$('input[type="password"]').forEach((input) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'relative';
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+    input.classList.add('pr-11');
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-400 hover:text-slate-700';
+    button.setAttribute('aria-label', 'Show password');
+    const eye = '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const eyeOff = '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.2M6.6 6.6C3.6 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></svg>';
+    button.innerHTML = eye;
+    button.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        button.innerHTML = show ? eyeOff : eye;
+        button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+    wrapper.appendChild(button);
+});
+
+/* Image preview for uploads: <input type="file" data-preview="imgId"> */
+document.addEventListener('change', (event) => {
+    const input = event.target;
+    if (!input.matches('input[type="file"][data-preview]')) return;
+
+    const file = input.files?.[0];
+    const img = document.getElementById(input.dataset.preview);
+    if (!file || !img || !file.type.startsWith('image/')) return;
+
+    img.src = URL.createObjectURL(file);
+    img.classList.remove('hidden');
+    $(`[data-placeholder-for="${input.dataset.preview}"]`)?.classList.add('hidden');
+});
+
+/* Character counters: <textarea data-counter="spanId"> */
+document.addEventListener('input', (event) => {
+    const field = event.target;
+    if (!field.dataset?.counter) return;
+    const counter = document.getElementById(field.dataset.counter);
+    if (!counter) return;
+    counter.textContent = field.value.length;
+    counter.parentElement.classList.toggle('text-amber-600', field.value.length > 160);
+});
+
+/* Toasts: auto-dismiss after 6 seconds */
+$$('[data-toast]').forEach((toast) => {
+    const close = () => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.parentElement?.remove(), 300);
+    };
+    $('[data-toast-close]', toast)?.addEventListener('click', close);
+    setTimeout(close, 6000);
+});
+
+/* Public header gets a shadow once you scroll */
+const header = $('[data-elevate]');
+if (header) {
+    const onScroll = () => header.classList.toggle('shadow-md', window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+}
+
+/* Booking form: in person vs video, and only show services/clinicians that fit */
+const bookingForm = $('[data-mode-picker]')?.closest('form');
+if (bookingForm) {
+    const serviceSelect = $('#service_id', bookingForm);
+    const doctorSelect = $('#doctor_id', bookingForm);
+    const videoPanel = $('[data-video-only]', bookingForm);
+
+    const isVideo = () => $('input[name="mode"]:checked', bookingForm)?.value === 'telepsychiatry';
+    const doctorHint = $('[data-doctor-hint]', bookingForm);
+    // Snapshot of every clinician, taken once, so the list can be rebuilt for each service.
+    const allDoctors = [...(doctorSelect?.options ?? [])].filter((o) => o.value).map((o) => ({
+        value: o.value,
+        label: o.text.trim(),
+        services: (o.dataset.services || '').split(',').filter(Boolean),
+        video: o.dataset.video === '1',
+    }));
+
+    const apply = () => {
+        const video = isVideo();
+        videoPanel?.classList.toggle('hidden', !video);
+
+        // Services: hide in-person-only ones for video.
+        [...(serviceSelect?.options ?? [])].forEach((option) => {
+            if (!option.value) return;
+            const ok = !video || option.dataset.video === '1';
+            option.hidden = !ok;
+            option.disabled = !ok;
+            if (!ok && option.selected) serviceSelect.value = '';
+        });
+
+        // Clinicians: only those attached to the chosen service (and offering video if video was chosen).
+        // The list is rebuilt rather than hiding options, because some browsers ignore hidden <option>s.
+        if (doctorSelect) {
+            const serviceId = serviceSelect?.value;
+            const current = doctorSelect.value;
+            const matches = allDoctors.filter((d) =>
+                (!serviceId || d.services.includes(serviceId)) && (!video || d.video));
+
+            doctorSelect.innerHTML = '';
+            doctorSelect.append(new Option(matches.length ? 'Any available clinician' : 'Any available clinician – we’ll assign one', ''));
+            matches.forEach((d) => {
+                const option = new Option(d.label, d.value);
+                option.dataset.services = d.services.join(',');
+                option.dataset.video = d.video ? '1' : '0';
+                doctorSelect.append(option);
+            });
+            doctorSelect.value = matches.some((d) => d.value === current) ? current : '';
+
+            if (doctorHint) {
+                const name = serviceSelect?.selectedOptions[0]?.text?.replace(/ \(.*\)$/, '');
+                doctorHint.textContent = !serviceId
+                    ? ''
+                    : matches.length
+                        ? `${matches.length} clinician${matches.length === 1 ? '' : 's'} ${matches.length === 1 ? 'offers' : 'offer'} ${name}${video ? ' by video' : ''}.`
+                        : `No clinician is listed for ${name}${video ? ' by video' : ''} yet – we’ll assign the right person for you.`;
+            }
+
+            // Let the calendar know the clinician may have changed.
+            doctorSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    };
+
+    bookingForm.addEventListener('change', (event) => {
+        if (event.target.matches('input[name="mode"], #service_id')) apply();
+    });
+    apply();
+}
+
+/* Staff form: show the role picker only for "Clinic staff" */
+$$('[data-toggle-role]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+        document.getElementById('role-picker')?.classList.toggle('hidden', radio.value === 'admin' && radio.checked);
+    });
+});
+
+/* Roles form: select all / per-group toggles and a live counter */
+const matrix = $('[data-permission-matrix]');
+if (matrix) {
+    const boxes = () => $$('input[data-permission]', matrix);
+    const refresh = () => {
+        $('[data-permission-count]', matrix).textContent = boxes().filter((b) => b.checked).length;
+        $$('[data-permission-group]', matrix).forEach((group) => {
+            const items = $$('input[data-permission]', group);
+            const toggle = $('[data-permission-group-toggle]', group);
+            const checked = items.filter((b) => b.checked).length;
+            toggle.checked = checked === items.length;
+            toggle.indeterminate = checked > 0 && checked < items.length;
+        });
+    };
+    const setAll = (value) => { boxes().forEach((b) => { b.checked = value; }); refresh(); };
+
+    $('[data-permission-all]', matrix)?.addEventListener('click', () => setAll(true));
+    $('[data-permission-none]', matrix)?.addEventListener('click', () => setAll(false));
+    matrix.addEventListener('change', (event) => {
+        if (event.target.matches('[data-permission-group-toggle]')) {
+            const group = event.target.closest('[data-permission-group]');
+            $$('input[data-permission]', group).forEach((b) => { b.checked = event.target.checked; });
+        }
+        refresh();
+    });
+    refresh();
+}
+
+/* Staff appointment form: show video-link fields only for video visits */
+$$('[data-mode-select]').forEach((select) => {
+    const fields = $('[data-video-fields]', select.closest('form'));
+    select.addEventListener('change', () => fields?.classList.toggle('hidden', select.value !== 'telepsychiatry'));
+});
+
+/* Copy-to-clipboard buttons: <button data-copy="text"> */
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-copy]');
+    if (!button) return;
+    try {
+        await navigator.clipboard.writeText(button.dataset.copy);
+        const original = button.textContent;
+        button.textContent = 'Copied ✓';
+        setTimeout(() => { button.textContent = original; }, 1800);
+    } catch {
+        window.prompt('Copy this link:', button.dataset.copy);
+    }
+});
+
+/* Payment page: show the phone field only for M-Pesa and update the button text */
+const payForm = $('[data-pay-form]');
+if (payForm) {
+    const button = $('[data-pay-button]', payForm);
+    const mpesaFields = $('[data-mpesa-fields]', payForm);
+    payForm.addEventListener('change', (event) => {
+        if (!event.target.matches('[data-pay-method]')) return;
+        const mpesa = event.target.value === 'mpesa';
+        mpesaFields?.classList.toggle('hidden', !mpesa);
+        if (button) button.textContent = mpesa ? button.dataset.labelMpesa : button.dataset.labelCash;
+    });
+}
+
+/* M-Pesa waiting page: poll until paid / failed */
+const waiting = $('[data-payment-waiting]');
+if (waiting) {
+    const show = (state, message) => {
+        $$('[data-state]', waiting).forEach((el) => {
+            if (el.dataset.state !== 'slow') el.classList.toggle('hidden', el.dataset.state !== state);
+        });
+        const box = $(`[data-state="${state}"] [data-message]`, waiting);
+        if (box && message) box.textContent = message;
+    };
+    const started = Date.now();
+    const poll = async () => {
+        try {
+            const res = await fetch(waiting.dataset.statusUrl, { headers: { Accept: 'application/json' } });
+            const data = await res.json();
+            if (data.status === 'paid') {
+                show('paid', data.message);
+                setTimeout(() => { window.location.href = waiting.dataset.doneUrl; }, 2500);
+                return;
+            }
+            if (data.status === 'failed' || data.status === 'cancelled') {
+                show('failed', data.message);
+                $('[data-state="slow"]', waiting)?.classList.add('hidden');
+                return;
+            }
+            $('[data-state="waiting"] [data-message]', waiting).textContent = data.message;
+        } catch {
+            // network blip – keep polling
+        }
+        if (Date.now() - started > 45000) $('[data-state="slow"]', waiting)?.classList.remove('hidden');
+        if (Date.now() - started < 5 * 60 * 1000) setTimeout(poll, 4000);
+    };
+    setTimeout(poll, 4000);
+}
+
+/* Self-assessment form: progress bar */
+const screeningForm = $('[data-screening-form]');
+if (screeningForm) {
+    const questions = $$('[data-question]', screeningForm);
+    const update = () => {
+        const answered = questions.filter((q) => $('input:checked', q)).length;
+        $('[data-answered]', screeningForm).textContent = answered;
+        $('[data-progress]', screeningForm).style.width = `${(answered / questions.length) * 100}%`;
+    };
+    screeningForm.addEventListener('change', (event) => {
+        update();
+        // Gently move to the next question on phones.
+        const current = event.target.closest('[data-question]');
+        const next = current && questions[questions.indexOf(current) + 1];
+        if (next && window.innerWidth < 768 && !$('input:checked', next)) {
+            setTimeout(() => next.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+        }
+    });
+    update();
+}
+
+/* Booking calendar: open days and sessions with places left (Admin → Clinic schedule) */
+const calendar = $('[data-booking-calendar]');
+if (calendar) {
+    const days = JSON.parse(calendar.dataset.availability || '{}');
+    const dateInput = $('[data-date-input]', calendar);
+    const sessionInput = $('[data-session-input]', calendar);
+    const grid = $('[data-cal-grid]', calendar);
+    const title = $('[data-cal-title]', calendar);
+    const list = $('[data-sessions]', calendar);
+    const listTitle = $('[data-sessions-title]', calendar);
+    const form = calendar.closest('form');
+    const dates = Object.keys(days).sort();
+    const first = new Date(`${dates[0]}T00:00:00`);
+    const last = new Date(`${dates[dates.length - 1]}T00:00:00`);
+    let view = new Date((dateInput.value ? new Date(`${dateInput.value}T00:00:00`) : first).getFullYear(), (dateInput.value ? new Date(`${dateInput.value}T00:00:00`) : first).getMonth(), 1);
+
+    const mode = () => $('input[name="mode"]:checked', form)?.value || 'in_person';
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const serviceId = () => Number($('#service_id', form)?.value || 0);
+    const doctorId = () => Number($('#doctor_id', form)?.value || 0);
+    const express = () => !!$('[data-express-toggle]', form)?.checked;
+    const sessionsFor = (key) => (days[key]?.sessions || []).filter((s) =>
+        (s.mode === 'all' || s.mode === mode())
+        && (!serviceId() || !s.services.length || s.services.includes(serviceId()))
+        && (!doctorId() || !s.doctors.length || s.doctors.includes(doctorId())));
+    // Past/full rules are relaxed for Express (VIP) bookings when the clinic allows it.
+    const isPast = (s) => (express() ? s.pastExpress : s.past);
+    const canTakeFull = (key) => days[key]?.overbooking || (express() && days[key]?.expressBypass);
+
+    // A day's status for the current visit type: open / few / full / closed
+    const dayState = (key) => {
+        const day = days[key];
+        if (!day || !day.open) return 'closed';
+        const sessions = sessionsFor(key).filter((s) => !isPast(s));
+        if (!sessions.length) return 'closed';
+        const bookable = sessions.filter((s) => !s.full);
+        if (!bookable.length) return canTakeFull(key) ? 'full-allowed' : 'full';
+        const few = bookable.every((s) => s.left !== null && s.left <= 2) || (day.dayLeft !== null && day.dayLeft <= 2);
+        return few ? 'few' : 'open';
+    };
+
+    const renderSessions = () => {
+        const key = dateInput.value;
+        if (!key || !days[key]) {
+            listTitle.textContent = 'Choose a day first';
+            return;
+        }
+        const date = new Date(`${key}T00:00:00`);
+        listTitle.textContent = date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+        const sessions = sessionsFor(key);
+        if (!sessions.length) {
+            list.innerHTML = '<p class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No sessions on this day for this service or type of visit. Please pick another day.</p>';
+            sessionInput.value = '';
+            return;
+        }
+        const allowOver = canTakeFull(key);
+        list.innerHTML = sessions.map((s) => {
+            const unavailable = isPast(s) || (s.full && !allowOver);
+            const note = isPast(s) ? 'Too soon to book online'
+                : s.full ? (express() && days[key].expressBypass ? '⚡ Priority place available' : allowOver ? 'Fully booked – you can still request; we’ll try to fit you in' : 'Full')
+                : s.left === null ? 'Places available'
+                : `${s.left} place${s.left === 1 ? '' : 's'} left`;
+            const tone = unavailable ? 'text-slate-400' : s.full ? 'text-amber-700' : (s.left !== null && s.left <= 2 ? 'text-amber-700' : 'text-emerald-700');
+            return `<label class="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 transition ${unavailable ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-60' : 'cursor-pointer border-slate-300 bg-white hover:border-brand-300 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:ring-4 has-[:checked]:ring-brand-100'}">
+                <span class="flex items-center gap-3">
+                    <input type="radio" name="_session" value="${s.key}" class="accent-brand-700" ${unavailable ? 'disabled' : ''} ${sessionInput.value === s.key && !unavailable ? 'checked' : ''}>
+                    <span><span class="block font-medium text-slate-900">${s.name}</span><span class="block text-xs text-slate-500">${s.hours}${s.doctorNames.length ? ` · with ${s.doctorNames.join(', ')}` : ''}</span></span>
+                </span>
+                <span class="text-right text-xs font-medium ${tone}">${note}</span>
+            </label>`;
+        }).join('');
+        if (!sessions.some((s) => s.key === sessionInput.value && !(isPast(s) || (s.full && !allowOver)))) sessionInput.value = '';
+    };
+
+    const renderMonth = () => {
+        title.textContent = view.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+        const start = new Date(view);
+        const offset = (start.getDay() + 6) % 7; // Monday first
+        const cells = [];
+        for (let i = 0; i < offset; i++) cells.push('<span></span>');
+        const month = view.getMonth();
+        for (let d = new Date(view); d.getMonth() === month; d.setDate(d.getDate() + 1)) {
+            const key = iso(d);
+            const inRange = d >= first && d <= last;
+            const state = inRange ? dayState(key) : 'closed';
+            const selectable = ['open', 'few', 'full-allowed'].includes(state);
+            const dot = { open: 'bg-emerald-500', few: 'bg-amber-500', 'full-allowed': 'bg-amber-500' }[state] || 'bg-transparent';
+            const selected = dateInput.value === key;
+            cells.push(`<button type="button" data-day="${key}" ${selectable ? '' : 'disabled'} title="${!inRange ? '' : (days[key]?.reason || (state === 'full' ? 'Fully booked' : ''))}"
+                class="flex aspect-square flex-col items-center justify-center rounded-lg text-sm transition ${selected ? 'bg-brand-700 font-semibold text-white' : selectable ? 'text-slate-800 hover:bg-brand-50' : 'cursor-not-allowed text-slate-300 line-through decoration-slate-200'}">
+                ${d.getDate()}<span class="mt-0.5 size-1.5 rounded-full ${selected ? 'bg-white' : dot}"></span></button>`);
+        }
+        grid.innerHTML = cells.join('');
+        $('[data-cal-prev]', calendar).disabled = view <= new Date(first.getFullYear(), first.getMonth(), 1);
+        $('[data-cal-next]', calendar).disabled = new Date(view.getFullYear(), view.getMonth() + 1, 1) > last;
+    };
+
+    grid.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-day]');
+        if (!btn || btn.disabled) return;
+        dateInput.value = btn.dataset.day;
+        renderMonth();
+        renderSessions();
+    });
+    list.addEventListener('change', (event) => {
+        if (event.target.name === '_session') sessionInput.value = event.target.value;
+    });
+    $('[data-cal-prev]', calendar).addEventListener('click', () => { view.setMonth(view.getMonth() - 1); renderMonth(); });
+    $('[data-cal-next]', calendar).addEventListener('click', () => { view.setMonth(view.getMonth() + 1); renderMonth(); });
+    form.addEventListener('change', (event) => {
+        if (event.target.name === 'mode' || event.target.id === 'service_id' || event.target.id === 'doctor_id' || event.target.matches('[data-express-toggle]')) {
+            if (dateInput.value && !['open', 'few', 'full-allowed'].includes(dayState(dateInput.value))) {
+                dateInput.value = '';
+                sessionInput.value = '';
+            }
+            renderMonth();
+            renderSessions();
+        }
+    });
+    form.addEventListener('submit', (event) => {
+        if (!dateInput.value || !sessionInput.value) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            listTitle.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            listTitle.classList.add('text-rose-600');
+            listTitle.textContent = !dateInput.value ? 'Please choose a day on the calendar' : 'Please choose a session';
+        }
+    }, true);
+
+    renderMonth();
+    renderSessions();
+}
+
+/* Booking form: Express price for the chosen service */
+const expressBox = $('[data-express-box]');
+if (expressBox) {
+    const bookingFormEl = expressBox.closest('form');
+    const toggle = $('[data-express-toggle]', expressBox);
+    const price = $('[data-express-price]', expressBox);
+    const unavailable = $('[data-express-unavailable]', expressBox);
+    const original = price.textContent;
+    const update = () => {
+        const option = $('#service_id', bookingFormEl)?.selectedOptions[0];
+        if (!option || !option.value) {
+            price.textContent = original;
+            toggle.disabled = false;
+            unavailable.classList.add('hidden');
+            return;
+        }
+        const extra = option.dataset.express;
+        if (extra === '' || extra === undefined) {
+            toggle.checked = false;
+            toggle.disabled = true;
+            unavailable.classList.remove('hidden');
+            price.textContent = '—';
+        } else {
+            toggle.disabled = false;
+            unavailable.classList.add('hidden');
+            const cur = original.trim().split(' ')[1] || 'KES';
+            price.textContent = `+ ${cur} ${Number(extra).toLocaleString()}`;
+        }
+    };
+    bookingFormEl.addEventListener('change', (event) => { if (event.target.id === 'service_id') update(); });
+    update();
+}
+
+/* ---------- Confirm date & time: slots for the chosen day (patient's session first) ---------- */
+document.querySelectorAll('[data-confirm-time]').forEach((box) => {
+    const dateInput = box.querySelector('[data-confirm-date]');
+    const select = box.querySelector('[data-confirm-select]');
+    let slots = {};
+    let busy = {};
+    try { slots = JSON.parse(box.dataset.slots || '{}'); } catch (e) { /* ignore */ }
+    try { busy = JSON.parse(box.dataset.busy || '{}'); } catch (e) { /* ignore */ }
+    let selected = box.dataset.selected || '';
+    const prefSession = box.dataset.preferredSession || '';
+    const prefDate = box.dataset.preferredDate || '';
+
+    const isoWeekday = (value) => {
+        const d = new Date(value + 'T00:00:00');
+        if (isNaN(d)) return null;
+        return d.getDay() === 0 ? 7 : d.getDay();
+    };
+
+    const fmt = (hhmm) => {
+        const [h, m] = hhmm.split(':').map(Number);
+        const hr = ((h + 11) % 12) + 1;
+        return `${hr}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+    };
+
+    const rebuild = (pickSessionStart) => {
+        const wd = isoWeekday(dateInput.value);
+        const groups = (wd && slots[wd]) ? slots[wd] : [];
+        const taken = busy[dateInput.value] || [];
+        select.innerHTML = '<option value="">Choose a time…</option>';
+        let found = false;
+        let firstOfPreferred = null;
+
+        groups.forEach((g) => {
+            if (!g.times.length) return;
+            const og = document.createElement('optgroup');
+            const isPref = g.key === prefSession && dateInput.value === prefDate;
+            og.label = g.label + (isPref ? ' — patient’s choice' : '');
+            g.times.forEach(([value, label]) => {
+                const o = document.createElement('option');
+                o.value = value;
+                o.textContent = label + (taken.includes(value) ? ' (you have a booking)' : '');
+                if (value === selected) { o.selected = true; found = true; }
+                og.appendChild(o);
+                if (isPref && firstOfPreferred === null) firstOfPreferred = value;
+            });
+            select.appendChild(og);
+        });
+
+        // Keep an existing choice that isn't on today's list.
+        if (selected && !found && !pickSessionStart) {
+            const o = new Option(fmt(selected), selected, true, true);
+            select.insertBefore(o, select.options[1] || null);
+            found = true;
+        }
+
+        if (found) {
+            // keep the time already chosen
+        } else if (pickSessionStart && firstOfPreferred) {
+            select.value = firstOfPreferred;
+        } else if (pickSessionStart) {
+            // Different day: default to the start of that day's first session.
+            const firstSession = groups.find((g) => g.key !== '_other' && g.times.length);
+            if (firstSession) select.value = firstSession.times[0][0];
+        }
+        selected = select.value;
+    };
+
+    select.addEventListener('change', () => { selected = select.value; });
+    dateInput.addEventListener('change', () => rebuild(true));
+    rebuild(false);
+});
+
+/* ---------- Clerking: ICD-11 search (filters as you type) and chosen diagnoses ---------- */
+const dxList = document.querySelector('[data-dx-list]');
+const icdBox = document.querySelector('[data-icd-search]');
+if (dxList && icdBox) {
+    let icd = [];
+    try { icd = JSON.parse(document.getElementById('icd11-data')?.textContent || '[]'); } catch (e) { /* ignore */ }
+
+    const input = icdBox.querySelector('[data-icd-input]');
+    const panel = icdBox.querySelector('[data-icd-results]');
+    const template = document.querySelector('[data-dx-template]');
+    const empty = document.querySelector('[data-dx-empty]');
+    const MAX = 8;
+    let results = [];
+    let active = -1;
+
+    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const mark = (text, terms) => {
+        let out = esc(text);
+        terms.forEach((t) => {
+            if (t.length < 2) return;
+            out = out.replace(new RegExp(`(${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig'), '<mark class="rounded bg-amber-100 px-0.5 text-inherit">$1</mark>');
+        });
+        return out;
+    };
+
+    const chosenCodes = () => [...dxList.querySelectorAll('[data-dx-code]')].map((i) => i.value.toUpperCase()).filter(Boolean);
+
+    // Score: code prefix > name starts with > word starts with > contains > keyword.
+    const search = (q) => {
+        const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+        if (!terms.length) return [];
+        const taken = chosenCodes();
+        return icd.map((item) => {
+            const code = item.c.toLowerCase();
+            const name = item.n.toLowerCase();
+            const hay = `${code} ${name} ${item.k} ${item.g}`.toLowerCase();
+            if (!terms.every((t) => hay.includes(t))) return null;
+            let score = 0;
+            const first = terms[0];
+            if (code.startsWith(first)) score += 100;
+            if (name.startsWith(first)) score += 60;
+            if (new RegExp(`\\b${first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(name)) score += 30;
+            if (name.includes(first)) score += 15;
+            if (item.k.includes(first)) score += 10;
+            return { item, score, taken: taken.includes(item.c.toUpperCase()) };
+        }).filter(Boolean).sort((a, b) => b.score - a.score || a.item.c.localeCompare(b.item.c)).slice(0, MAX);
+    };
+
+    const close = () => {
+        panel.classList.add('hidden');
+        input.setAttribute('aria-expanded', 'false');
+        active = -1;
+    };
+
+    const render = () => {
+        const q = input.value.trim();
+        if (q.length < 2) { close(); return; }
+        results = search(q);
+        const terms = q.split(/\s+/);
+        let html = '';
+        if (results.length) {
+            html += results.map((r, i) => `
+                <button type="button" role="option" data-icd-index="${i}" ${r.taken ? 'disabled' : ''}
+                    class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition hover:bg-brand-50 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent" aria-selected="false">
+                    <span class="mt-0.5 shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-700">${mark(r.item.c, terms)}</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-medium text-slate-900">${mark(r.item.n, terms)}</span>
+                        <span class="block text-xs text-slate-500">${esc(r.item.g)}${r.taken ? ' · already added' : ''}</span>
+                    </span>
+                </button>`).join('');
+        } else {
+            html += `<p class="px-3 py-3 text-sm text-slate-500">No ICD-11 match for “${esc(q)}”.</p>`;
+        }
+        html += `
+            <button type="button" data-icd-free class="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-slate-100 px-3 py-2.5 text-left text-sm text-brand-700 hover:bg-brand-50">
+                <span class="text-lg leading-none">+</span> Add “${esc(q)}” as free-text diagnosis
+            </button>`;
+        panel.innerHTML = html;
+        panel.classList.remove('hidden');
+        input.setAttribute('aria-expanded', 'true');
+        active = results.findIndex((r) => !r.taken);
+        highlight();
+    };
+
+    const options = () => [...panel.querySelectorAll('[data-icd-index]:not([disabled]), [data-icd-free]')];
+    const highlight = () => {
+        options().forEach((el, i) => {
+            const on = i === active;
+            el.classList.toggle('bg-brand-50', on);
+            el.setAttribute('aria-selected', on ? 'true' : 'false');
+            if (on) el.scrollIntoView({ block: 'nearest' });
+        });
+    };
+
+    const reindex = () => {
+        const rows = dxList.querySelectorAll('[data-dx-row]');
+        rows.forEach((row, i) => {
+            row.querySelectorAll('[name^="diagnoses["]').forEach((el) => {
+                el.name = el.name.replace(/^diagnoses\[[^\]]*\]/, `diagnoses[${i}]`);
+            });
+        });
+        empty?.classList.toggle('hidden', rows.length > 0);
+    };
+
+    const addDiagnosis = (code, name) => {
+        const frag = template.content.cloneNode(true);
+        const row = frag.querySelector('[data-dx-row]');
+        row.querySelector('[data-dx-code]').value = code;
+        row.querySelector('[data-dx-name]').value = name;
+        const label = row.querySelector('[data-dx-code-label]');
+        label.textContent = code || 'Free text';
+        label.className = code
+            ? 'shrink-0 rounded-lg px-2 py-1 font-mono text-xs font-semibold bg-brand-50 text-brand-800'
+            : 'shrink-0 rounded-lg px-2 py-1 font-mono text-xs font-semibold bg-slate-100 text-slate-500';
+        // First diagnosis is the primary one.
+        if (!dxList.querySelector('[data-dx-row]')) row.querySelector('[data-dx-type]').value = 'primary';
+        dxList.appendChild(row);
+        reindex();
+        row.classList.add('ring-2', 'ring-brand-200');
+        setTimeout(() => row.classList.remove('ring-2', 'ring-brand-200'), 900);
+        clerkingDirty();
+        input.value = '';
+        close();
+        input.focus();
+    };
+
+    const choose = (el) => {
+        if (!el) return;
+        if (el.hasAttribute('data-icd-free')) {
+            addDiagnosis('', input.value.trim());
+        } else {
+            const r = results[parseInt(el.dataset.icdIndex, 10)];
+            if (r && !r.taken) addDiagnosis(r.item.c, r.item.n);
+        }
+    };
+
+    input.addEventListener('input', render);
+    input.addEventListener('focus', render);
+    input.addEventListener('keydown', (e) => {
+        const opts = options();
+        if (e.key === 'ArrowDown') { e.preventDefault(); if (panel.classList.contains('hidden')) render(); active = Math.min(active + 1, opts.length - 1); highlight(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); highlight(); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (!panel.classList.contains('hidden')) choose(opts[active] || opts[opts.length - 1]); }
+        else if (e.key === 'Escape') { close(); }
+    });
+    panel.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the box
+    panel.addEventListener('click', (e) => choose(e.target.closest('[data-icd-index], [data-icd-free]')));
+    document.addEventListener('click', (e) => { if (!icdBox.contains(e.target)) close(); });
+
+    dxList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-dx-remove]');
+        if (!btn) return;
+        const row = btn.closest('[data-dx-row]');
+        const wasPrimary = row.querySelector('[data-dx-type]')?.value === 'primary';
+        row.remove();
+        if (wasPrimary) {
+            const first = dxList.querySelector('[data-dx-type]');
+            if (first) first.value = 'primary';
+        }
+        reindex();
+        clerkingDirty();
+    });
+
+    // Only one primary diagnosis.
+    dxList.addEventListener('change', (e) => {
+        if (e.target.matches('[data-dx-type]') && e.target.value === 'primary') {
+            dxList.querySelectorAll('[data-dx-type]').forEach((s) => { if (s !== e.target) s.value = 'secondary'; });
+        }
+    });
+
+    reindex();
+}
+
+/* Warn before leaving a clerking form with unsaved changes. */
+var clerkingIsDirty = false;
+function clerkingDirty() { clerkingIsDirty = true; }
+const clerkingForm = document.querySelector('[data-clerking-form]');
+if (clerkingForm) {
+    clerkingForm.addEventListener('input', (e) => { if (!e.target.matches('[data-icd-input]')) clerkingDirty(); });
+    clerkingForm.addEventListener('submit', () => { clerkingIsDirty = false; });
+    // Enter in a one-line field (ICD search, medicine…) must not submit the long form by accident.
+    clerkingForm.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); });
+    window.addEventListener('beforeunload', (e) => {
+        if (clerkingIsDirty) { e.preventDefault(); e.returnValue = ''; }
+    });
+}
+
+/* ---------- Triage: BMI, abnormal vitals, flags that raise the category ---------- */
+const triageForm = document.querySelector('[data-triage-form]');
+if (triageForm) {
+    const ranges = {
+        bp_systolic: [90, 159], bp_diastolic: [60, 99], pulse: [50, 110], temperature: [35.5, 37.9],
+        resp_rate: [10, 24], spo2: [94, 100], blood_sugar: [4, 11.1],
+    };
+    const bmiBox = triageForm.querySelector('[data-bmi]');
+    const warning = triageForm.querySelector('[data-level-warning]');
+    const names = { 1: 'Emergency', 2: 'Urgent', 3: 'Semi-urgent', 4: 'Routine' };
+
+    const check = () => {
+        triageForm.querySelectorAll('[data-vital]').forEach((input) => {
+            const r = ranges[input.dataset.vital];
+            const v = parseFloat(input.value);
+            const bad = r && !isNaN(v) && (v < r[0] || v > r[1]);
+            input.classList.toggle('border-rose-400', !!bad);
+            input.classList.toggle('bg-rose-50', !!bad);
+        });
+
+        const w = parseFloat(triageForm.querySelector('[name="weight_kg"]')?.value);
+        const h = parseFloat(triageForm.querySelector('[name="height_cm"]')?.value) / 100;
+        if (bmiBox) bmiBox.textContent = (w > 0 && h > 0) ? (w / (h * h)).toFixed(1) : '—';
+
+        // Highest urgency the ticked flags allow.
+        let max = 4;
+        let because = '';
+        triageForm.querySelectorAll('[data-flag-max]:checked').forEach((cb) => {
+            const m = parseInt(cb.dataset.flagMax, 10);
+            if (m && m < max) { max = m; because = cb.closest('label').textContent.trim(); }
+        });
+        const chosen = triageForm.querySelector('[name="level"]:checked');
+        if (warning) {
+            if (max < 4 && chosen && parseInt(chosen.value, 10) > max) {
+                warning.textContent = `“${because}” is ticked, so this will be saved as at least ${names[max]}.`;
+                warning.classList.remove('hidden');
+            } else {
+                warning.classList.add('hidden');
+            }
+        }
+    };
+
+    triageForm.addEventListener('input', check);
+    triageForm.addEventListener('change', (e) => {
+        // Ticking a serious flag pre-selects the matching category.
+        if (e.target.matches('[data-flag-max]') && e.target.checked) {
+            const m = parseInt(e.target.dataset.flagMax, 10);
+            const chosen = triageForm.querySelector('[name="level"]:checked');
+            if (m && (!chosen || parseInt(chosen.value, 10) > m)) {
+                const radio = triageForm.querySelector(`[name="level"][value="${m}"]`);
+                if (radio) radio.checked = true;
+            }
+        }
+        check();
+    });
+    check();
+}
+
+/* ---------- Clerking: prescription rows ---------- */
+const rxList = document.querySelector('[data-rx-list]');
+if (rxList) {
+    const tpl = document.querySelector('[data-rx-template]');
+    const emptyNote = document.querySelector('[data-rx-empty]');
+    const reindexRx = () => {
+        const rows = rxList.querySelectorAll('[data-rx-row]');
+        rows.forEach((row, i) => row.querySelectorAll('[name^="prescriptions["]').forEach((el) => {
+            el.name = el.name.replace(/^prescriptions\[[^\]]*\]/, `prescriptions[${i}]`);
+        }));
+        emptyNote?.classList.toggle('hidden', rows.length > 0);
+    };
+    document.querySelector('[data-rx-add]')?.addEventListener('click', () => {
+        const row = tpl.content.cloneNode(true).querySelector('[data-rx-row]');
+        rxList.appendChild(row);
+        reindexRx();
+        clerkingDirty();
+        row.querySelector('[data-suggest-input]')?.focus();
+    });
+    rxList.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-rx-remove]')) return;
+        e.target.closest('[data-rx-row]').remove();
+        reindexRx();
+        clerkingDirty();
+    });
+    reindexRx();
+}
+
+/* Follow-up quick picks (1 week, 2 weeks…) */
+document.querySelectorAll('[data-fu-days]').forEach((btn) => btn.addEventListener('click', () => {
+    const input = document.getElementById('follow_up_on');
+    if (!input) return;
+    const d = new Date();
+    d.setDate(d.getDate() + parseInt(btn.dataset.fuDays, 10));
+    input.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+}));
+
+/* ---------- Simple type-ahead: <div data-suggest="json-script-id"> with an input and a panel ---------- */
+(() => {
+    const cache = {};
+    const listFor = (id) => {
+        if (!cache[id]) {
+            try { cache[id] = JSON.parse(document.getElementById(id)?.textContent || '[]'); } catch (e) { cache[id] = []; }
+        }
+        return cache[id];
+    };
+    const escHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const closeAll = (except) => document.querySelectorAll('[data-suggest-panel]').forEach((p) => { if (p !== except) p.classList.add('hidden'); });
+
+    const show = (wrap) => {
+        const input = wrap.querySelector('[data-suggest-input]');
+        const panel = wrap.querySelector('[data-suggest-panel]');
+        const q = input.value.trim().toLowerCase();
+        if (q.length < 2) { panel.classList.add('hidden'); return; }
+        const hits = listFor(wrap.dataset.suggest)
+            .filter((v) => v.toLowerCase().includes(q))
+            .sort((a, b) => (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q)) || a.localeCompare(b))
+            .slice(0, 8);
+        if (!hits.length || (hits.length === 1 && hits[0].toLowerCase() === q)) { panel.classList.add('hidden'); return; }
+        panel.innerHTML = hits.map((v, i) => {
+            const at = v.toLowerCase().indexOf(q);
+            const html = escHtml(v.slice(0, at)) + '<mark class="rounded bg-amber-100 px-0.5 text-inherit">' + escHtml(v.slice(at, at + q.length)) + '</mark>' + escHtml(v.slice(at + q.length));
+            return `<button type="button" data-suggest-value="${escHtml(v)}" class="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-brand-50 ${i === 0 ? 'bg-brand-50' : ''}">${html}</button>`;
+        }).join('');
+        closeAll(panel);
+        panel.classList.remove('hidden');
+        panel.dataset.active = '0';
+    };
+
+    document.addEventListener('input', (e) => {
+        const wrap = e.target.closest('[data-suggest]');
+        if (wrap && e.target.matches('[data-suggest-input]')) show(wrap);
+    });
+    document.addEventListener('keydown', (e) => {
+        const wrap = e.target.closest?.('[data-suggest]');
+        if (!wrap || !e.target.matches('[data-suggest-input]')) return;
+        const panel = wrap.querySelector('[data-suggest-panel]');
+        if (panel.classList.contains('hidden')) return;
+        const items = [...panel.querySelectorAll('[data-suggest-value]')];
+        let i = parseInt(panel.dataset.active || '0', 10);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            i = e.key === 'ArrowDown' ? Math.min(i + 1, items.length - 1) : Math.max(i - 1, 0);
+            items.forEach((el, n) => el.classList.toggle('bg-brand-50', n === i));
+            panel.dataset.active = String(i);
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            items[i]?.click();
+        } else if (e.key === 'Escape') {
+            panel.classList.add('hidden');
+        }
+    });
+    document.addEventListener('mousedown', (e) => {
+        const item = e.target.closest('[data-suggest-value]');
+        if (item) {
+            e.preventDefault();
+            const wrap = item.closest('[data-suggest]');
+            const input = wrap.querySelector('[data-suggest-input]');
+            input.value = item.dataset.suggestValue;
+            wrap.querySelector('[data-suggest-panel]').classList.add('hidden');
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            input.closest('[data-rx-row]')?.querySelector('[name$="[dose]"]')?.focus();
+            return;
+        }
+        if (!e.target.closest('[data-suggest]')) closeAll();
+    });
+    document.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-suggest-value]');
+        if (item) item.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+})();
+
+/* ---------- Simple tabs: [data-tabs] > [data-tab=x] buttons, [data-tab-panel=x] panels ---------- */
+document.querySelectorAll('[data-tabs]').forEach((box) => {
+    box.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => {
+        box.querySelectorAll('[data-tab]').forEach((b) => {
+            const on = b === btn;
+            b.classList.toggle('bg-white', on);
+            b.classList.toggle('shadow-sm', on);
+            b.classList.toggle('text-slate-900', on);
+            b.classList.toggle('text-slate-600', !on);
+        });
+        box.querySelectorAll('[data-tab-panel]').forEach((p) => p.classList.toggle('hidden', p.dataset.tabPanel !== btn.dataset.tab));
+    }));
+});
+
+/* ---------- Prescribing from clinic stock ---------- */
+(() => {
+    const stockEl = document.getElementById('stock-data');
+    if (!stockEl) return;
+    let stock = [];
+    let names = [];
+    try { stock = JSON.parse(stockEl.textContent || '[]'); } catch (e) { /* ignore */ }
+    try { names = JSON.parse(document.getElementById('drug-data')?.textContent || '[]'); } catch (e) { /* ignore */ }
+    const byId = Object.fromEntries(stock.map((s) => [String(s.id), s]));
+    const stockedDrugs = new Set(stock.map((s) => s.drug.toLowerCase()));
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = (n) => Number(n).toLocaleString();
+
+    const badgeHtml = (s) => {
+        if (s.stock <= 0) return '<span class="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20">Out of stock</span>';
+        if (s.status === 'low') return `<span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">Low · ${fmt(s.stock)} ${esc(s.unit)}</span>`;
+        return `<span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">${fmt(s.stock)} ${esc(s.unit)}</span>`;
+    };
+
+    const refresh = (row) => {
+        const id = row.querySelector('[data-rx-medicine]').value;
+        const s = byId[id];
+        const box = row.querySelector('[data-rx-stock]');
+        const note = row.querySelector('[data-rx-note]');
+        const disp = row.querySelector('[data-rx-dispense]');
+        const qty = row.querySelector('[data-rx-qty]');
+        if (!s) {
+            box.classList.add('hidden');
+            if (disp) disp.checked = false;
+            const typed = row.querySelector('[data-rx-drug-input]').value.trim();
+            note.classList.toggle('hidden', !typed);
+            note.className = typed ? 'mt-1.5 text-xs text-slate-500' : 'mt-1.5 hidden text-xs';
+            note.textContent = typed ? 'Not from clinic stock – printed for the patient to get from a pharmacy.' : '';
+            return;
+        }
+        box.classList.remove('hidden');
+        row.querySelector('[data-rx-stock-badge]').innerHTML = 'Clinic stock: ' + badgeHtml(s);
+        row.querySelector('[data-rx-unit]').textContent = s.unit;
+        disp.disabled = s.stock <= 0;
+        if (s.stock <= 0) disp.checked = false;
+
+        const q = parseInt(qty.value, 10);
+        let msg = '';
+        let tone = 'text-slate-500';
+        if (s.stock <= 0) {
+            msg = 'Out of stock – it will be prescribed and printed, but nothing is taken from stock.';
+            tone = 'text-rose-700';
+        } else if (disp.checked && q > s.stock) {
+            msg = `Only ${fmt(s.stock)} ${s.unit} in stock – it will be prescribed and printed, but not given from stock.`;
+            tone = 'text-amber-700';
+        } else if (disp.checked && !q) {
+            msg = 'Enter the quantity to give from stock.';
+            tone = 'text-amber-700';
+        } else if (disp.checked && q) {
+            msg = `${fmt(q)} ${s.unit} will be withdrawn from stock when you sign.`;
+            tone = 'text-emerald-700';
+        }
+        note.className = `mt-1.5 text-xs ${tone}` + (msg ? '' : ' hidden');
+        note.textContent = msg;
+    };
+
+    const close = (panel) => panel?.classList.add('hidden');
+
+    const render = (wrap) => {
+        const input = wrap.querySelector('[data-rx-drug-input]');
+        const panel = wrap.querySelector('[data-rx-drug-panel]');
+        const q = input.value.trim().toLowerCase();
+        if (q.length < 2) { close(panel); return; }
+        const inStock = stock
+            .filter((s) => `${s.name} ${s.g ?? ''} ${s.cat ?? ''}`.toLowerCase().includes(q))
+            .sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || (b.stock > 0) - (a.stock > 0) || a.name.localeCompare(b.name))
+            .slice(0, 8);
+        const other = names.filter((n) => n.toLowerCase().includes(q) && !stockedDrugs.has(n.toLowerCase())).slice(0, 4);
+        let html = '';
+        if (inStock.length) {
+            html += '<p class="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Clinic stock</p>';
+            html += inStock.map((s) => `
+                <button type="button" data-rx-pick="${s.id}" class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-brand-50">
+                    <span class="min-w-0"><span class="block truncate font-medium text-slate-900">${esc(s.name)}</span><span class="block truncate text-xs text-slate-500">${esc(s.form)}${s.cat ? ' · ' + esc(s.cat) : ''}</span></span>
+                    ${badgeHtml(s)}
+                </button>`).join('');
+        }
+        if (other.length) {
+            html += '<p class="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Not stocked – prescribe only</p>';
+            html += other.map((n) => `<button type="button" data-rx-name="${esc(n)}" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-brand-50">${esc(n)}</button>`).join('');
+        }
+        if (!html) html = `<p class="px-3 py-2.5 text-sm text-slate-500">No match – “${esc(input.value.trim())}” will be prescribed as typed (not from stock).</p>`;
+        panel.innerHTML = html;
+        panel.classList.remove('hidden');
+    };
+
+    document.addEventListener('input', (e) => {
+        if (e.target.matches('[data-rx-drug-input]')) {
+            const row = e.target.closest('[data-rx-row]');
+            const idInput = row.querySelector('[data-rx-medicine]');
+            const s = byId[idInput.value];
+            if (s && e.target.value.trim() !== s.name) idInput.value = ''; // typed something else – no longer the stock item
+            render(e.target.closest('[data-rx-drug]'));
+            refresh(row);
+        }
+        if (e.target.matches('[data-rx-qty]')) refresh(e.target.closest('[data-rx-row]'));
+    });
+    document.addEventListener('change', (e) => {
+        if (e.target.matches('[data-rx-dispense]')) refresh(e.target.closest('[data-rx-row]'));
+    });
+    document.addEventListener('mousedown', (e) => {
+        const pick = e.target.closest('[data-rx-pick], [data-rx-name]');
+        if (pick) {
+            e.preventDefault();
+            const row = pick.closest('[data-rx-row]');
+            const input = row.querySelector('[data-rx-drug-input]');
+            const dose = row.querySelector('[name$="[dose]"]');
+            if (pick.dataset.rxPick) {
+                const s = byId[pick.dataset.rxPick];
+                input.value = s.name;
+                row.querySelector('[data-rx-medicine]').value = s.id;
+                if (dose && !dose.value && s.strength) dose.value = s.strength;
+                const disp = row.querySelector('[data-rx-dispense]');
+                disp.checked = s.stock > 0;
+                close(row.querySelector('[data-rx-drug-panel]'));
+                refresh(row);
+                row.querySelector(s.stock > 0 ? '[data-rx-qty]' : '[name$="[dose]"]')?.focus();
+            } else {
+                input.value = pick.dataset.rxName;
+                row.querySelector('[data-rx-medicine]').value = '';
+                close(row.querySelector('[data-rx-drug-panel]'));
+                refresh(row);
+                dose?.focus();
+            }
+            typeof clerkingDirty === 'function' && clerkingDirty();
+            return;
+        }
+        if (!e.target.closest('[data-rx-drug]')) document.querySelectorAll('[data-rx-drug-panel]').forEach(close);
+    });
+    document.addEventListener('keydown', (e) => {
+        if (!e.target.matches('[data-rx-drug-input]')) return;
+        const panel = e.target.closest('[data-rx-drug]').querySelector('[data-rx-drug-panel]');
+        const items = [...panel.querySelectorAll('[data-rx-pick], [data-rx-name]')];
+        if (panel.classList.contains('hidden') || !items.length) return;
+        let i = items.findIndex((el) => el.classList.contains('bg-brand-50'));
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            i = e.key === 'ArrowDown' ? Math.min(i + 1, items.length - 1) : Math.max(i - 1, 0);
+            items.forEach((el, n) => el.classList.toggle('bg-brand-50', n === i));
+            items[i].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            (items[i] || items[0]).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        } else if (e.key === 'Escape') {
+            close(panel);
+        }
+    });
+
+    // New rows get initialised when added; existing rows now.
+    document.querySelectorAll('[data-rx-row]').forEach(refresh);
+    new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => {
+        if (n.nodeType === 1 && n.matches('[data-rx-row]')) refresh(n);
+    }))).observe(document.querySelector('[data-rx-list]') || document.body, { childList: true });
+})();
+
+/* ---------- Searchable combo box: <div data-combo="json-id" [data-combo-add="category"]> ---------- */
+document.querySelectorAll('[data-combo]').forEach((wrap) => {
+    const input = wrap.querySelector('[data-combo-input]');
+    const panel = wrap.querySelector('[data-combo-panel]');
+    let list = [];
+    try { list = JSON.parse(document.getElementById(wrap.dataset.combo)?.textContent || '[]'); } catch (e) { /* ignore */ }
+    const noun = wrap.dataset.comboAdd || '';
+    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let active = 0;
+
+    const items = () => [...panel.querySelectorAll('[data-combo-value]')];
+    const paint = () => items().forEach((el, i) => el.classList.toggle('bg-brand-50', i === active));
+
+    const render = () => {
+        const q = input.value.trim().toLowerCase();
+        const hits = list.filter((v) => v.toLowerCase().includes(q))
+            .sort((a, b) => (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q)) || a.localeCompare(b));
+        const exact = list.some((v) => v.toLowerCase() === q);
+        let html = hits.map((v) => {
+            const at = q ? v.toLowerCase().indexOf(q) : -1;
+            const label = at < 0 ? esc(v) : esc(v.slice(0, at)) + '<mark class="rounded bg-amber-100 px-0.5 text-inherit">' + esc(v.slice(at, at + q.length)) + '</mark>' + esc(v.slice(at + q.length));
+            const chosen = v.toLowerCase() === q;
+            return `<button type="button" data-combo-value="${esc(v)}" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-brand-50">${label}${chosen ? '<span class="text-brand-600">✓</span>' : ''}</button>`;
+        }).join('');
+        if (noun && q && !exact) {
+            html += `<button type="button" data-combo-value="${esc(input.value.trim())}" data-combo-new class="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-slate-100 px-3 py-2 text-left text-sm font-medium text-brand-700 hover:bg-brand-50"><span class="grid size-5 place-items-center rounded bg-brand-100 text-xs">+</span> Add “${esc(input.value.trim())}” as a new ${esc(noun)}</button>`;
+        }
+        if (!html) html = '<p class="px-3 py-2 text-sm text-slate-500">No match.</p>';
+        panel.innerHTML = html;
+        panel.classList.remove('hidden');
+        active = 0;
+        paint();
+    };
+
+    const choose = (el) => {
+        if (!el) return;
+        input.value = el.dataset.comboValue;
+        if (el.hasAttribute('data-combo-new') && !list.includes(input.value)) list.push(input.value);
+        panel.classList.add('hidden');
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    input.addEventListener('focus', render);
+    input.addEventListener('input', render);
+    input.addEventListener('keydown', (e) => {
+        if (panel.classList.contains('hidden')) return;
+        const all = items();
+        if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, all.length - 1); paint(); all[active]?.scrollIntoView({ block: 'nearest' }); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); paint(); all[active]?.scrollIntoView({ block: 'nearest' }); }
+        else if (e.key === 'Enter' && all.length) { e.preventDefault(); choose(all[active]); }
+        else if (e.key === 'Escape') { panel.classList.add('hidden'); }
+    });
+    panel.addEventListener('mousedown', (e) => { e.preventDefault(); choose(e.target.closest('[data-combo-value]')); });
+    document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) panel.classList.add('hidden'); });
+});
+
+/* ---------- Live list filter: <input data-list-filter="#list"> over <li data-filter-text> ---------- */
+document.querySelectorAll('[data-list-filter]').forEach((input) => {
+    const list = document.querySelector(input.dataset.listFilter);
+    if (!list) return;
+    const count = document.querySelector('[data-list-count]');
+    const empty = list.querySelector('[data-list-empty]');
+    input.addEventListener('input', () => {
+        const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+        let shown = 0;
+        list.querySelectorAll('[data-filter-text]').forEach((li) => {
+            const ok = terms.every((t) => li.dataset.filterText.includes(t));
+            li.classList.toggle('hidden', !ok);
+            if (ok) shown++;
+        });
+        if (count) count.textContent = shown;
+        empty?.classList.toggle('hidden', shown > 0);
+    });
+});
+
+/* ---------- Licence upload: file name, days-left hint, and reading the dates with AI ---------- */
+document.querySelectorAll('[data-license-reader]').forEach((box) => {
+    const url = box.dataset.licenseReader;
+    const fileInput = box.querySelector('[data-license-input]');
+    const nameEl = box.querySelector('[data-license-filename]');
+    const status = box.querySelector('[data-license-status]');
+    const token = box.querySelector('[data-license-token]');
+    const issued = box.querySelector('[data-license-issued]');
+    const expires = box.querySelector('[data-license-expires]');
+    const number = box.querySelector('[data-license-number]');
+    const daysEl = box.querySelector('[data-license-days]');
+    const form = box.closest('form');
+
+    const say = (html, tone) => {
+        status.className = 'rounded-xl px-4 py-3 text-sm ' + ({
+            info: 'bg-sky-50 text-sky-900', ok: 'bg-emerald-50 text-emerald-900', warn: 'bg-amber-50 text-amber-900',
+        }[tone] || 'bg-slate-50 text-slate-700');
+        status.innerHTML = html;
+    };
+
+    const showDays = () => {
+        if (!daysEl || !expires.value) { if (daysEl) daysEl.textContent = ''; return; }
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const diff = Math.round((new Date(expires.value + 'T00:00:00') - today) / 86400000);
+        daysEl.className = 'text-xs ' + (diff < 0 ? 'text-rose-700 font-medium' : diff <= 30 ? 'text-amber-700' : 'text-slate-500');
+        daysEl.textContent = diff < 0 ? `This licence expired ${-diff} day(s) ago – upload the renewed one.` : `Valid for ${diff} more day(s).`;
+    };
+    expires?.addEventListener('change', showDays);
+    showDays();
+
+    const flash = (el) => { if (!el) return; el.classList.add('ring-2', 'ring-emerald-300', 'bg-emerald-50'); setTimeout(() => el.classList.remove('ring-2', 'ring-emerald-300', 'bg-emerald-50'), 2500); };
+
+    fileInput?.addEventListener('change', async () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+        nameEl.textContent = file.name;
+        token.value = '';
+        if (!url) return; // automatic reading not set up
+        if (file.size > 5 * 1024 * 1024) { say('This file is larger than 5 MB – please upload a smaller copy.', 'warn'); return; }
+
+        say('<span class="inline-flex items-center gap-2"><svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3"/></svg> Reading the dates from your licence…</span>', 'info');
+        const data = new FormData();
+        data.append('license_file', file);
+        data.append('_token', form.querySelector('[name="_token"]')?.value || document.querySelector('meta[name="csrf-token"]')?.content || '');
+        try {
+            const res = await fetch(url, { method: 'POST', body: data, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            const json = await res.json().catch(() => ({}));
+            if (res.status === 422) { status.className = 'rounded-xl px-4 py-3 text-sm bg-amber-50 text-amber-900'; status.textContent = Object.values(json.errors || {}).flat()[0] || 'Please check the file.'; return; }
+            if (res.status === 429) { say('Too many tries – please type the dates from your licence.', 'warn'); return; }
+            if (!res.ok || !json.reading) { status.className = 'rounded-xl px-4 py-3 text-sm bg-amber-50 text-amber-900'; status.textContent = json.message || 'We couldn’t read this copy – please type the dates.'; return; }
+            const r = json.reading;
+            if (r.issued_on) { issued.value = r.issued_on; flash(issued); }
+            if (r.expires_on) { expires.value = r.expires_on; flash(expires); showDays(); }
+            if (r.license_number && number && !number.value) { number.value = r.license_number; flash(number); }
+            token.value = json.token || '';
+            const fmt = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+            const clean = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            say(`<strong>${json.ok ? '✓ ' : ''}${clean(json.message)}</strong>` + (json.ok ? `<span class="mt-1 block text-xs">Activation ${fmt(r.issued_on)} · Expiry ${fmt(r.expires_on)}${r.license_number ? ' · No. ' + clean(r.license_number) : ''}. You can change anything that’s wrong.</span>` : ''), json.ok && r.confidence === 'high' ? 'ok' : 'warn');
+        } catch (e) {
+            say('We couldn’t read this copy automatically – please type the dates from your licence.', 'warn');
+        }
+    });
+});
+
+/* ---------- Child clerking: BMI from weight/height, clearing grid rows ---------- */
+(() => {
+    const w = document.querySelector('[data-child-field="weight"]');
+    const h = document.querySelector('[data-child-field="height"]');
+    const bmi = document.querySelector('[data-child-field="bmi"]');
+    if (w && h && bmi) {
+        const calc = () => {
+            const kg = parseFloat(w.value);
+            const m = parseFloat(h.value) / 100;
+            bmi.value = kg > 0 && m > 0 ? (kg / (m * m)).toFixed(1) : '';
+        };
+        w.addEventListener('input', calc);
+        h.addEventListener('input', calc);
+        calc();
+    }
+    document.querySelectorAll('[data-grid-clear]').forEach((btn) => btn.addEventListener('click', () => {
+        btn.parentElement.querySelectorAll('input[type="radio"]').forEach((r) => { r.checked = false; });
+        typeof clerkingDirty === 'function' && clerkingDirty();
+    }));
+})();
+
+/* ---------- Virtual waiting room: live position, chime when called ---------- */
+(() => {
+    const room = document.querySelector('[data-waiting-room]');
+    if (!room) return;
+    const url = room.dataset.statusUrl;
+    let lastState = null;
+    let flashTimer = null;
+    const baseTitle = document.title;
+
+    const chime = () => {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            [0, 0.25, 0.5].forEach((t, i) => {
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.frequency.value = [660, 880, 990][i];
+                g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+                g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + t + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.4);
+                o.connect(g).connect(ctx.destination);
+                o.start(ctx.currentTime + t);
+                o.stop(ctx.currentTime + t + 0.45);
+            });
+        } catch (e) { /* audio blocked */ }
+        navigator.vibrate?.([300, 150, 300, 150, 600]);
+        clearInterval(flashTimer);
+        let on = false;
+        flashTimer = setInterval(() => { document.title = (on = !on) ? '🔔 It’s your turn!' : baseTitle; }, 1000);
+        if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('It’s your turn', { body: 'Your doctor is ready to see you now.' });
+        }
+    };
+
+    const render = (s) => {
+        const state = ['called', 'waiting', 'not_checked_in'].includes(s.state) ? s.state : 'done';
+        room.querySelectorAll('[data-state]').forEach((el) => el.classList.toggle('hidden', el.dataset.state !== state));
+        const pos = room.querySelector('[data-position]');
+        if (pos) pos.textContent = s.position ?? '–';
+        const wait = room.querySelector('[data-wait]');
+        if (wait) wait.textContent = (s.position === 1 ? 'You’re next. ' : '') + (s.wait_minutes !== null && s.wait_minutes !== undefined ? `About ${s.wait_minutes} min.` : '');
+        const join = room.querySelector('[data-join]');
+        if (join) { join.classList.toggle('hidden', !s.join_url); if (s.join_url) join.href = s.join_url; }
+        room.querySelector('[data-no-link]')?.classList.toggle('hidden', !!s.join_url);
+        const pw = room.querySelector('[data-password]');
+        if (pw) pw.textContent = s.password ? `Passcode: ${s.password}` : '';
+        room.querySelector('[data-checkin-form]')?.classList.toggle('hidden', !s.can_check_in);
+        room.querySelector('[data-checkin-later]')?.classList.toggle('hidden', !!s.can_check_in);
+        const doneText = room.querySelector('[data-done-text]');
+        if (doneText && state === 'done') doneText.textContent = s.state === 'done' ? 'Your consultation is complete. Thank you!' : (s.state === 'pending' ? 'Your appointment is not confirmed yet – we’ll send the time soon.' : 'This appointment is no longer active.');
+        if (state === 'called' && lastState !== null && lastState !== 'called') chime();
+        if (state !== 'called') { clearInterval(flashTimer); document.title = baseTitle; }
+        lastState = state;
+    };
+
+    const poll = async () => {
+        try {
+            const res = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+            if (res.ok) render(await res.json());
+        } catch (e) { /* offline – try again */ }
+    };
+
+    room.querySelector('[data-checkin-form]')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+        const form = e.currentTarget;
+        try {
+            const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+            if (res.ok) render(await res.json());
+        } catch (err) { form.submit(); }
+    });
+
+    lastState = room.querySelector('[data-state]:not(.hidden)')?.dataset.state ?? null;
+    setInterval(poll, 10000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+})();
+
+/* ---------- Doctor queue board: refresh every 20 s (pauses while you're typing or a menu is open) ---------- */
+(() => {
+    const board = document.querySelector('[data-queue-board]');
+    if (!board) return;
+    setInterval(async () => {
+        if (document.hidden || board.contains(document.activeElement) && document.activeElement.matches('input, textarea, select')) return;
+        if (board.querySelector('details[open]')) return;
+        try {
+            const res = await fetch(board.dataset.url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' });
+            if (res.ok) board.innerHTML = await res.text();
+        } catch (e) { /* ignore */ }
+    }, 20000);
+})();
+
+/* ---------- Portal sidebar: foldable groups, search, mini rail, tooltips, account menu ---------- */
+(() => {
+    const aside = document.querySelector('[data-sidebar]');
+    if (!aside) return;
+    const store = {
+        get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+        set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+    };
+    const groups = [...aside.querySelectorAll('[data-nav-group]')];
+    const search = aside.querySelector('[data-nav-search]');
+    const empty = aside.querySelector('[data-nav-empty]');
+    const tip = document.querySelector('[data-nav-tooltip]');
+    const isMini = () => document.documentElement.classList.contains('sidebar-mini') && window.matchMedia('(min-width: 64rem)').matches;
+
+    const setOpen = (g, open, remember = true) => {
+        const items = g.querySelector('[data-nav-items]');
+        const btn = g.querySelector('[data-nav-toggle]');
+        items?.classList.toggle('hidden', !open);
+        btn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        g.querySelector('[data-nav-chevron]')?.classList.toggle('rotate-90', open);
+        g.querySelector('[data-group-badge]')?.classList.toggle('hidden', open);
+        if (remember) store.set('pa.nav.' + g.dataset.navGroup, open ? '1' : '0');
+    };
+
+    // Restore folded/unfolded groups (the group with the current page always opens).
+    groups.forEach((g) => {
+        const saved = store.get('pa.nav.' + g.dataset.navGroup);
+        if (saved !== null && !g.hasAttribute('data-has-active')) setOpen(g, saved === '1', false);
+        g.querySelector('[data-nav-toggle]')?.addEventListener('click', () => {
+            const open = g.querySelector('[data-nav-toggle]').getAttribute('aria-expanded') !== 'true';
+            setOpen(g, open);
+        });
+    });
+
+    // Keep the current page visible in a long menu.
+    aside.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'center' });
+
+    // Search the menu.
+    const filter = () => {
+        const q = (search?.value || '').trim().toLowerCase();
+        let shown = 0;
+        groups.forEach((g) => {
+            let any = false;
+            g.querySelectorAll('[data-nav-link]').forEach((a) => {
+                const hit = !q || q.split(/\s+/).every((t) => a.dataset.search.includes(t));
+                a.classList.toggle('hidden', !hit);
+                if (hit) { any = true; shown++; }
+            });
+            g.classList.toggle('hidden', !any);
+            if (q) {
+                g.querySelector('[data-nav-items]')?.classList.toggle('hidden', !any);
+            } else {
+                // back to the remembered state
+                const saved = store.get('pa.nav.' + g.dataset.navGroup);
+                const open = g.hasAttribute('data-has-active') || (saved !== null ? saved === '1' : g.dataset.defaultOpen === '1');
+                setOpen(g, open, false);
+            }
+        });
+        empty?.classList.toggle('hidden', shown > 0);
+    };
+    search?.addEventListener('input', filter);
+    search?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            const first = aside.querySelector('[data-nav-link]:not(.hidden)');
+            if (first) { e.preventDefault(); window.location = first.href; }
+        } else if (e.key === 'Escape') {
+            search.value = ''; filter(); search.blur();
+        }
+    });
+
+    // Mini rail (desktop).
+    const setMini = (on) => {
+        document.documentElement.classList.toggle('sidebar-mini', on);
+        store.set('pa.sidebar.mini', on ? '1' : '0');
+        aside.querySelectorAll('[data-mini-label]').forEach((el) => { el.textContent = on ? 'Expand menu' : 'Collapse menu'; });
+        aside.querySelector('[data-sidebar-head] [data-sidebar-mini]')?.setAttribute('aria-label', on ? 'Expand menu' : 'Collapse menu');
+        tip?.classList.add('hidden');
+    };
+    aside.querySelectorAll('[data-sidebar-mini]').forEach((b) => b.addEventListener('click', () => setMini(!document.documentElement.classList.contains('sidebar-mini'))));
+    if (document.documentElement.classList.contains('sidebar-mini')) setMini(true);
+
+    // Keyboard: "/" focuses the menu search, "[" toggles the rail.
+    document.addEventListener('keydown', (e) => {
+        if (e.target.closest('input, textarea, select, [contenteditable="true"]') || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === '/' && search) {
+            e.preventDefault();
+            if (isMini()) setMini(false);
+            search.focus();
+        } else if (e.key === '[' && window.matchMedia('(min-width: 64rem)').matches) {
+            setMini(!document.documentElement.classList.contains('sidebar-mini'));
+        }
+    });
+
+    // Tooltips for the icon-only rail.
+    aside.querySelectorAll('[data-nav-link]').forEach((a) => {
+        a.addEventListener('mouseenter', () => {
+            if (!isMini() || !tip) return;
+            const r = a.getBoundingClientRect();
+            const badge = a.querySelector('[data-mini-dot]') ? ' •' : '';
+            tip.textContent = a.dataset.label + badge;
+            tip.style.left = (r.right + 10) + 'px';
+            tip.style.top = (r.top + r.height / 2) + 'px';
+            tip.style.transform = 'translateY(-50%)';
+            tip.classList.remove('hidden');
+        });
+        a.addEventListener('mouseleave', () => tip?.classList.add('hidden'));
+        a.addEventListener('focus', () => a.dispatchEvent(new Event('mouseenter')));
+        a.addEventListener('blur', () => tip?.classList.add('hidden'));
+    });
+
+    // Account menu.
+    const accBtn = aside.querySelector('[data-account-toggle]');
+    const accMenu = aside.querySelector('[data-account-menu]');
+    accBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = accMenu.classList.contains('hidden');
+        accMenu.classList.toggle('hidden', !open);
+        accBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', (e) => {
+        if (accMenu && !accMenu.contains(e.target) && !accBtn.contains(e.target)) {
+            accMenu.classList.add('hidden');
+            accBtn.setAttribute('aria-expanded', 'false');
+        }
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') accMenu?.classList.add('hidden'); });
+})();
