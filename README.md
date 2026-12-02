@@ -1,4 +1,4 @@
-# Psycho Afia: Laravel site with patient and doctor portals (v17.1)
+# Psycho Afia: Laravel site with patient and doctor portals (v17.2)
 
 These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 through Vite.
 
@@ -14,6 +14,12 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 3. Log in as admin and work through the **Finish setting up your site** checklist on the dashboard.
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
+
+## What's new in v17.2: preview the clerking forms
+- **Clerking forms** page: Admin → Clinical → *Clerking forms*, and Doctor → Clinic → *Clerking forms*.
+  - A card for each form (General psychiatry, Adult (short), Child & adolescent, Forensic) shows the number of sections and fields, how many records use it, and **which services use it**, including *Automatic* services by age.
+  - **Preview** shows the form exactly as doctors see it, for an example patient. It has a section index, and the ICD-11 search and prescribing work. It's read-only until you click **Try filling it in**; nothing is ever saved.
+  - **Print blank** produces a clean A4 paper version generated from the same definition: letterhead, tick boxes, ruled lines, symptom/risk/cognition tables, diagnosis and medication tables, and signature lines. Use it as a backup when the system is down, or to review the form with the clinical team.
 
 ## What's new in v17.1: General psychiatry clerkship form (Part 4A)
 - **The hospital's general psychiatry clerkship form** is now the **default form for adult patients** (services set to *Automatic*). Change it under Settings → Booking & accounts → *Clinical forms → Form for adults*. The earlier short adult form is still available.

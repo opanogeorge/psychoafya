@@ -19,6 +19,7 @@
                 ['Clinic schedule', 'admin.schedule.index', [], 'admin.schedule.*', 'calendar', null],
                 ['Clinician workload', 'admin.workload.index', [], 'admin.workload.*', 'activity', null],
                 ['Prescriptions', 'admin.prescriptions.index', [], 'admin.prescriptions.*', 'file-text', null],
+                ['Clerking forms', 'admin.forms.index', [], 'admin.forms.*', 'clipboard-check', null],
             ],
             'Pharmacy' => [
                 ['Medicine inventory', 'admin.inventory.index', [], 'admin.inventory.index|admin.inventory.create|admin.inventory.show|admin.inventory.edit', 'pill', \App\Models\Medicine::active()->whereColumn('stock_on_hand', '<=', 'reorder_level')->count() ?: null],
@@ -58,6 +59,7 @@
             ])),
             'Clinic' => [
                 ['Medicine stock', 'doctor.stock.index', [], 'doctor.stock.*', 'pill', null],
+                ['Clerking forms', 'doctor.forms.index', [], 'doctor.forms.*', 'clipboard-check', null],
             ],
             'Account' => config('psychoafia.licenses.enabled') ? [
                 ['Practising licence', 'doctor.license.edit', [], 'doctor.license.*', 'shield-check', in_array(\App\Services\LicenseTracker::state($authUser), ['expiring', 'expired', 'missing', 'rejected'], true) ? '!' : null],
@@ -93,6 +95,7 @@
                 $route === 'admin.triage.index' => 'appointments.triage',
                 in_array($route, ['admin.inventory.categories.index', 'admin.inventory.suppliers.index'], true) => 'inventory.manage',
                 $route === 'admin.prescriptions.index' => 'appointments.clinical_notes',
+                $route === 'admin.forms.index' => 'appointments.view',
                 in_array($route, ['admin.staff.index', 'admin.roles.index'], true) => 'users.manage',
                 default => \Illuminate\Support\Str::of($route)->after('admin.')->before('.')->append('.view')->toString(),
             };

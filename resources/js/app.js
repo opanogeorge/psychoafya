@@ -1588,3 +1588,19 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') accMenu?.classList.add('hidden'); });
 })();
+
+/* ---------- Clerking form preview: "Try filling it in" unlocks the read-only preview (nothing is saved) ---------- */
+(() => {
+    const btn = document.querySelector('[data-preview-try]');
+    const fs = document.querySelector('[data-preview-fieldset]');
+    if (!btn || !fs) return;
+    btn.addEventListener('click', () => {
+        const unlock = fs.disabled;
+        fs.disabled = !unlock;
+        btn.querySelector('span').textContent = unlock ? 'Back to read-only' : 'Try filling it in';
+        const note = document.querySelector('[data-preview-note]');
+        if (note) note.innerHTML = unlock
+            ? '<strong>Practice mode</strong> – type, tick and search freely. Nothing is saved; reload the page to clear it.'
+            : 'This is read-only. Click <strong>Try filling it in</strong> to type and tick things – nothing is saved.';
+    });
+})();

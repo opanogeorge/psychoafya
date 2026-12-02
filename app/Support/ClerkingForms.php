@@ -583,6 +583,32 @@ class ClerkingForms
         ];
     }
 
+    /** The fixed adult form described in the same format – used for the blank printable copy. */
+    public static function adultOutline(): array
+    {
+        $history = collect(Clinical::HISTORY)->map(fn ($v, $k) => ['textarea', $k, $v[0], $v[1], in_array($k, ['presenting_complaint', 'history_presenting'], true) ? 'wide' : null])->values()->all();
+        array_unshift($history, ['text', 'informant', 'Informant(s) & reliability', null, 'wide']);
+        $history[] = ['text', 'allergies', 'Allergies'];
+
+        return [
+            'A' => ['History', $history],
+            'B' => ['Mental state examination', collect(Clinical::MSE)->map(fn ($v, $k) => ['textarea', 'mse.'.$k, $v[0], $v[1]])->values()->all()],
+            'C' => ['Risk assessment', array_merge(
+                collect(Clinical::RISK)->map(fn ($l, $k) => ['textarea', 'risk.'.$k, $l])->values()->all(),
+                [['textarea', 'risk.notes', 'Safety plan / risk management', null, 'wide'], ['radio', 'risk_level', 'Overall risk level', ['low' => 'Low', 'moderate' => 'Moderate', 'high' => 'High'], 'wide']]
+            )],
+            'D' => ['Physical examination & investigations', [['textarea', 'physical_exam', 'Physical examination'], ['textarea', 'investigations', 'Investigations']]],
+            'E' => ['Formulation', [['textarea', 'formulation', 'Formulation', null, 'wide']], 'component' => 'diagnosis'],
+            'F' => ['Management plan', [['textarea', 'plan_psychological', 'Psychological & social interventions'], ['textarea', 'plan_referrals', 'Referrals'], ['textarea', 'patient_advice', 'Advice for the patient', null, 'wide']], 'component' => 'plan'],
+        ];
+    }
+
+    /** Any form in the generic section format (for previews / blank prints). */
+    public static function outline(string $type): array
+    {
+        return self::definitions($type) ?: self::adultOutline();
+    }
+
     /** Normalise a field definition array into named keys. */
     public static function field(array $f): array
     {

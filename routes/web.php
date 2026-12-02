@@ -152,6 +152,8 @@ Route::middleware(['auth', 'role:doctor', 'licensed'])->prefix('doctor')->name('
     Route::post('/appointments/{appointment}/clerking/form', [Doctor\ClinicalRecordController::class, 'switchForm'])->name('clerking.form');
     Route::get('/records/{record}', [Doctor\ClinicalRecordController::class, 'show'])->name('records.show');
     Route::get('/medicine-stock', [Doctor\StockController::class, 'index'])->name('stock.index');
+    Route::get('/forms', [\App\Http\Controllers\FormPreviewController::class, 'index'])->name('forms.index');
+    Route::get('/forms/{type}', [\App\Http\Controllers\FormPreviewController::class, 'show'])->name('forms.show');
 
     // Outpatient queue: check-in, call next (Zoom), finish
     Route::get('/queue', [Doctor\QueueController::class, 'index'])->name('queue.index');
@@ -215,6 +217,10 @@ Route::middleware(['auth', 'role:admin,staff'])->prefix('admin')->name('admin.')
         });
         Route::get('/medicines/{medicine}', [Admin\InventoryController::class, 'show'])->name('show');
     });
+
+    // Clerking forms: preview and blank print
+    Route::get('/forms', [\App\Http\Controllers\FormPreviewController::class, 'index'])->middleware('can:appointments.view')->name('forms.index');
+    Route::get('/forms/{type}', [\App\Http\Controllers\FormPreviewController::class, 'show'])->middleware('can:appointments.view')->name('forms.show');
 
     // One-time prescriptions
     Route::get('/prescriptions', [Admin\PrescriptionController::class, 'index'])->middleware('can:appointments.clinical_notes')->name('prescriptions.index');
