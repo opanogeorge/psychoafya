@@ -2,6 +2,10 @@
 
 @section('title', 'Appointments')
 
+@section('actions')
+    @include('partials.triage-button')
+@endsection
+
 @section('content')
     {{-- Status tabs --}}
     <div class="mb-5 flex flex-wrap gap-2">

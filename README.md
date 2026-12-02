@@ -15,6 +15,11 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
 
+## What's new in v20.3
+
+- The sidebar is back to the dark brand colours, with the v20.2 layout and phone bottom bar kept.
+- **Triage queue** is no longer in the menu. Open it from the **Triage queue** button at the top of the **Dashboard** and **Appointments** pages – it turns red with the number of patients waiting for triage today. While you are on the triage page, *Appointments* stays highlighted in the menu.
+
 ## What's new in v20.2: sidebar redesign
 
 - **Light, cleaner menu**: white sidebar with soft grey text and icons, the current page highlighted in the brand colour, quieter group headings.

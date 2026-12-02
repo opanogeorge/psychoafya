@@ -1521,10 +1521,10 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
     const visibleLinks = () => groups.flatMap((g) => [...g.querySelectorAll('[data-nav-row]:not(.hidden) [data-nav-link]')]);
     const highlight = (i) => {
         const links = visibleLinks();
-        links.forEach((a) => a.classList.remove('ring-2', 'ring-brand-300', 'bg-slate-100'));
+        links.forEach((a) => a.classList.remove('ring-2', 'ring-brand-300', 'bg-white/10'));
         cursor = links.length ? (i + links.length) % links.length : -1;
         if (cursor >= 0) {
-            links[cursor].classList.add('ring-2', 'ring-brand-300', 'bg-slate-100');
+            links[cursor].classList.add('ring-2', 'ring-brand-300', 'bg-white/10');
             const nav = aside.querySelector('[data-nav]');
             const r = links[cursor].getBoundingClientRect(); const n = nav.getBoundingClientRect();
             if (r.top < n.top) nav.scrollTop -= n.top - r.top + 8; else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom + 8;
@@ -1557,7 +1557,7 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
         aside.querySelector('[data-pinned]')?.classList.toggle('hidden', !!q || !pins().length);
         empty?.classList.toggle('hidden', shown > 0);
         highlight(q ? 0 : -1);
-        if (!q) visibleLinks().forEach((a) => a.classList.remove('ring-2', 'ring-brand-300', 'bg-slate-100'));
+        if (!q) visibleLinks().forEach((a) => a.classList.remove('ring-2', 'ring-brand-300', 'bg-white/10'));
     };
     search?.addEventListener('input', filter);
     search?.addEventListener('keydown', (e) => {
@@ -1592,7 +1592,7 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
         aside.querySelectorAll('[data-pin-toggle]').forEach((b) => {
             const id = b.closest('[data-nav-row]').querySelector('[data-nav-link]').dataset.pinId;
             const on = list.includes(id);
-            b.classList.toggle('text-amber-500', on);
+            b.classList.toggle('text-amber-300', on);
             b.classList.toggle('opacity-100', on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
             b.title = on ? 'Unpin' : 'Pin to the top';

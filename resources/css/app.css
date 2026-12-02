@@ -98,7 +98,7 @@
     .sidebar-mini [data-mini-chevron] { transform: rotate(180deg); }
     .sidebar-mini [data-nav] { padding-left: 0.75rem; padding-right: 0.75rem; }
     .sidebar-mini [data-nav-items] { display: block !important; } /* every icon is visible in the rail */
-    .sidebar-mini [data-nav-group] + [data-nav-group] { border-top: 1px solid rgb(226 232 240); margin-top: 0.25rem; padding-top: 0.5rem; }
+    .sidebar-mini [data-nav-group] + [data-nav-group] { border-top: 1px solid rgb(255 255 255 / 0.08); margin-top: 0.25rem; padding-top: 0.5rem; }
     .sidebar-mini [data-nav-link] { justify-content: center; padding-left: 0; padding-right: 0; }
     .sidebar-mini [data-account-toggle] { justify-content: center; }
     .sidebar-mini [data-account-menu] { left: 0.75rem; right: auto; width: 14rem; }

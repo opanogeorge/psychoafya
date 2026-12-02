@@ -2,6 +2,10 @@
 
 @section('title', 'Dashboard')
 
+@section('actions')
+    @include('partials.triage-button')
+@endsection
+
 @section('content')
     @if ($pendingDoctors->isNotEmpty() && auth()->user()->can('doctors.approve'))
         @php $licOn = config('psychoafia.licenses.enabled'); @endphp
