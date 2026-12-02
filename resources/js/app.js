@@ -35,6 +35,19 @@ document.addEventListener('click', (event) => {
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') setSidebar(false);
 });
+if (sidebar) {
+    // Phones: close after choosing a page, and swipe left to close.
+    sidebar.addEventListener('click', (e) => {
+        if (e.target.closest('[data-nav-link]') && !window.matchMedia('(min-width: 64rem)').matches) setSidebar(false);
+    });
+    let startX = null;
+    sidebar.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+    sidebar.addEventListener('touchend', (e) => {
+        if (startX !== null && startX - e.changedTouches[0].clientX > 60) setSidebar(false);
+        startX = null;
+    }, { passive: true });
+    window.matchMedia('(min-width: 64rem)').addEventListener('change', (m) => { if (m.matches) { backdrop?.classList.add('hidden'); document.body.classList.remove('overflow-hidden'); } });
+}
 
 /* Confirm before important actions: <form data-confirm="Delete this?"> – a styled dialog instead of the browser box */
 const confirmDialog = (() => {
@@ -1496,18 +1509,25 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
     });
 
     // Keep the current page visible in a long menu.
-    aside.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'center' });
+    const navEl = aside.querySelector('[data-nav]');
+    const current = navEl?.querySelector('[aria-current="page"]');
+    if (navEl && current) {
+        const top = current.getBoundingClientRect().top - navEl.getBoundingClientRect().top + navEl.scrollTop;
+        if (top > navEl.clientHeight - 60) navEl.scrollTop = top - navEl.clientHeight / 2;
+    }
 
     // Search the menu (arrow keys move through the results, Enter opens one).
     let cursor = -1;
     const visibleLinks = () => groups.flatMap((g) => [...g.querySelectorAll('[data-nav-row]:not(.hidden) [data-nav-link]')]);
     const highlight = (i) => {
         const links = visibleLinks();
-        links.forEach((a) => a.classList.remove('ring-2', 'ring-brand-300', 'bg-white/10'));
+        links.forEach((a) => a.classList.remove('ring-2', 'ring-brand-300', 'bg-slate-100'));
         cursor = links.length ? (i + links.length) % links.length : -1;
         if (cursor >= 0) {
-            links[cursor].classList.add('ring-2', 'ring-brand-300', 'bg-white/10');
-            links[cursor].scrollIntoView({ block: 'nearest' });
+            links[cursor].classList.add('ring-2', 'ring-brand-300', 'bg-slate-100');
+            const nav = aside.querySelector('[data-nav]');
+            const r = links[cursor].getBoundingClientRect(); const n = nav.getBoundingClientRect();
+            if (r.top < n.top) nav.scrollTop -= n.top - r.top + 8; else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom + 8;
         }
     };
     const filter = () => {
@@ -1537,7 +1557,7 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
         aside.querySelector('[data-pinned]')?.classList.toggle('hidden', !!q || !pins().length);
         empty?.classList.toggle('hidden', shown > 0);
         highlight(q ? 0 : -1);
-        if (!q) visibleLinks().forEach((a) => a.classList.remove('ring-2', 'ring-brand-300', 'bg-white/10'));
+        if (!q) visibleLinks().forEach((a) => a.classList.remove('ring-2', 'ring-brand-300', 'bg-slate-100'));
     };
     search?.addEventListener('input', filter);
     search?.addEventListener('keydown', (e) => {
@@ -1572,8 +1592,8 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
         aside.querySelectorAll('[data-pin-toggle]').forEach((b) => {
             const id = b.closest('[data-nav-row]').querySelector('[data-nav-link]').dataset.pinId;
             const on = list.includes(id);
-            b.classList.toggle('text-amber-300', on);
-            b.classList.toggle('opacity-100', on && !!b.closest('[data-pinned]'));
+            b.classList.toggle('text-amber-500', on);
+            b.classList.toggle('opacity-100', on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
             b.title = on ? 'Unpin' : 'Pin to the top';
         });

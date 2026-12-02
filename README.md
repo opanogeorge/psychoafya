@@ -15,6 +15,13 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
 
+## What's new in v20.2: sidebar redesign
+
+- **Light, cleaner menu**: white sidebar with soft grey text and icons, the current page highlighted in the brand colour, quieter group headings.
+- **Tidier grouping**: *Clinician workload* sits under **Doctors**, *Contact & crisis lines* under **Website content**, stock pages under **Medicine inventory**. *Settings* no longer lights up on the website-content pages. *My profile* is only in the account menu.
+- **Phones**: a bottom bar with the four main pages and a **Menu** button; the menu closes after you pick a page and can be swiped closed; it no longer jumps the page on load. The clerking Save bar sits above the bottom bar.
+- Fixed: opening a page no longer scrolls the whole window to the menu item; search results scroll inside the menu only.
+
 ## What's new in v20.1: sidebar
 
 - **Shorter menu**: the ten settings links are now one **Settings** link (the settings page has its own tabs). Settings, Staff users and Roles & permissions sit together under **Administration**.

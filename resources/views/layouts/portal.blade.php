@@ -15,9 +15,10 @@
                 ['Payments', 'admin.payments.index', [], 'admin.payments.*', 'wallet', null],
             ],
             'Clinical' => [
-                ['Doctors', 'admin.doctors.index', [], 'admin.doctors.*', 'users', (\App\Models\User::role('doctor')->where('status', 'pending')->count() + (config('psychoafia.licenses.enabled') ? \App\Models\User::role('doctor')->whereHas('latestLicense', fn ($q) => $q->where('status', 'unverified'))->count() : 0)) ?: null],
-                ['Clinic schedule', 'admin.schedule.index', [], 'admin.schedule.*', 'calendar', null],
-                ['Clinician workload', 'admin.workload.index', [], 'admin.workload.*', 'activity', null],
+                ['Doctors', 'admin.doctors.index', [], 'admin.doctors.*', 'users', (\App\Models\User::role('doctor')->where('status', 'pending')->count() + (config('psychoafia.licenses.enabled') ? \App\Models\User::role('doctor')->whereHas('latestLicense', fn ($q) => $q->where('status', 'unverified'))->count() : 0)) ?: null, [
+                    ['Clinician workload', 'admin.workload.index', [], 'admin.workload.*', 'activity', null],
+                ]],
+                ['Clinic schedule', 'admin.schedule.index', [], 'admin.schedule.*', 'clock', null],
                 ['Prescriptions', 'admin.prescriptions.index', [], 'admin.prescriptions.*', 'file-text', null],
                 ['Clerking forms', 'admin.forms.index', [], 'admin.forms.*', 'clipboard-check', null],
             ],
@@ -30,11 +31,12 @@
             ],
             'Website' => [
                 ['Services', 'admin.services.index', [], 'admin.services.*', 'clipboard-check', null],
-                ['Website content', 'admin.settings.edit', ['content'], 'admin.settings.edit:content', 'pencil', null],
-                ['Contact & crisis lines', 'admin.settings.edit', ['contact'], 'admin.settings.edit:contact', 'phone', null],
+                ['Website content', 'admin.settings.edit', ['content'], 'admin.settings.edit:content', 'pencil', null, [
+                    ['Contact & crisis lines', 'admin.settings.edit', ['contact'], 'admin.settings.edit:contact', 'phone', null],
+                ]],
             ],
             'Administration' => [
-                ['Settings', 'admin.settings.edit', ['__first'], 'admin.settings.*', 'settings', null],
+                ['Settings', 'admin.settings.edit', ['__first'], 'settings:', 'settings', null],
                 ['Staff users', 'admin.staff.index', [], 'admin.staff.*', 'users', null],
                 ['Roles & permissions', 'admin.roles.index', [], 'admin.roles.*', 'shield-check', null],
             ],
@@ -116,7 +118,7 @@
     }
     $groups = array_filter($groups, fn ($items) => $items !== []);
 
-    $groups['Account'] = array_merge($groups['Account'] ?? [], [['My profile', 'profile.edit', [], 'profile.*', 'pencil', null]]);
+    // "My profile" lives in the account menu at the bottom of the sidebar.
 
     // "admin.settings.edit:email" = route name + tab parameter must both match.
     // Which self-care tab the current page belongs to (forms and results pages included).
@@ -130,6 +132,9 @@
     };
 
     $isActive = function (string $pattern) use ($selfcareTab) {
+        if ($pattern === 'settings:') { // every settings page except the website tabs
+            return request()->routeIs('admin.settings.*') && ! in_array(request()->route('tab'), ['content', 'contact'], true);
+        }
         if (str_starts_with($pattern, 'selfcare:')) {
             return $selfcareTab === substr($pattern, 9);
         }
@@ -174,6 +179,11 @@
     // Long, rarely-used groups start folded (the user's own choice is remembered in the browser).
     $foldedByDefault = ['Administration', 'Website'];
 
+    // Phone bottom bar: the first four everyday pages.
+    $mobileTabs = collect($groups)->except(['Administration', 'Website', 'Account'])->flatten(1)
+        ->filter(fn ($i) => is_array($i) && isset($i[1]) && $i[3] !== '__none')->take(4)->values()->all();
+    $mobileLabel = ['Appointments' => 'Bookings', 'My appointments' => 'Bookings', 'Triage queue' => 'Triage', 'Medicine inventory' => 'Stock', 'Medicine stock' => 'Stock', 'Self-assessment' => 'Self-check'];
+
     // One main action per area.
     $quickAction = match (true) {
         $authUser->isDoctor() && config('psychoafia.queue.enabled') => ['Call next patient', route('doctor.queue.index'), 'users'],
@@ -203,41 +213,40 @@
     <div class="fixed inset-0 z-30 hidden bg-slate-900/40 backdrop-blur-sm lg:hidden" data-sidebar-backdrop></div>
 
     <div class="flex min-h-screen">
-        <aside class="fixed inset-y-0 left-0 z-40 flex w-68 -translate-x-full flex-col bg-brand-950 text-brand-100 shadow-xl shadow-brand-950/20 transition-[transform,width] duration-200 lg:translate-x-0" data-sidebar>
+        <aside class="fixed inset-y-0 left-0 z-40 flex w-[min(18rem,86vw)] -translate-x-full flex-col border-r border-slate-200 bg-white text-slate-600 shadow-2xl shadow-slate-900/10 transition-[transform,width] duration-200 lg:w-68 lg:translate-x-0 lg:shadow-none" data-sidebar>
             {{-- Brand --}}
-            <div class="flex h-16 shrink-0 items-center justify-between gap-2 px-4" data-sidebar-head>
-                <a href="{{ route('home') }}" title="View website" class="min-w-0" data-mini-hide><x-logo light /></a>
-                <button type="button" class="hidden rounded-lg p-1.5 text-brand-300 hover:bg-white/10 hover:text-white lg:block" data-sidebar-mini aria-label="Collapse menu" title="Collapse menu ( [ )">
+            <div class="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-4" data-sidebar-head>
+                <a href="{{ route('home') }}" title="View website" class="min-w-0" data-mini-hide><x-logo /></a>
+                <button type="button" class="hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:block" data-sidebar-mini aria-label="Collapse menu" title="Collapse menu ( [ )">
                     <svg class="size-5 transition-transform" data-mini-chevron viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
                 </button>
-                <button type="button" class="rounded-lg p-1.5 text-brand-200 hover:bg-white/10 lg:hidden" data-sidebar-close aria-label="Close menu"><x-icon name="x" /></button>
+                <button type="button" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden" data-sidebar-close aria-label="Close menu"><x-icon name="x" /></button>
             </div>
 
-            {{-- Area + quick action --}}
-            <div class="space-y-2 px-3" data-mini-hide>
-                <div class="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-brand-300">
-                    <span class="size-1.5 rounded-full bg-emerald-400"></span> {{ $areaLabel }}
+            {{-- Area + quick action + search --}}
+            <div class="space-y-2.5 px-3 pt-3" data-mini-hide>
+                <div class="flex items-center justify-between gap-2 px-1">
+                    <span class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400"><span class="size-1.5 rounded-full bg-emerald-500"></span> {{ $areaLabel }}</span>
                 </div>
                 @if ($quickAction)
-                    <a href="{{ $quickAction[1] }}" class="flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-400">
+                    <a href="{{ $quickAction[1] }}" class="flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-3 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-900/10 transition hover:bg-brand-800">
                         <x-icon :name="$quickAction[2]" class="size-4" /> {{ $quickAction[0] }}
                     </a>
                 @endif
-                {{-- Menu search --}}
                 <div class="relative">
-                    <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-brand-400" />
+                    <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                     <input type="search" placeholder="Search menu…" autocomplete="off" aria-label="Search menu"
-                           class="w-full rounded-lg border border-white/10 bg-white/5 py-2 pl-9 pr-8 text-sm text-white placeholder:text-brand-400 focus:border-brand-400 focus:bg-white/10 focus:outline-none" data-nav-search>
-                    <kbd class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-white/15 px-1.5 text-[10px] text-brand-400" title="Press / or Ctrl+K">/</kbd>
+                           class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-12 text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100" data-nav-search>
+                    <kbd class="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 text-[10px] font-medium text-slate-400 lg:block">Ctrl K</kbd>
                 </div>
             </div>
 
             {{-- Navigation --}}
-            <nav class="mt-3 flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 pb-6 [scrollbar-width:thin]" aria-label="Portal" data-nav>
+            <nav class="mt-2 flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 pb-6 [scrollbar-width:thin]" aria-label="Portal" data-nav>
                 {{-- Pinned links (filled from the browser's saved pins) --}}
                 <div class="hidden py-1" data-pinned>
-                    <p class="flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-300/90" data-mini-hide><x-icon name="star" class="size-3" /> Pinned</p>
-                    <div class="mt-0.5 space-y-0.5" data-pinned-items></div>
+                    <p class="flex items-center gap-1.5 px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-amber-600" data-mini-hide><x-icon name="star" class="size-3" /> Pinned</p>
+                    <div class="space-y-0.5" data-pinned-items></div>
                 </div>
                 @foreach ($groups as $groupLabel => $items)
                     @php
@@ -249,19 +258,19 @@
                     @endphp
                     <div class="py-1" data-nav-group="{{ $groupId }}" data-default-open="{{ $open ? '1' : '0' }}" @if ($hasActive) data-has-active @endif>
                         @unless ($single)
-                            <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-400/90 hover:text-brand-200" aria-expanded="{{ $open ? 'true' : 'false' }}" data-nav-toggle data-mini-hide>
+                            <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-700" aria-expanded="{{ $open ? 'true' : 'false' }}" data-nav-toggle data-mini-hide>
                                 <span class="flex-1 text-left">{{ $groupLabel }}</span>
                                 @if ($groupBadges)
-                                    <span class="rounded-full bg-white/10 px-1.5 text-[10px] text-brand-200 {{ $open ? 'hidden' : '' }}" data-group-badge>{{ $groupBadges }}</span>
+                                    <span class="rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800 {{ $open ? 'hidden' : '' }}" data-group-badge>{{ $groupBadges }}</span>
                                 @endif
                                 <svg class="size-3.5 transition-transform {{ $open ? 'rotate-90' : '' }}" data-nav-chevron viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                             </button>
                         @endunless
-                        <div @class(['mt-0.5 space-y-0.5', 'hidden' => ! $open]) data-nav-items>
+                        <div @class(['space-y-0.5', 'hidden' => ! $open]) data-nav-items>
                             @foreach ($items as $item)
                                 @include('layouts.partials.nav-link', ['item' => $item, 'child' => false])
                                 @if (! empty($item[6]))
-                                    <div class="ml-5 space-y-0.5 border-l border-white/10 pl-2" data-mini-hide data-nav-children>
+                                    <div class="ml-[1.35rem] space-y-0.5 border-l border-slate-200 pl-2" data-mini-hide data-nav-children>
                                         @foreach ($item[6] as $sub)
                                             @include('layouts.partials.nav-link', ['item' => $sub, 'child' => true])
                                         @endforeach
@@ -271,29 +280,29 @@
                         </div>
                     </div>
                 @endforeach
-                <p class="hidden px-3 py-6 text-center text-sm text-brand-400" data-nav-empty>No menu item matches.</p>
+                <p class="hidden px-3 py-6 text-center text-sm text-slate-400" data-nav-empty>No menu item matches.</p>
             </nav>
 
             {{-- Account --}}
-            <div class="relative shrink-0 border-t border-white/10 p-3">
-                <button type="button" class="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/5" data-account-toggle aria-expanded="false">
+            <div class="relative shrink-0 border-t border-slate-100 p-3">
+                <button type="button" class="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-slate-50" data-account-toggle aria-expanded="false">
                     <x-avatar :user="$authUser" size="size-9" text="text-xs" />
                     <span class="min-w-0 flex-1" data-mini-hide>
-                        <span class="block truncate text-sm font-medium text-white">{{ $authUser->display_name }}</span>
-                        <span class="block truncate text-xs text-brand-300">{{ $authUser->email }}</span>
+                        <span class="block truncate text-sm font-semibold text-slate-900">{{ $authUser->display_name }}</span>
+                        <span class="block truncate text-xs text-slate-500">{{ $authUser->email }}</span>
                     </span>
-                    <svg class="size-4 text-brand-300" data-mini-hide viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+                    <svg class="size-4 text-slate-400" data-mini-hide viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
                 </button>
-                <div class="absolute bottom-full left-3 right-3 mb-2 hidden overflow-hidden rounded-xl border border-white/10 bg-brand-900 py-1 text-sm shadow-2xl" data-account-menu>
-                    <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 px-4 py-2.5 text-brand-100 hover:bg-white/10"><x-icon name="pencil" class="size-4" /> My profile</a>
+                <div class="absolute bottom-full left-3 right-3 mb-2 hidden overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-xl" data-account-menu>
+                    <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 px-4 py-2.5 text-slate-700 hover:bg-slate-50"><x-icon name="pencil" class="size-4 text-slate-400" /> My profile</a>
                     @if ($authUser->isDoctor() && $authUser->isActive() && $authUser->doctorProfile?->is_public)
-                        <a href="{{ route('team.show', $authUser) }}" target="_blank" class="flex items-center gap-3 px-4 py-2.5 text-brand-100 hover:bg-white/10"><x-icon name="users" class="size-4" /> My public profile</a>
+                        <a href="{{ route('team.show', $authUser) }}" target="_blank" class="flex items-center gap-3 px-4 py-2.5 text-slate-700 hover:bg-slate-50"><x-icon name="users" class="size-4 text-slate-400" /> My public profile</a>
                     @endif
-                    <a href="{{ route('home') }}" target="_blank" class="flex items-center gap-3 px-4 py-2.5 text-brand-100 hover:bg-white/10"><x-icon name="external" class="size-4" /> View website</a>
-                    <button type="button" class="hidden w-full items-center gap-3 px-4 py-2.5 text-left text-brand-100 hover:bg-white/10 lg:flex" data-sidebar-mini><x-icon name="layers" class="size-4" /> <span data-mini-label>Collapse menu</span></button>
-                    <form method="POST" action="{{ route('logout') }}" class="border-t border-white/10">
+                    <a href="{{ route('home') }}" target="_blank" class="flex items-center gap-3 px-4 py-2.5 text-slate-700 hover:bg-slate-50"><x-icon name="external" class="size-4 text-slate-400" /> View website</a>
+                    <button type="button" class="hidden w-full items-center gap-3 px-4 py-2.5 text-left text-slate-700 hover:bg-slate-50 lg:flex" data-sidebar-mini><x-icon name="layers" class="size-4 text-slate-400" /> <span data-mini-label>Collapse menu</span></button>
+                    <form method="POST" action="{{ route('logout') }}" class="border-t border-slate-100">
                         @csrf
-                        <button class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-rose-200 hover:bg-white/10"><x-icon name="logout" class="size-4" /> Log out</button>
+                        <button class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-rose-600 hover:bg-rose-50"><x-icon name="logout" class="size-4" /> Log out</button>
                     </form>
                 </div>
             </div>
@@ -327,7 +336,7 @@
                 </div>
             </header>
 
-            <main class="flex-1 p-4 sm:p-8">
+            <main class="flex-1 p-4 pb-24 sm:p-8 lg:pb-8">
                 @if ($authUser->isDoctor() && config('psychoafia.licenses.enabled') && ! request()->routeIs('doctor.license.*') && \App\Services\LicenseTracker::state($authUser) === 'expiring')
                     @php $licDays = \App\Services\LicenseTracker::daysLeft($authUser); @endphp
                     <a href="{{ route('doctor.license.edit') }}" class="mb-6 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100">
@@ -339,6 +348,21 @@
             </main>
         </div>
     </div>
+
+    {{-- Phone: the main pages one tap away --}}
+    <nav class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick menu" data-mobile-tabs>
+        <div class="mx-auto grid max-w-lg" style="grid-template-columns: repeat({{ count($mobileTabs) + 1 }}, minmax(0, 1fr))">
+            @foreach ($mobileTabs as [$label, $route, $params, $pattern, $icon, $badge])
+                @php $on = $isActive($pattern); @endphp
+                <a href="{{ route($route, $params) }}" @class(['relative flex flex-col items-center gap-0.5 px-1 pb-2 pt-2.5 text-[11px] font-medium', 'text-brand-700' => $on, 'text-slate-500' => ! $on])>
+                    @if ($on)<span class="absolute inset-x-5 top-0 h-0.5 rounded-full bg-brand-600"></span>@endif
+                    <span class="relative"><x-icon :name="$icon" class="size-5" />@if ($badge)<span class="absolute -right-2 -top-1.5 min-w-4 rounded-full px-1 text-center text-[10px] font-semibold leading-4 {{ $badgeTone($route) }}">{{ $badge }}</span>@endif</span>
+                    <span class="w-full truncate text-center">{{ $mobileLabel[$label] ?? $label }}</span>
+                </a>
+            @endforeach
+            <button type="button" class="flex flex-col items-center gap-0.5 px-1 pb-2 pt-2.5 text-[11px] font-medium text-slate-500" data-sidebar-open><x-icon name="menu" class="size-5" /><span>Menu</span></button>
+        </div>
+    </nav>
 
     @include('partials.toast')
 </body>

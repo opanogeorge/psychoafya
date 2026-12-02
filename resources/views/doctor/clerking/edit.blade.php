@@ -138,7 +138,7 @@
             </fieldset>
 
             @unless ($locked)
-                <div class="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur">
+                <div class="sticky bottom-[4.5rem] z-10 lg:bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur">
                     <div class="space-y-1.5">
                         <p class="text-xs text-slate-500">Save as often as you like. Signing locks the record and counts the patient as clerked.</p>
                         @php $plEmail = $appointment->email ?: $appointment->patient?->email; @endphp
