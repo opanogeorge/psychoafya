@@ -20,13 +20,13 @@
 @endphp
 
 @if ($type === 'heading')
-    <h4 class="border-t border-slate-100 pt-4 text-sm font-semibold uppercase tracking-wide text-slate-500 lg:col-span-2">{{ $f['label'] }}</h4>
+    <h4 class="border-t border-slate-100 pt-4 text-sm font-semibold uppercase tracking-wide text-slate-500 @2xl:col-span-2">{{ $f['label'] }}</h4>
 
 @elseif ($type === 'note')
-    <p class="whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 lg:col-span-2">{{ $f['label'] }}</p>
+    <p class="whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 @2xl:col-span-2">{{ $f['label'] }}</p>
 
 @elseif ($type === 'info' && $key === 'demographics')
-    <div class="grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-4 lg:col-span-2">
+    <div class="grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-4 @2xl:col-span-2">
         <div><p class="text-xs text-slate-500">{{ $record->form_type === 'child' ? 'Child’s full name' : 'Patient’s full name' }}</p><p class="font-medium">{{ $appointment->full_name }}</p></div>
         <div><p class="text-xs text-slate-500">Date of birth</p><p class="font-medium">{{ $appointment->dob()?->format('j M Y') ?? 'Not recorded' }}</p></div>
         <div>
@@ -44,64 +44,72 @@
     </div>
 
 @elseif ($type === 'info' && $key === 'safeguarding')
-    <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 lg:col-span-2">Complete sensitively and privately where appropriate. Follow hospital child protection and reporting procedures.</p>
+    <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 @2xl:col-span-2">Complete sensitively and privately where appropriate. Follow hospital child protection and reporting procedures.</p>
 
 @elseif ($type === 'info' && $key === 'forensic_note')
-    <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 lg:col-span-2">Confidential forensic record. Record the source of each material fact, distinguish reported information from direct clinical observation, and don’t present an allegation as an established fact.</p>
+    <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 @2xl:col-span-2">Confidential forensic record. Record the source of each material fact, distinguish reported information from direct clinical observation, and don’t present an allegation as an established fact.</p>
 
 @elseif ($type === 'info' && $key === 'fitness_note')
-    <p class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 lg:col-span-2">Assess each ability separately and record the clinical evidence supporting the rating. This section documents a clinical opinion and does not replace the court’s legal determination.</p>
+    <p class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 @2xl:col-span-2">Assess each ability separately and record the clinical evidence supporting the rating. This section documents a clinical opinion and does not replace the court’s legal determination.</p>
 
 @elseif ($type === 'info' && $key === 'certification')
-    <div class="grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-3 lg:col-span-2">
+    <div class="grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-3 @2xl:col-span-2">
         <div><p class="text-xs text-slate-500">Assessing psychiatrist</p><p class="font-medium">{{ ($record->signer ?? auth()->user())->display_name }}</p></div>
         <div><p class="text-xs text-slate-500">Professional registration no.</p><p class="font-medium">{{ ($record->signer ?? auth()->user())->doctorProfile?->registration_number ?: '—' }}</p></div>
         <div><p class="text-xs text-slate-500">Electronic signature / staff ID</p><p class="font-medium">{{ $record->isSigned() ? 'Signed '.$record->signed_at->format('j M Y, g:i a').' · ID '.$record->signed_by : 'Applied when you click “Sign & finish”' }}</p></div>
     </div>
-    <p class="rounded-xl border border-slate-200 px-4 py-3 text-xs leading-relaxed text-slate-600 lg:col-span-2">Fitness to plead and criminal responsibility are distinct forensic questions. The psychiatrist provides a reasoned clinical opinion based on the evidence available; the court retains responsibility for legal determinations.</p>
+    <p class="rounded-xl border border-slate-200 px-4 py-3 text-xs leading-relaxed text-slate-600 @2xl:col-span-2">Fitness to plead and criminal responsibility are distinct forensic questions. The psychiatrist provides a reasoned clinical opinion based on the evidence available; the court retains responsibility for legal determinations.</p>
 
 @elseif ($type === 'info' && $key === 'vitals')
     @if ($triage)
-        <p class="rounded-xl bg-slate-50 px-4 py-2.5 text-xs text-slate-600 lg:col-span-2">Pre-filled from triage on {{ $triage->created_at->format('j M, g:i a') }} – check and update.</p>
+        <p class="rounded-xl bg-slate-50 px-4 py-2.5 text-xs text-slate-600 @2xl:col-span-2">Pre-filled from triage on {{ $triage->created_at->format('j M, g:i a') }} – check and update.</p>
     @endif
 
 @elseif ($type === 'info' && $key === 'screening')
-    <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 lg:col-span-2">Use authorised versions of validated tools and interpret results alongside clinical assessment. Self-screenings the patient/guardian shared from the portal appear on the appointment page.</p>
+    <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 @2xl:col-span-2">Use authorised versions of validated tools and interpret results alongside clinical assessment. Self-screenings the patient/guardian shared from the portal appear on the appointment page.</p>
 
 @elseif ($type === 'grid')
-    <div class="lg:col-span-2">
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-            <table class="w-full min-w-[640px] text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                    <tr>
-                        <th class="px-3 py-2 font-medium">{{ $f['label'] }}</th>
-                        @foreach ($f['options'] as $optLabel)<th class="w-20 px-2 py-2 text-center font-medium">{{ $optLabel }}</th>@endforeach
-                        <th class="px-3 py-2 font-medium">{{ $f['detail'] ?? 'Details' }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @foreach ($f['choices'] as $row => $rowLabel)
-                        @php $cell = $value[$row] ?? []; @endphp
-                        <tr class="align-middle" data-grid-row>
-                            <td class="px-3 py-2 font-medium text-slate-800">{{ $rowLabel }}</td>
+    {{-- Table on wide sections; stacked rows with labelled choices on narrow ones (same inputs, no duplicates). --}}
+    @php $nOpts = count($f['options']); @endphp
+    <div class="@2xl:col-span-2 @container/grid">
+        <div class="overflow-hidden rounded-xl border border-slate-200">
+            <div class="hidden items-end gap-2 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 @3xl/grid:grid" style="grid-template-columns: minmax(9rem, 1.4fr) repeat({{ $nOpts }}, minmax(3.5rem, 5rem)) minmax(8rem, 1fr)">
+                <span>{{ $f['label'] }}</span>
+                @foreach ($f['options'] as $optLabel)<span class="text-center leading-tight">{{ $optLabel }}</span>@endforeach
+                <span>{{ $f['detail'] ?? 'Details' }}</span>
+            </div>
+            <p class="bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 @3xl/grid:hidden">{{ $f['label'] }}</p>
+            <div class="divide-y divide-slate-100">
+                @foreach ($f['choices'] as $row => $rowLabel)
+                    @php $cell = $value[$row] ?? []; @endphp
+                    <div class="grid gap-2 px-3 py-2.5 @3xl/grid:items-center @3xl/grid:[grid-template-columns:var(--cols)]" style="--cols: minmax(9rem, 1.4fr) repeat({{ $nOpts }}, minmax(3.5rem, 5rem)) minmax(8rem, 1fr)" data-grid-row>
+                        <span class="text-sm font-medium text-slate-800">{{ $rowLabel }}</span>
+                        <div class="flex flex-wrap gap-1.5 @3xl/grid:contents">
                             @foreach ($f['options'] as $opt => $optLabel)
-                                <td class="px-2 py-2 text-center">
-                                    <input type="radio" name="{{ $name }}[{{ $row }}][v]" value="{{ $opt }}" aria-label="{{ $rowLabel }}: {{ $optLabel }}" @checked(($cell['v'] ?? null) === $opt)
-                                           @class(['size-4', 'accent-rose-600' => in_array($opt, ['present', 'yes', 'high', 'impaired'], true), 'accent-amber-500' => in_array($opt, ['moderate', 'uncertain'], true), 'accent-brand-700' => ! in_array($opt, ['present', 'yes', 'high', 'impaired', 'moderate', 'uncertain'], true)])>
-                                </td>
+                                @php $tone = in_array($opt, ['present', 'yes', 'high', 'impaired', 'positive', 'diagnosed', 'P'], true) ? 'rose' : (in_array($opt, ['moderate', 'uncertain', 'on_treatment'], true) ? 'amber' : 'brand'); @endphp
+                                <label class="cursor-pointer @3xl/grid:flex @3xl/grid:justify-center">
+                                    <input type="radio" name="{{ $name }}[{{ $row }}][v]" value="{{ $opt }}" class="peer sr-only" aria-label="{{ $rowLabel }}: {{ $optLabel }}" @checked((string) ($cell['v'] ?? '') === (string) $opt)>
+                                    <span @class([
+                                        'inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 transition hover:border-slate-300 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-200',
+                                        '@3xl/grid:size-5 @3xl/grid:justify-center @3xl/grid:p-0',
+                                        'peer-checked:border-rose-600 peer-checked:bg-rose-600 peer-checked:text-white' => $tone === 'rose',
+                                        'peer-checked:border-amber-500 peer-checked:bg-amber-500 peer-checked:text-white' => $tone === 'amber',
+                                        'peer-checked:border-brand-600 peer-checked:bg-brand-600 peer-checked:text-white' => $tone === 'brand',
+                                    ])><span class="@3xl/grid:sr-only">{{ $optLabel }}</span><svg class="hidden size-3 @3xl/grid:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span>
+                                </label>
                             @endforeach
-                            <td class="px-3 py-1.5"><input name="{{ $name }}[{{ $row }}][d]" value="{{ $cell['d'] ?? '' }}" class="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none" aria-label="{{ $rowLabel }} – {{ $f['detail'] ?? 'details' }}"></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                        </div>
+                        <input name="{{ $name }}[{{ $row }}][d]" value="{{ $cell['d'] ?? '' }}" class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" placeholder="{{ $f['detail'] ?? 'Details' }}" aria-label="{{ $rowLabel }} – {{ $f['detail'] ?? 'details' }}">
+                    </div>
+                @endforeach
+            </div>
         </div>
         @error($errKey) <p class="field-error">{{ $message }}</p> @enderror
         <button type="button" class="mt-2 text-xs font-medium text-slate-500 hover:text-brand-700" data-grid-clear>Clear row selections</button>
     </div>
 
 @elseif ($type === 'milestones')
-    <div class="lg:col-span-2">
+    <div class="@2xl:col-span-2">
         <p class="label">{{ $f['label'] }}</p>
         <div class="grid gap-2 sm:grid-cols-2">
             @foreach ($f['choices'] as $row => $rowLabel)
@@ -114,9 +122,9 @@
     </div>
 
 @elseif ($type === 'radio' && collect($f['choices'])->contains(fn ($l) => mb_strlen($l) > 40))
-    <div @class(['lg:col-span-2' => $wide])>
+    <div @class(['@2xl:col-span-2' => $wide])>
         <p class="label">{{ $f['label'] }}</p>
-        <div class="grid gap-2">
+        <div class="grid gap-2 @xl:grid-cols-2 @4xl:grid-cols-3">
             @foreach ($f['choices'] as $opt => $optLabel)
                 <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 px-3 py-2.5 text-sm hover:bg-slate-50 has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50">
                     <input type="radio" name="{{ $name }}" value="{{ $opt }}" class="mt-0.5 size-4" @checked((string) $value === (string) $opt)>
@@ -128,7 +136,7 @@
     </div>
 
 @elseif ($type === 'radio')
-    <div @class(['lg:col-span-2' => $wide])>
+    <div @class(['@2xl:col-span-2' => $wide])>
         <p class="label">{{ $f['label'] }}</p>
         <div class="flex flex-wrap gap-2">
             @foreach ($f['choices'] as $opt => $optLabel)
@@ -142,9 +150,9 @@
     </div>
 
 @elseif ($type === 'checks')
-    <div @class(['lg:col-span-2' => $wide])>
+    <div @class(['@2xl:col-span-2' => $wide])>
         <p class="label">{{ $f['label'] }}</p>
-        <div class="grid gap-2 sm:grid-cols-2">
+        <div class="grid gap-2 @md:grid-cols-2 @4xl:grid-cols-3">
             @foreach ($f['choices'] as $opt => $optLabel)
                 <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 has-[:checked]:border-brand-300 has-[:checked]:bg-brand-50">
                     <input type="checkbox" name="{{ $name }}[]" value="{{ $opt }}" class="mt-0.5 size-4 accent-brand-700" @checked(in_array($opt, (array) $value, true))>
@@ -156,14 +164,14 @@
     </div>
 
 @elseif ($type === 'textarea')
-    <div @class(['lg:col-span-2' => $wide])>
+    <div @class(['@2xl:col-span-2' => $wide])>
         <label for="{{ $id }}" class="label">{{ $f['label'] }} @if (! empty($f['required']))<span class="text-rose-600">*</span>@endif</label>
         <textarea id="{{ $id }}" name="{{ $name }}" rows="{{ $f['rows'] ?? 3 }}" class="input @error($errKey) input-error @enderror" placeholder="{{ $f['hint'] ?? '' }}">{{ $value }}</textarea>
         @error($errKey) <p class="field-error">{{ $message }}</p> @enderror
     </div>
 
 @else
-    <div @class(['lg:col-span-2' => $wide])>
+    <div @class(['@2xl:col-span-2' => $wide])>
         <label for="{{ $id }}" class="label">{{ $f['label'] }}</label>
         <input id="{{ $id }}" type="{{ $type === 'number' ? 'number' : ($type === 'date' ? 'date' : 'text') }}" name="{{ $name }}" value="{{ $value }}"
                @if (! empty($f['step'])) step="{{ $f['step'] }}" @endif

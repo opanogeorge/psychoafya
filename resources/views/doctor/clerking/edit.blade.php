@@ -87,7 +87,7 @@
         </div>
     </section>
 
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div class="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]" data-clerk-layout>
         <form method="POST" action="{{ route('doctor.clerking.update', $appointment) }}" class="space-y-6" data-clerking-form>
             @csrf
             @method('PUT')
@@ -101,10 +101,20 @@
             @endif
 
             {{-- Section tabs --}}
-            <nav class="sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-sm backdrop-blur">
-                @foreach ($sections as $id => $label)
-                    <a href="#sec-{{ $id }}" class="whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-brand-50 hover:text-brand-800">{{ $label }}</a>
-                @endforeach
+            <nav class="sticky top-16 z-10 -mx-1 flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-sm backdrop-blur">
+                <div class="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:thin]">
+                    @foreach ($sections as $id => $label)
+                        <a href="#sec-{{ $id }}" class="whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-brand-50 hover:text-brand-800" data-section-link>{{ $label }}</a>
+                    @endforeach
+                </div>
+                <div class="flex shrink-0 items-center gap-1 border-l border-slate-200 pl-1.5">
+                    @if (\App\Support\ClerkingForms::definitions($formType))
+                        <span role="button" tabindex="0" class="cursor-pointer rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800" data-sections-all title="Fold or unfold every section">Fold all</span>
+                    @endif
+                    <span role="button" tabindex="0" class="hidden cursor-pointer rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 2xl:block" data-clerk-wide title="Wide view – hide the side panel" aria-pressed="false">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                    </span>
+                </div>
             </nav>
 
             <input type="hidden" name="form_type" value="{{ $formType }}">

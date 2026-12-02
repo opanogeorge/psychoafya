@@ -15,6 +15,14 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
 
+## What's new in v20.4: clerking forms resize properly (MAT clinic and other long forms)
+
+- Fields now adapt to the **space the form actually has**, not the screen size: two columns only when a section is wide enough, one column otherwise.
+- **Tables** (drug-use history, urine toxicology, risk, co-morbidities…) show as a neat table on wide screens and as stacked rows with labelled buttons on narrow screens and phones – no more sideways scrolling.
+- Long choice lists such as the **COWS** items flow into 2–3 columns.
+- Every section of a long form can be **folded** (click its title); folded sections show how many answers they hold. **Fold all / Unfold all** is in the section bar, which now stays visible under the page header.
+- The triage / previous-records panel moves below the form unless the screen is very wide; on very wide screens the **wide view** button (⤢) hides it so the form gets the full width (remembered).
+
 ## What's new in v20.3
 
 - The sidebar is back to the dark brand colours, with the v20.2 layout and phone bottom bar kept.

@@ -135,3 +135,10 @@ dialog.confirm-dialog[open] { animation: dialog-in 160ms ease-out; }
 /* Field that the toast "Show me" jumps to */
 .field-flash { animation: field-flash 1.6s ease-out; }
 @keyframes field-flash { 0%, 40% { box-shadow: 0 0 0 4px rgb(244 63 94 / 0.25); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* ---------- Clerking: wide view (side panel hidden) ---------- */
+.clerk-wide[data-clerk-layout] { grid-template-columns: minmax(0, 1fr) !important; }
+.clerk-wide[data-clerk-layout] > aside { display: none; }
+[data-form-section].is-folded [data-section-body] { display: none; }
+[data-form-section].is-folded [data-section-chevron] { transform: rotate(-90deg); }
+[data-form-section].is-folded [data-section-filled] { display: inline-flex; }

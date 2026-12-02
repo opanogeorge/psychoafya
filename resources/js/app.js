@@ -1917,3 +1917,68 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
 
     render();
 })();
+
+
+/* ---------- Clerking: fold sections, fold all, wide view, "answered" counts ---------- */
+(() => {
+    const sections = [...document.querySelectorAll('[data-form-section]')];
+    const layout = document.querySelector('[data-clerk-layout]');
+    const store = {
+        get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+        set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+    };
+
+    const filledCount = (sec) => {
+        const body = sec.querySelector('[data-section-body]');
+        if (!body) return 0;
+        const names = new Set();
+        body.querySelectorAll('input, textarea, select').forEach((el) => {
+            if (!el.name || el.type === 'hidden' || el.readOnly) return;
+            const filled = (el.type === 'radio' || el.type === 'checkbox') ? el.checked : el.value.trim() !== '';
+            if (filled) names.add(el.name.replace(/\[\]$/, '').replace(/\[[dv]\]$/, ''));
+        });
+        return names.size;
+    };
+    const setFolded = (sec, folded) => {
+        sec.classList.toggle('is-folded', folded);
+        sec.querySelector('[data-section-toggle]')?.setAttribute('aria-expanded', folded ? 'false' : 'true');
+        const badge = sec.querySelector('[data-section-filled]');
+        if (badge) {
+            const n = filledCount(sec);
+            badge.textContent = n ? n + ' answered' : 'Not started';
+        }
+    };
+    sections.forEach((sec) => {
+        const t = sec.querySelector('[data-section-toggle]');
+        t?.addEventListener('click', () => setFolded(sec, !sec.classList.contains('is-folded')));
+        t?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } });
+    });
+    // Jumping to a section from the tabs unfolds it.
+    document.querySelectorAll('[data-section-link]').forEach((a) => a.addEventListener('click', () => {
+        const sec = document.querySelector(a.getAttribute('href'));
+        if (sec && sec.matches('[data-form-section]')) setFolded(sec, false);
+    }));
+    // Errors: make sure sections with a problem are open.
+    sections.forEach((sec) => { if (sec.querySelector('.field-error, .input-error')) setFolded(sec, false); });
+
+    const allBtn = document.querySelector('[data-sections-all]');
+    allBtn?.addEventListener('click', () => {
+        const fold = sections.some((s) => !s.classList.contains('is-folded'));
+        sections.forEach((s) => setFolded(s, fold));
+        allBtn.textContent = fold ? 'Unfold all' : 'Fold all';
+    });
+
+    // Wide view: hide the triage / history panel so the form gets the whole width (remembered).
+    const wideBtn = document.querySelector('[data-clerk-wide]');
+    const setWide = (on) => {
+        layout?.classList.toggle('clerk-wide', on);
+        wideBtn?.setAttribute('aria-pressed', on ? 'true' : 'false');
+        wideBtn?.classList.toggle('bg-brand-50', on);
+        wideBtn?.classList.toggle('text-brand-700', on);
+        store.set('pa.clerk.wide', on ? '1' : '0');
+    };
+    if (layout && wideBtn) {
+        if (store.get('pa.clerk.wide') === '1') setWide(true);
+        wideBtn.addEventListener('click', () => setWide(!layout.classList.contains('clerk-wide')));
+    }
+})();
