@@ -20,6 +20,7 @@ class ClerkingForms
         'adult' => 'Adult psychiatric clerking',
         'child' => 'Child & adolescent psychiatric clerking',
         'forensic' => 'Forensic psychiatry clerking & assessment',
+        'mat' => 'Medically Assisted Therapy (MAT) clinic',
     ];
 
     /** Short names and badge colours (classes written out in full for Tailwind). */
@@ -28,6 +29,7 @@ class ClerkingForms
         'adult' => ['Adult (short)', 'bg-brand-50 text-brand-800 ring-brand-600/20', 'bg-brand-50 text-brand-700'],
         'child' => ['Child & adolescent', 'bg-violet-50 text-violet-800 ring-violet-600/20', 'bg-violet-50 text-violet-700'],
         'forensic' => ['Forensic', 'bg-amber-50 text-amber-900 ring-amber-600/20', 'bg-amber-50 text-amber-800'],
+        'mat' => ['MAT clinic', 'bg-emerald-50 text-emerald-800 ring-emerald-600/20', 'bg-emerald-50 text-emerald-700'],
     ];
 
 
@@ -162,6 +164,7 @@ class ClerkingForms
             'general' => self::general(),
             'child' => self::child(),
             'forensic' => self::forensic(),
+            'mat' => self::mat(),
             'adult' => [],
             default => self::customSections($type),
         };
@@ -273,6 +276,197 @@ class ClerkingForms
     public const PRESENT = ['present' => 'Present', 'absent' => 'Absent', 'uncertain' => 'Uncertain'];
     public const YES_NO = ['yes' => 'Yes', 'no' => 'No', 'uncertain' => 'Uncertain'];
     public const RISK = ['low' => 'Low', 'moderate' => 'Moderate', 'high' => 'High', 'unknown' => 'Unknown'];
+
+    /** Medically Assisted Therapy (MAT) clinic – MOH tools 1E, 1A/3E, 3A, 3J, 2A, 3C and 3Fb in one clerking. */
+    public static function mat(): array
+    {
+        $yn = ['yes' => 'Yes', 'no' => 'No'];
+        $cows = [];
+        foreach (self::COWS as $k => [$label, $opts]) {
+            $cows[] = ['radio', 'cows_'.$k, $label, $opts, 'wide'];
+        }
+        $drugs = ['heroin' => 'Heroin', 'cannabis' => 'Cannabis sativa', 'tobacco' => 'Tobacco', 'benzo' => 'Benzodiazepines', 'alcohol' => 'Alcohol', 'amphetamine' => 'Amphetamine', 'cocaine' => 'Cocaine', 'miraa' => 'Miraa (khat)', 'glue' => 'Glue', 'barbiturates' => 'Barbiturates', 'pcp' => 'Phencyclidine', 'other' => 'Other'];
+        $pn = ['negative' => 'Negative', 'positive' => 'Positive', 'not_done' => 'Not done'];
+
+        return [
+            'A' => ['Client profile and registration (Form 1E)', [
+                ['info', 'demographics'],
+                ['radio', 'encounter', 'Encounter', ['induction' => 'Induction (new client)', 'reinduction' => 'Re-induction', 'follow_up' => 'Follow-up visit', 'transfer_in' => 'Transfer in / transit'], 'wide', 'required' => true],
+                ['text', 'mat_id', 'MAT / unique ID number', 'MAT/<MFL code>/00001'],
+                ['text', 'nickname', 'Nickname'],
+                ['text', 'national_id', 'National ID / passport number'],
+                ['text', 'residence', 'Sub-county of residence'],
+                ['text', 'address', 'Physical address / landmark'],
+                ['radio', 'referral_type', 'Type of referral', ['self' => 'Self', 'gok' => 'GoK facility', 'private' => 'Private clinic', 'cso' => 'CSO', 'transfer' => 'Transfer from MAT clinic', 'justice' => 'Criminal justice system', 'other' => 'Other'], 'wide'],
+                ['text', 'referring_facility', 'Referring facility'],
+                ['text', 'referring_reg_no', 'Referring facility’s client registration no.'],
+                ['radio', 'previous_mat', 'Received MAT services elsewhere before', $yn],
+                ['text', 'previous_mat_id', 'Previous MAT ID'],
+                ['radio', 'accompanied_by', 'Accompanied by', ['parent' => 'Parent', 'partner' => 'Partner', 'friend' => 'Friend', 'outreach' => 'Outreach worker', 'none' => 'Came alone', 'other' => 'Other'], 'wide'],
+                ['text', 'dic', 'Drop-in centre (DIC) / CSO'],
+                ['text', 'peer_educator', 'Peer educator / ORW – name and phone'],
+                ['text', 'supporter', 'Treatment supporter – name and phone'],
+            ]],
+            'B' => ['Consent (Forms 1A and 3E)', [
+                ['note', "MAT rules explained to the client (Form 3E):\n".collect(self::MAT_RULES)->map(fn ($r, $i) => ($i + 1).'. '.$r)->implode("\n")],
+                ['checks', 'consent', 'The client confirms that', [
+                    'informed' => 'They were given information about the MAT programme and its rules',
+                    'voluntary' => 'Participation is voluntary and they may withdraw from treatment',
+                    'risks' => 'They were told the risks and benefits, including the danger of mixing with alcohol / benzodiazepines',
+                    'rules' => 'They agree to the MAT clinic rules above',
+                ], 'wide'],
+                ['radio', 'consent_signed', 'Consent signed by', ['signature' => 'Signature', 'thumbprint' => 'Thumb print', 'not_yet' => 'Not yet signed']],
+                ['text', 'guardian', 'Guardian name and ID (if under 18)'],
+                ['date', 'consent_review', 'Consent to be reviewed on', 'Three months after induction'],
+            ]],
+            'C' => ['Presenting complaints and history (Forms 3A / 3J)', [
+                ['textarea', 'presenting_complaint', 'Presenting complaints (chronological)', null, 'wide', 'col' => 'presenting_complaint', 'required' => true],
+                ['textarea', 'history_presenting', 'History of presenting illness', null, 'wide', 'col' => 'history_presenting', 'rows' => 4],
+                ['textarea', 'corroborative', 'Corroborative history', null, 'wide'],
+            ]],
+            'D' => ['Drug use history', [
+                ['grid', 'drug_history', 'Drug – frequency in the last 30 days', $drugs, 'wide', 'options' => ['never' => 'Never', 'once' => 'Once / twice', 'weekly' => 'Weekly', 'almost_daily' => 'Almost daily', 'daily' => 'Daily'], 'detail' => 'Age first use · years used · quantity · route · last used'],
+                ['radio', 'ever_injected', 'History of injecting drug use', $yn],
+                ['checks', 'inject_reasons', 'Reasons for shifting to injecting', ['peer' => 'Peer pressure', 'high' => 'Feel high', 'financial' => 'Financial', 'other' => 'Other']],
+                ['radio', 'flash_blood', 'Ever injected the blood of someone who just injected (“flash blood”)', $yn],
+                ['radio', 'shared_needles', 'Ever shared needles, syringes or other equipment', $yn],
+                ['radio', 'inject_complications', 'Complications of injecting (abscess, ulcer, blocked veins, gangrene)', $yn],
+                ['radio', 'overdose_history', 'Ever had a drug overdose', $yn],
+                ['textarea', 'substance_use', 'Substance use summary', null, 'wide', 'col' => 'substance_use', 'rows' => 2],
+            ]],
+            'E' => ['Medical, reproductive and family history', [
+                ['grid', 'medical_history', 'Ever diagnosed with', ['asthma' => 'Asthma', 'heart' => 'Heart disease', 'tb' => 'Tuberculosis', 'liver' => 'Liver disease', 'std' => 'STDs', 'surgery' => 'Accidents or surgery', 'hiv' => 'HIV', 'hypertension' => 'Hypertension', 'hbv' => 'Hepatitis B', 'hcv' => 'Hepatitis C', 'diabetes' => 'Diabetes'], 'wide', 'options' => $yn, 'detail' => 'Current medication & dose'],
+                ['text', 'hiv_facility', 'HIV: date of diagnosis and facility of care'],
+                ['text', 'allergies', 'Allergies', 'None / sulphur / penicillin / other', 'col' => 'allergies'],
+                ['textarea', 'past_medical', 'Other medical problems or medications', null, 'wide', 'col' => 'past_medical', 'rows' => 2],
+                ['radio', 'contraception', 'Using contraception', $yn],
+                ['text', 'fp_method', 'Contraceptive method(s)'],
+                ['date', 'lmp', 'Last menstrual period (if female)'],
+                ['radio', 'pregnant', 'Pregnant', ['yes' => 'Yes', 'no' => 'No', 'na' => 'N/A']],
+                ['grid', 'family_illness', 'Anyone in the family with', ['mental' => 'Mental illness', 'drugs' => 'Drug dependence', 'tb' => 'TB', 'other' => 'Other'], 'wide', 'options' => $yn, 'detail' => 'Which family member and illness'],
+                ['grid', 'mental_history', 'Mental and psychological history', ['depression' => 'Depression', 'anxiety' => 'Anxiety', 'sleep' => 'Sleep disorder', 'psychosis' => 'Psychosis', 'ptsd' => 'PTSD', 'other' => 'Other'], 'wide', 'options' => $yn, 'detail' => 'Details / treatment'],
+                ['textarea', 'past_psychiatric', 'Past psychiatric history', null, 'wide', 'col' => 'past_psychiatric', 'rows' => 2],
+            ]],
+            'F' => ['Psychosocial assessment (Form 2A)', [
+                ['radio', 'marital', 'Marital status', ['married' => 'Married', 'remarried' => 'Remarried', 'widowed' => 'Widowed', 'separated' => 'Separated', 'divorced' => 'Divorced', 'never' => 'Never married', 'other' => 'Other'], 'wide'],
+                ['radio', 'living', 'Living arrangement (past 3 months)', ['stable' => 'Stable', 'unstable' => 'No stable arrangement', 'streets' => 'Streets / public areas', 'injecting_site' => 'Injecting site']],
+                ['radio', 'education', 'Highest level of education', ['none' => 'None', 'primary' => 'Primary', 'secondary' => 'Secondary', 'post_secondary' => 'Post-secondary']],
+                ['radio', 'employment', 'Employment (past 12 months)', ['employed' => 'Employed', 'self' => 'Self-employed', 'unemployed' => 'Unemployed', 'student' => 'Student']],
+                ['radio', 'family_relationship', 'Relationship with family', ['good' => 'Good', 'fair' => 'Fair', 'poor' => 'Poor']],
+                ['radio', 'sexually_active', 'Sexually active in the last 3 months', ['single' => 'Yes – single partner', 'multiple' => 'Yes – multiple partners', 'no' => 'No']],
+                ['radio', 'unprotected', 'Unprotected sex in the last 3 months', $yn],
+                ['checks', 'gbv', 'Gender-based violence (use national GBV tools)', ['none' => 'None', 'sexual' => 'Sexual', 'physical' => 'Physical', 'emotional' => 'Emotional', 'economic' => 'Economic']],
+                ['grid', 'crimes', 'Committed or arrested for (drug related, last 30 days)', ['shoplifting' => 'Shoplifting / vandalism', 'drunk' => 'Drunk and disorderly', 'possession' => 'Drug possession', 'peddling' => 'Drug peddling', 'weapons' => 'Weapons offence', 'burglary' => 'Burglary / larceny', 'robbery' => 'Robbery', 'assault' => 'Assault', 'sex_work' => 'Sex work', 'other' => 'Other'], 'wide', 'options' => ['none' => 'No', 'committed' => 'Committed', 'arrested' => 'Arrested'], 'detail' => 'Notes'],
+                ['radio', 'ongoing_case', 'Has an ongoing court case', $yn],
+                ['textarea', 'personal_social', 'Social circumstances, support and stressors', null, 'wide', 'col' => 'personal_social', 'rows' => 2],
+            ]],
+            'G' => ['Vital signs and Clinical Opiate Withdrawal Scale (COWS)', array_merge([
+                ['info', 'vitals'],
+                ['number', 'pulse', 'Pulse (bpm)'],
+                ['number', 'spo2', 'Oxygen saturation (%)'],
+                ['text', 'bp', 'Blood pressure', 'e.g. 120/80'],
+                ['number', 'temperature', 'Temperature (°C)', null, 'step' => '0.1'],
+                ['number', 'resp_rate', 'Respiratory rate'],
+                ['number', 'breathalyzer', 'Alcohol breathalyzer', 'Below 0.02 full dose · 0.02–0.04 half · above 0.04 withhold', 'step' => '0.001'],
+                ['number', 'height', 'Height (cm)', null, 'step' => '0.1'],
+                ['number', 'weight', 'Weight (kg)', null, 'step' => '0.1'],
+                ['number', 'bmi', 'BMI (calculated)', null, 'step' => '0.1', 'readonly' => true],
+                ['heading', 'COWS'],
+                ['text', 'cows_time', 'Time of COWS assessment', 'e.g. 08:30'],
+            ], $cows, [
+                ['number', 'cows_total', 'COWS total (calculated when you save)', '5–12 mild · 13–24 moderate · 25–36 moderately severe · >36 severe', 'readonly' => true],
+            ])],
+            'H' => ['Physical and systemic examination', [
+                ['grid', 'general_exam', 'General examination', ['intoxication' => 'Signs of intoxication / overdose', 'pallor' => 'Pallor', 'jaundice' => 'Jaundice', 'cyanosis' => 'Cyanosis', 'dehydration' => 'Dehydration', 'nutrition' => 'Nutritional concerns', 'lymph' => 'Lymphadenopathy', 'oedema' => 'Oedema'], 'wide', 'options' => $yn, 'detail' => 'Findings'],
+                ['grid', 'systemic_exam', 'Systemic examination', ['cvs' => 'Cardiovascular', 'resp' => 'Respiratory', 'gi' => 'Gastrointestinal', 'gu' => 'Genitourinary', 'cns' => 'Central & peripheral nervous system', 'skin' => 'Skin & musculoskeletal'], 'wide', 'options' => ['normal' => 'Normal', 'abnormal' => 'Abnormal'], 'detail' => 'Findings'],
+                ['checks', 'injection_signs', 'Evidence of injecting drugs', ['marks' => 'Injection marks', 'inflammation' => 'Inflammation', 'cellulitis' => 'Cellulitis', 'abscess' => 'Abscess']],
+                ['textarea', 'physical_exam', 'Other notable physical findings', null, 'wide', 'col' => 'physical_exam', 'rows' => 2],
+            ]],
+            'I' => ['Mental status examination', [
+                ['radio', 'mse_appearance', 'Appearance', ['normal' => 'Normal grooming, well kempt', 'unkempt' => 'Unkempt, dirty', 'other' => 'Other']],
+                ['checks', 'mse_behaviour', 'Attitude & behaviour', ['calm' => 'Calm & cooperative', 'restless' => 'Restless', 'uncooperative' => 'Uncooperative', 'mannerisms' => 'Mannerisms', 'violent' => 'Violent'], 'wide'],
+                ['checks', 'mse_speech', 'Speech', ['coherent' => 'Coherent', 'incoherent' => 'Incoherent', 'pressured' => 'Pressured', 'poverty' => 'Poverty of speech'], 'wide'],
+                ['radio', 'mse_mood', 'Mood', ['euthymic' => 'Euthymic', 'irritable' => 'Irritable', 'depressed' => 'Depressed', 'elevated' => 'Elevated']],
+                ['radio', 'mse_affect', 'Affect', ['appropriate' => 'Appropriate', 'tearful' => 'Tearful, sad', 'elated' => 'Elated', 'labile' => 'Labile', 'flat' => 'Flat / blunted']],
+                ['radio', 'mse_process', 'Thought process', ['logical' => 'Logical', 'illogical' => 'Illogical', 'pressured' => 'Pressured', 'disorganized' => 'Disorganised']],
+                ['checks', 'mse_content', 'Thought content', ['normal' => 'Normal', 'delusions' => 'Delusions', 'suicidal' => 'Suicidal', 'homicidal' => 'Homicidal', 'phobias' => 'Phobias', 'obsessions' => 'Obsessions'], 'wide'],
+                ['checks', 'mse_hallucinations', 'Hallucinations', ['absent' => 'Absent', 'auditory' => 'Auditory', 'visual' => 'Visual', 'olfactory' => 'Olfactory', 'tactile' => 'Tactile', 'gustatory' => 'Gustatory'], 'wide'],
+                ['radio', 'mse_attention', 'Attention & concentration', ['good' => 'Good', 'fair' => 'Fair', 'poor' => 'Poor']],
+                ['checks', 'mse_orientation', 'Oriented to', ['time' => 'Time', 'place' => 'Place', 'person' => 'Person']],
+                ['grid', 'mse_memory', 'Memory', ['immediate' => 'Immediate recall', 'recent' => 'Recent', 'remote' => 'Remote'], 'wide', 'options' => ['intact' => 'Intact', 'impaired' => 'Impaired'], 'detail' => 'Comment'],
+                ['radio', 'mse_judgement', 'Judgement', ['good' => 'Good', 'fair' => 'Fair', 'poor' => 'Poor']],
+                ['radio', 'mse_insight', 'Insight', ['present' => 'Present', 'partial' => 'Partial', 'absent' => 'Absent']],
+            ]],
+            'J' => ['Laboratory (Form 3Fb)', [
+                ['grid', 'urine_tox', 'Urine toxicology', ['coc' => 'Cocaine (COC)', 'amp' => 'Amphetamine (AMP)', 'met' => 'Methamphetamine (MET)', 'thc' => 'Marijuana (THC)', 'mtd' => 'Methadone (MTD)', 'bup' => 'Buprenorphine (BUP)', 'mop' => 'Morphine (MOP)', 'opi' => 'Opiates (OPI)', 'pcp' => 'Phencyclidine (PCP)', 'bar' => 'Barbiturates (BAR)', 'bzo' => 'Benzodiazepine (BZO)', 'other' => 'Other drugs'], 'wide', 'options' => $pn, 'detail' => 'Notes'],
+                ['grid', 'other_tests', 'Other tests', ['hiv' => 'HIV', 'hbv' => 'Hepatitis B', 'hcv' => 'Hepatitis C', 'vdrl' => 'VDRL', 'pregnancy' => 'Pregnancy'], 'wide', 'options' => $pn, 'detail' => 'Notes'],
+                ['text', 'viral_load', 'Viral load (copies/ml) and date'],
+                ['text', 'ecg', 'ECG'],
+                ['textarea', 'investigations', 'Other investigations / tests requested', null, 'wide', 'col' => 'investigations', 'rows' => 2],
+            ]],
+            'K' => ['HIV care and co-morbidities (Form 3C)', [
+                ['radio', 'on_art', 'HIV positive – on ART', ['yes' => 'Yes', 'no' => 'No', 'na' => 'Not HIV positive']],
+                ['text', 'art_regimen', 'ART regimen and line'],
+                ['radio', 'prep_pep', 'PrEP / PEP', ['none' => 'None', 'prep' => 'On PrEP', 'pep' => 'PEP given (within 72 hrs)']],
+                ['grid', 'comorbid', 'Screening and treatment', ['tb' => 'TB', 'hbv' => 'Hepatitis B', 'hcv' => 'Hepatitis C', 'sti' => 'STI', 'mental' => 'Mental health'], 'wide', 'options' => ['negative' => 'Screened – negative', 'diagnosed' => 'Diagnosed', 'on_treatment' => 'On treatment', 'not_screened' => 'Not screened'], 'detail' => 'Regimen / notes'],
+            ]],
+            'L' => ['Diagnosis', [
+                ['radio', 'oud', 'Opioid use disorder', ['injecting' => 'Injecting', 'non_injecting' => 'Non-injecting', 'none' => 'Not diagnosed'], 'required' => true],
+                ['text', 'other_sud', 'Other substance use disorder'],
+                ['text', 'mh_disorder', 'Mental health disorder'],
+                ['textarea', 'formulation', 'Clinical summary / formulation', null, 'wide', 'col' => 'formulation', 'rows' => 3],
+            ], 'component' => 'diagnosis'],
+            'M' => ['Risk assessment', [
+                ['grid', 'risk', 'Risk domain', ['overdose' => 'Overdose', 'suicide' => 'Suicide and self-harm', 'violence' => 'Violence to others', 'infection' => 'HIV / hepatitis transmission (injecting, sex)', 'diversion' => 'Diversion of medication', 'self_neglect' => 'Self-neglect'], 'wide', 'options' => self::RISK, 'detail' => 'Evidence / plan'],
+            ]],
+            'N' => ['MAT treatment plan', [
+                ['checks', 'eligibility', 'Eligibility for methadone / buprenorphine', ['no_contraindication' => 'No contraindication', 'consent' => 'Consent signed', 'daily_visits' => 'Able to make daily visits'], 'wide'],
+                ['radio', 'mat_decision', 'Treatment decision', ['induct_methadone' => 'Induct on methadone', 'induct_buprenorphine' => 'Induct on buprenorphine', 'naltrexone' => 'Naltrexone', 'continue' => 'Continue current dose', 'increase' => 'Increase dose', 'decrease' => 'Decrease dose / taper', 'withhold' => 'Withhold – review', 'not_eligible' => 'Not eligible now'], 'wide', 'required' => true],
+                ['number', 'current_dose', 'Current dose (mg)', null, 'step' => '0.5'],
+                ['number', 'new_dose', 'Starting / new dose (mg)', null, 'step' => '0.5'],
+                ['text', 'dose_reason', 'Reason for dose / plan (e.g. COWS, missed doses, side effects)', null, 'wide'],
+                ['number', 'missed_doses', 'Doses missed since last visit'],
+                ['textarea', 'symptomatic', 'Symptomatic treatment (nausea, headache, disturbed sleep, sweating) and side-effect management', null, 'wide', 'rows' => 2],
+                ['textarea', 'comorbidity_plan', 'Management of co-morbidities (mental disorders, HIV, hepatitis, TB, STI…)', null, 'wide', 'rows' => 2],
+                ['checks', 'psychosocial', 'Psychosocial support', ['individual' => 'Individual counselling', 'group' => 'Group counselling', 'family' => 'Family therapy', 'recovery' => 'Recovery support group', 'relapse' => 'Relapse prevention'], 'wide'],
+                ['checks', 'referrals', 'Referrals and linkages', ['hiv' => 'HIV care and treatment', 'psychiatry' => 'Psychiatric care', 'physician' => 'Consultant physician', 'srh' => 'Sexual & reproductive health', 'tb' => 'TB treatment (DOTS)', 'dic' => 'Drop-in centre / rehabilitation', 'nutrition' => 'Nutritional support', 'legal' => 'Legal aid / paralegal', 'welfare' => 'Welfare / social protection', 'other' => 'Other'], 'wide'],
+                ['textarea', 'plan_psychological', 'Psychosocial plan and counsellor’s notes', null, 'wide', 'col' => 'plan_psychological', 'rows' => 2],
+            ], 'component' => 'plan'],
+        ];
+    }
+
+    public const COWS = [
+        'pulse' => ['Resting pulse rate', ['0' => '0 – 80 or below', '1' => '1 – 81–100', '2' => '2 – 101–120', '4' => '4 – above 120']],
+        'sweating' => ['Sweating (past ½ hour, not due to room temperature or activity)', ['0' => '0 – no chills or flushing', '1' => '1 – subjective chills or flushing', '2' => '2 – flushed or moist face', '3' => '3 – beads of sweat on brow or face', '4' => '4 – sweat streaming off face']],
+        'restlessness' => ['Restlessness (observed)', ['0' => '0 – able to sit still', '1' => '1 – difficulty sitting still, but able to', '3' => '3 – frequent shifting / extraneous movements', '5' => '5 – unable to sit still for more than a few seconds']],
+        'pupils' => ['Pupil size', ['0' => '0 – pinned or normal for room light', '1' => '1 – possibly larger than normal', '2' => '2 – moderately dilated', '5' => '5 – only the rim of the iris visible']],
+        'aches' => ['Bone or joint aches (only the part due to withdrawal)', ['0' => '0 – not present', '1' => '1 – mild diffuse discomfort', '2' => '2 – severe diffuse aching', '4' => '4 – rubbing joints / muscles, unable to sit still']],
+        'nose' => ['Runny nose or tearing (not due to cold or allergy)', ['0' => '0 – not present', '1' => '1 – nasal stuffiness or moist eyes', '2' => '2 – nose running or tearing', '4' => '4 – constantly running / tears streaming']],
+        'gi' => ['GI upset (last ½ hour)', ['0' => '0 – none', '1' => '1 – stomach cramps', '2' => '2 – nausea or loose stool', '3' => '3 – vomiting or diarrhoea', '5' => '5 – multiple episodes of vomiting / diarrhoea']],
+        'tremor' => ['Tremor (outstretched hands)', ['0' => '0 – none', '1' => '1 – felt, not observed', '2' => '2 – slight tremor observable', '4' => '4 – gross tremor or muscle twitching']],
+        'yawning' => ['Yawning (during assessment)', ['0' => '0 – none', '1' => '1 – once or twice', '2' => '2 – three or more times', '4' => '4 – several times a minute']],
+        'anxiety' => ['Anxiety or irritability', ['0' => '0 – none', '1' => '1 – reports increasing irritability / anxiety', '2' => '2 – obviously irritable / anxious', '4' => '4 – so irritable / anxious it is hard to take part']],
+        'gooseflesh' => ['Gooseflesh skin', ['0' => '0 – skin is smooth', '3' => '3 – piloerection felt or hairs standing up', '5' => '5 – prominent piloerection']],
+    ];
+
+    public const MAT_RULES = [
+        'Keep, and be on time for, all scheduled appointments.',
+        'Staff confirm identity every time before issuing medication.',
+        'No violence, verbal abuse, assault or destructive behaviour.',
+        'Do not arrive intoxicated – you may not be seen or dosed until the next appointment.',
+        'Never sell, share or give away medication – treatment ends without appeal.',
+        'No dealing, stealing, drug possession, weapons or property damage at the clinic.',
+        'Collect medication personally every day and swallow the whole dose under observation.',
+        'A missed dose is not replaced with an extra dose the next day.',
+        'After 3 or more consecutive missed doses the prescription is cancelled until a full medical check-up.',
+        'Spilled or dropped medication is not replaced.',
+        'Do not obtain similar medicines elsewhere without telling the treatment team.',
+        'Mixing methadone / buprenorphine with alcohol, benzodiazepines or other drugs can cause death.',
+        'Take medication only as instructed; don’t change it without consulting the doctor.',
+        'Take part in patient education and relapse prevention.',
+        'Consent is reviewed after 3 months of induction and when needed.',
+        'The rules also apply at the mobile van.',
+    ];
 
     /** Child & adolescent form – JOOTRH Department of Mental Health, Child and Adolescent Psychiatry Clinic. */
     public static function child(): array
@@ -879,6 +1073,12 @@ class ClerkingForms
             $levels = collect($extra['risk'] ?? [])->pluck('v')->filter();
             $cols['risk_level'] = $levels->contains('high') ? 'high' : ($levels->contains('moderate') ? 'moderate' : ($levels->contains('low') ? 'low' : null));
         }
+        if ($type === 'mat') {
+            $h = (float) ($extra['height'] ?? 0) / 100;
+            $extra['bmi'] = ($h > 0 && ($extra['weight'] ?? null)) ? (string) round((float) $extra['weight'] / ($h * $h), 1) : null;
+            $scores = collect(array_keys(self::COWS))->map(fn ($k) => $extra['cows_'.$k] ?? null)->filter(fn ($v) => $v !== null && $v !== '');
+            $extra['cows_total'] = $scores->isNotEmpty() ? (string) $scores->sum() : null;
+        }
         if ($type === 'child') {
             if ($extra['weight'] ?? null) {
                 $h = (float) ($extra['height'] ?? 0) / 100;
@@ -948,6 +1148,26 @@ class ClerkingForms
             }
             if (! in_array('yes', $extra['certify'] ?? [], true)) {
                 $errors['extra.certify'] = 'Tick the psychiatrist’s certification (section P) before signing.';
+            }
+
+            return $errors;
+        }
+
+        if ($type === 'mat') {
+            if (blank($extra['encounter'] ?? null)) {
+                $errors['extra.encounter'] = 'Choose the encounter type (section A) before signing.';
+            }
+            if (blank($extra['oud'] ?? null)) {
+                $errors['extra.oud'] = 'Record the opioid use disorder diagnosis (section L) before signing.';
+            }
+            if (blank($extra['mat_decision'] ?? null)) {
+                $errors['extra.mat_decision'] = 'Choose the treatment decision (section N) before signing.';
+            }
+            if (in_array($extra['mat_decision'] ?? null, ['induct_methadone', 'induct_buprenorphine', 'increase', 'decrease'], true) && blank($extra['new_dose'] ?? null)) {
+                $errors['extra.new_dose'] = 'Give the starting / new dose in mg (section N).';
+            }
+            if (in_array($extra['encounter'] ?? null, ['induction', 'reinduction'], true) && count($extra['consent'] ?? []) < 4) {
+                $errors['extra.consent'] = 'At induction every consent statement must be confirmed (section B).';
             }
 
             return $errors;

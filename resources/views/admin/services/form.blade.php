@@ -67,7 +67,7 @@
                                 <option value="{{ $k }}" @selected(old('clerking_form', $service->clerking_form ?? 'auto') === $k)>{{ $l }}</option>
                             @endforeach
                         </select>
-                        <p class="mt-1 text-xs text-slate-500">The form doctors get when clerking a patient booked for this service. Use <em>Forensic</em> for the forensic psychiatry clinic.</p>
+                        <p class="mt-1 text-xs text-slate-500">The form doctors get when clerking a patient booked for this service. Use <em>Forensic</em> for the forensic psychiatry clinic and <em>MAT clinic</em> for Medically Assisted Therapy.</p>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-4">

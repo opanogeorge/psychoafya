@@ -15,6 +15,18 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
 
+## What's new in v20: MAT clinic (like the other clinics)
+
+The **MAT Clinic (Medically Assisted Therapy)** is now a normal bookable clinic, the same way the forensic clinic works – no separate menu.
+
+- `php artisan migrate` adds the built-in **MAT clinic** clerking form and a **MAT Clinic** service that uses it (or switches an existing service with “methadone” / “medically assisted” in its name to it). Edit the service's fee, sessions and doctors under **Services** as usual.
+- Patients book the MAT clinic like any other service. When the doctor opens the clerking, the MAT form loads automatically.
+- The MAT form combines the MOH tools: registration details (1E), consent and clinic rules (1A / 3E), presenting complaints and history (3A / 3J), drug-use and injecting history, medical / reproductive / family history, psychosocial assessment (2A), vital signs, breathalyzer and the **COWS** scale (total calculated on save), physical examination, MSE, urine toxicology and other labs (3Fb), HIV care and co-morbidities (3C), diagnosis (ICD-11), risk, and the MAT treatment plan (induct on methadone / buprenorphine, dose changes, psychosocial support, referrals) with prescribing, medication plan and follow-up date.
+- On follow-up visits the MAT ID, registration, consent, histories and the last dose are carried forward from the previous MAT clerking.
+- Preview it or print a blank copy under **Clerking forms**. Like the other built-in forms it can be duplicated or hidden but not deleted.
+
+If you installed v19 (the separate MAT module), see the upgrade notes that came with v20.
+
 ## v18.2 fix
 
 - Fixed *Unclosed '[' … does not match ')'* when opening **New form** / **Edit** in the form builder.

@@ -126,6 +126,26 @@ class ClinicalRecords
             $record->extra = $extra;
         }
 
+        // MAT clinic: carry the registration, consent, history and current dose from the last MAT clerking.
+        if ($record->form_type === 'mat') {
+            $prev = $last?->form_type === 'mat' ? ($last->extra ?? []) : [];
+            $extra = \Illuminate\Support\Arr::only($prev, [
+                'mat_id', 'nickname', 'national_id', 'residence', 'address', 'referral_type', 'referring_facility', 'referring_reg_no',
+                'previous_mat', 'previous_mat_id', 'accompanied_by', 'dic', 'peer_educator', 'supporter',
+                'consent', 'consent_signed', 'guardian', 'consent_review', 'drug_history', 'ever_injected', 'inject_reasons',
+                'flash_blood', 'shared_needles', 'inject_complications', 'overdose_history', 'medical_history', 'hiv_facility',
+                'family_illness', 'mental_history', 'marital', 'education', 'height', 'on_art', 'art_regimen', 'prep_pep', 'oud', 'other_sud', 'mh_disorder',
+            ]);
+            $extra['encounter'] = $prev ? 'follow_up' : null;
+            if ($prev) {
+                $extra['current_dose'] = $prev['new_dose'] ?? $prev['current_dose'] ?? null;
+            }
+            if ($triage) {
+                $extra += array_filter(['bp' => $triage->bp, 'pulse' => $triage->pulse, 'temperature' => $triage->temperature, 'resp_rate' => $triage->resp_rate, 'spo2' => $triage->spo2, 'weight' => $triage->weight_kg, 'height' => $triage->height_cm]);
+            }
+            $record->extra = array_filter($extra, fn ($v) => $v !== null);
+        }
+
         return $record;
     }
 
