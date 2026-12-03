@@ -25,5 +25,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // A form left open too long (expired session / CSRF token): go back with a friendly message instead of "419 Page Expired".
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson()) {
+                return null;
+            }
+            $message = 'Your session expired because the page was open for a while. Please try again.';
+
+            return $request->routeIs('login.attempt', 'logout')
+                ? redirect()->route('login')->withInput($request->except('password', '_token'))->with('status', $message)
+                : back()->withInput($request->except('password', 'password_confirmation', '_token'))->with('error', $message);
+        });
     })->create();

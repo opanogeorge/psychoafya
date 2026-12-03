@@ -2083,3 +2083,47 @@ document.querySelectorAll('[data-license-reader]').forEach((box) => {
     refreshCounts();
     setMode(mode);
 })();
+
+/* ---------- Login: show / hide password, Caps Lock warning ---------- */
+document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
+    const input = btn.parentElement.querySelector('[data-password-input]');
+    if (!input) return;
+    btn.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.querySelector('[data-eye]')?.classList.toggle('hidden', show);
+        btn.querySelector('[data-eye-off]')?.classList.toggle('hidden', !show);
+        input.focus();
+    });
+    const warn = input.closest('div')?.parentElement?.querySelector('[data-caps-warning]');
+    const caps = (e) => {
+        if (!warn || typeof e.getModifierState !== 'function') return;
+        const on = e.getModifierState('CapsLock');
+        warn.classList.toggle('hidden', !on);
+        warn.classList.toggle('flex', on);
+    };
+    input.addEventListener('keydown', caps);
+    input.addEventListener('keyup', caps);
+    input.addEventListener('blur', () => { warn?.classList.add('hidden'); warn?.classList.remove('flex'); });
+});
+
+/* ---------- Login: count down a temporary lock-out, then re-enable the button ---------- */
+(() => {
+    const box = document.querySelector('[data-lockout]');
+    const btn = document.querySelector('[data-lockout-button]');
+    if (!box) return;
+    let left = parseInt(box.dataset.lockout, 10) || 0;
+    const out = box.querySelector('[data-lockout-count]');
+    const timer = setInterval(() => {
+        left -= 1;
+        if (out) out.textContent = Math.max(0, left);
+        if (left <= 0) {
+            clearInterval(timer);
+            box.className = 'mt-6 rounded-xl border border-brand-100 bg-brand-50 p-4 text-sm text-brand-800';
+            box.textContent = 'You can try again now.';
+            if (btn) btn.disabled = false;
+        }
+    }, 1000);
+})();

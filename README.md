@@ -15,6 +15,26 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
 
+## v20.8: original sign-in design restored
+
+- Log in, Forgot password, Reset password and Activate account are back to the original design (website header and footer, single card). Delete `resources/views/layouts/auth.blade.php` if you installed v20.6/v20.7 – it is no longer used.
+- Kept behind the scenes: after 5 wrong passwords a short pause with a clear message, and the friendly message instead of “419 Page Expired”.
+
+## What's new in v20.7: sign-in pages
+
+- **Log in, Forgot password, Reset password and Activate account** now use a full-screen sign-in design without the website menu: a brand panel with a daily “gentle reminder” and the crisis lines on the left, the form on the right, and a *Back to website* link.
+- **Log in with email or phone number** (07…, 01…, +254…, 254…). If two accounts share a phone number, the email is needed.
+- **Friendlier security**: after 5 wrong tries the form pauses with a live countdown (and a reset-password link) instead of an error page; it warns when only 1–2 tries are left.
+- A page left open until the session expires now returns to the form with a message instead of **“419 Page Expired”** (everywhere in the system).
+- After logging in you're greeted by name; logging out takes you to the login page with “You have been logged out safely”.
+- “Keep me signed in” now reminds people not to tick it on shared computers; “Book without an account” link when guest booking is on.
+
+## What's new in v20.6: new login page
+
+- Split design: a brand panel (welcome, what patients / clinicians / staff get, privacy note and the crisis numbers) beside a clean login card. On phones only the card shows, with the emergency number underneath.
+- Email and password fields with icons, **show / hide password**, a **Caps Lock is on** warning, “Keep me signed in on this device”, and a spinner while logging in.
+- Clear error messages, “Forgot password?” next to the password field, and **I’m a patient / I’m a clinician** buttons for new users.
+
 ## What's new in v20.5: long forms one section at a time
 
 - Long clerking forms (MAT clinic, forensic, child & adolescent, general psychiatry and custom forms) now have a **column of sections on the left**. Click a section and only that part of the form is shown; **Previous / Next** buttons move through them.
