@@ -29,9 +29,6 @@ class ClinicalRecordController extends Controller
             if ($chosen === 'general' && empty($record->extra)) {
                 $record->extra = ['assessment_date' => $appointment->visitDate()->toDateString(), 'ward_clinic' => $appointment->service?->name];
             }
-            if ($chosen === 'mat' && empty($record->extra)) {
-                $record->extra = ['encounter' => 'induction', 'consent_signed' => 'not_yet'];
-            }
             if ($chosen === 'forensic' && empty($record->extra)) {
                 $record->extra = ['assessment_status' => 'draft', 'assessed_at' => $appointment->visitDate()->format('j M Y'), 'designation' => $appointment->doctor?->doctorProfile?->specialty];
             }

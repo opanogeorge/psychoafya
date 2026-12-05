@@ -15,6 +15,11 @@ These files go on top of a fresh Laravel 12/13 install, using Tailwind CSS v4 th
 
 (Upgrading from v1? First delete `app\Http\Controllers\Admin\AuthController.php`, `app\Http\Middleware\EnsureUserIsAdmin.php`, `resources\views\admin\auth\login.blade.php` and `resources\views\layouts\admin.blade.php`, then also run `php artisan storage:link`.)
 
+## v20.9: MAT clinic form removed
+
+- The built-in **MAT clinic** clerking form is gone from Clerking forms, the Services “Clerking form” choice and the doctor's form switcher.
+- `php artisan migrate` removes it from the database and deletes the **MAT Clinic** service added in v20 (or hides it if appointments were already booked on it). Any services set to the MAT form go back to *Automatic*, and records already clerked on it open as general psychiatry records.
+
 ## v20.8: original sign-in design restored
 
 - Log in, Forgot password, Reset password and Activate account are back to the original design (website header and footer, single card). Delete `resources/views/layouts/auth.blade.php` if you installed v20.6/v20.7 – it is no longer used.
