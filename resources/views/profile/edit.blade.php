@@ -89,8 +89,21 @@
                                 @endforeach
                             </select>
                         </div>
+                        <div>
+                            <label for="county" class="label">County <span class="font-normal text-slate-400">(for a pharmacy near you)</span></label>
+                            <select id="county" name="county" class="input">
+                                <option value="">—</option>
+                                @foreach (\App\Support\Counties::ALL as $c)
+                                    <option value="{{ $c }}" @selected(old('county', $pp?->county) === $c)>{{ $c }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="town" class="label">Town / area</label>
+                            <input id="town" name="town" value="{{ old('town', $pp?->town) }}" class="input" placeholder="e.g. Kondele">
+                        </div>
                         <div class="sm:col-span-2">
-                            <label for="address" class="label">Address / town</label>
+                            <label for="address" class="label">Address</label>
                             <input id="address" name="address" value="{{ old('address', $pp?->address) }}" class="input">
                         </div>
                         <div class="sm:col-span-2">

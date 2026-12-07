@@ -27,6 +27,7 @@
                     ['Categories', 'admin.inventory.categories.index', [], 'admin.inventory.categories.*', 'layers', null],
                     ['Suppliers', 'admin.inventory.suppliers.index', [], 'admin.inventory.suppliers.*', 'truck', null],
                 ]],
+                ...(config('psychoafia.pharmacies.enabled') ? [['Partner pharmacies', 'admin.pharmacies.index', [], 'admin.pharmacies.*', 'store', \App\Models\PartnerPharmacy::where('status', 'pending')->count() ?: null]] : []),
             ],
             'Website' => [
                 ['Services', 'admin.services.index', [], 'admin.services.*', 'clipboard-check', null],
@@ -55,6 +56,17 @@
             'Account' => config('psychoafia.licenses.enabled') ? [
                 ['Practising licence', 'doctor.license.edit', [], 'doctor.license.*', 'shield-check', in_array(\App\Services\LicenseTracker::state($authUser), ['expiring', 'expired', 'missing', 'rejected'], true) ? '!' : null],
             ] : [],
+        ],
+        'pharmacy' => [
+            'Overview' => [
+                ['Dashboard', 'pharmacy.dashboard', [], 'pharmacy.dashboard', 'dashboard', null],
+            ],
+            'Prescriptions' => [
+                ['Prescriptions', 'pharmacy.prescriptions.index', [], 'pharmacy.prescriptions.*', 'inbox', $authUser->partnerPharmacy ? (\App\Models\Prescription::where('partner_pharmacy_id', $authUser->partnerPharmacy->id)->where('status', 'valid')->where('expires_at', '>', now())->where('pharmacy_status', 'sent')->count() ?: null) : null],
+            ],
+            'Pharmacy' => [
+                ['Pharmacy details', 'pharmacy.details.edit', [], 'pharmacy.details.*', 'store', $authUser->partnerPharmacy?->licence_expires_on?->lte(now()->addDays(30)) ? '!' : null],
+            ],
         ],
         default => [
             'Overview' => [
@@ -163,13 +175,15 @@
         'admin' => 'Admin',
         'staff' => 'Staff · '.($authUser->accessRole?->name ?? 'No role'),
         'doctor' => 'Doctor panel',
+        'pharmacy' => 'Partner pharmacy',
         default => 'Patient portal',
     };
     $favicon = config('psychoafia.branding.favicon');
 
     // Badge colour by meaning: urgent (red), needs action (amber), info (blue).
     $badgeTone = fn (string $route) => match ($route) {
-        'admin.triage.index', 'admin.inventory.index', 'doctor.license.edit' => 'bg-rose-500 text-white',
+        'admin.triage.index', 'admin.inventory.index', 'doctor.license.edit', 'pharmacy.details.edit' => 'bg-rose-500 text-white',
+        'pharmacy.prescriptions.index' => 'bg-emerald-400 text-emerald-950',
         'admin.messages.index' => 'bg-sky-400 text-sky-950',
         'doctor.queue.index' => 'bg-emerald-400 text-emerald-950',
         default => 'bg-amber-400 text-amber-950',
@@ -181,7 +195,7 @@
     // Phone bottom bar: the first four everyday pages.
     $mobileTabs = collect($groups)->except(['Administration', 'Website', 'Account'])->flatten(1)
         ->filter(fn ($i) => is_array($i) && isset($i[1]) && $i[3] !== '__none')->take(4)->values()->all();
-    $mobileLabel = ['Appointments' => 'Bookings', 'My appointments' => 'Bookings', 'Triage queue' => 'Triage', 'Medicine inventory' => 'Stock', 'Medicine stock' => 'Stock', 'Self-assessment' => 'Self-check'];
+    $mobileLabel = ['Appointments' => 'Bookings', 'My appointments' => 'Bookings', 'Triage queue' => 'Triage', 'Medicine inventory' => 'Stock', 'Medicine stock' => 'Stock', 'Self-assessment' => 'Self-check', 'Partner pharmacies' => 'Pharmacies', 'Pharmacy details' => 'Details'];
 
     // One main action per area.
     $quickAction = match (true) {

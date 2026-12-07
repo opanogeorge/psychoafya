@@ -64,6 +64,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'reset'])->name('password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
 
+    // Partner pharmacies apply to join
+    Route::get('/pharmacies/join', [\App\Http\Controllers\PharmacyApplicationController::class, 'show'])->name('pharmacies.apply');
+    Route::post('/pharmacies/join', [\App\Http\Controllers\PharmacyApplicationController::class, 'store'])->middleware('throttle:5,1')->name('pharmacies.apply.store');
+
     Route::get('/register/doctor', [RegisterController::class, 'showDoctor'])->name('register.doctor');
     Route::post('/register/doctor', [RegisterController::class, 'storeDoctor'])->middleware('throttle:5,1')->name('register.doctor.store');
 });
@@ -231,6 +235,12 @@ Route::middleware(['auth', 'role:admin,staff'])->prefix('admin')->name('admin.')
     });
     Route::get('/forms/{type}', [\App\Http\Controllers\FormPreviewController::class, 'show'])->middleware('can:appointments.view')->name('forms.show');
 
+    // Partner pharmacies
+    Route::get('/pharmacies', [Admin\PartnerPharmacyController::class, 'index'])->middleware('can:pharmacies.view')->name('pharmacies.index');
+    Route::get('/pharmacies/{pharmacy}', [Admin\PartnerPharmacyController::class, 'show'])->middleware('can:pharmacies.view')->name('pharmacies.show');
+    Route::get('/pharmacies/{pharmacy}/licence', [Admin\PartnerPharmacyController::class, 'licence'])->middleware('can:pharmacies.view')->name('pharmacies.licence');
+    Route::patch('/pharmacies/{pharmacy}/review', [Admin\PartnerPharmacyController::class, 'review'])->middleware('can:pharmacies.manage')->name('pharmacies.review');
+
     // One-time prescriptions
     Route::get('/prescriptions', [Admin\PrescriptionController::class, 'index'])->middleware('can:appointments.clinical_notes')->name('prescriptions.index');
     Route::post('/prescriptions/{prescription}/cancel', [Admin\PrescriptionController::class, 'cancel'])->middleware('can:appointments.clinical_notes')->name('prescriptions.cancel');
@@ -339,4 +349,22 @@ Route::middleware('signed')->group(function () {
 Route::get('/rx', [\App\Http\Controllers\PrescriptionController::class, 'verify'])->middleware('throttle:30,1')->name('rx.verify');
 Route::get('/rx/{code}', [\App\Http\Controllers\PrescriptionController::class, 'show'])->middleware('throttle:30,1')->name('rx.show');
 Route::post('/rx/{code}/dispense', [\App\Http\Controllers\PrescriptionController::class, 'dispense'])->middleware('throttle:10,1')->name('rx.dispense');
+// Send a prescription to a partner pharmacy (the patient's clinician, or clinical staff)
+Route::middleware(['auth', 'role:doctor,admin,staff'])->group(function () {
+    Route::get('/prescriptions/{prescription}/send', [\App\Http\Controllers\PrescriptionSendController::class, 'create'])->name('rx.send');
+    Route::post('/prescriptions/{prescription}/send', [\App\Http\Controllers\PrescriptionSendController::class, 'store'])->name('rx.send.store');
+    Route::post('/prescriptions/{prescription}/withdraw', [\App\Http\Controllers\PrescriptionSendController::class, 'withdraw'])->name('rx.withdraw');
+});
+
+// Partner pharmacy portal
+Route::middleware(['auth', 'role:pharmacy'])->prefix('pharmacy')->name('pharmacy.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Pharmacy\PortalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/prescriptions', [\App\Http\Controllers\Pharmacy\PortalController::class, 'index'])->name('prescriptions.index');
+    Route::get('/prescriptions/{prescription}', [\App\Http\Controllers\Pharmacy\PortalController::class, 'show'])->name('prescriptions.show');
+    Route::patch('/prescriptions/{prescription}/status', [\App\Http\Controllers\Pharmacy\PortalController::class, 'status'])->name('prescriptions.status');
+    Route::post('/prescriptions/{prescription}/dispense', [\App\Http\Controllers\Pharmacy\PortalController::class, 'dispense'])->name('prescriptions.dispense');
+    Route::get('/details', [\App\Http\Controllers\Pharmacy\PortalController::class, 'editProfile'])->name('details.edit');
+    Route::put('/details', [\App\Http\Controllers\Pharmacy\PortalController::class, 'updateProfile'])->name('details.update');
+});
+
 Route::get('/prescriptions/{prescription}/print', [\App\Http\Controllers\PrescriptionController::class, 'printAuth'])->middleware('auth')->name('rx.print.auth');

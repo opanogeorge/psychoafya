@@ -54,6 +54,9 @@
                     @if (config('psychoafia.registration.doctors_open'))
                         <p>Psychiatrist or psychologist? <a href="{{ route('register.doctor') }}" class="font-semibold text-brand-700 hover:underline">Join as a clinician</a></p>
                     @endif
+                    @if (config('psychoafia.pharmacies.enabled') && config('psychoafia.pharmacies.applications_open'))
+                        <p>Pharmacy? <a href="{{ route('pharmacies.apply') }}" class="font-semibold text-brand-700 hover:underline">Become a partner pharmacy</a></p>
+                    @endif
                     @if (config('psychoafia.registration.verify_patients') || config('psychoafia.registration.verify_doctors'))
                         <p class="pt-2 text-xs"><a href="{{ route('verification.notice') }}" class="text-brand-700 hover:underline">Didn’t get your activation email?</a></p>
                     @endif

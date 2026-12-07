@@ -36,6 +36,7 @@
                                 <td class="px-3 py-3">
                                     <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset {{ $pill }}">{{ $label }}</span>
                                     @if ($rx->status === 'dispensed')<span class="mt-1 block text-xs text-slate-500">{{ $rx->dispensed_at->format('j M, g:i a') }} · {{ $rx->pharmacist_name }}, {{ $rx->pharmacy_name }}{{ $rx->pharmacy_contact ? ' · '.$rx->pharmacy_contact : '' }}</span>@endif
+                                    @if ($rx->status === 'valid' && $rx->partner_pharmacy_id && ($ps = $rx->pharmacyState()))<span class="mt-1 block text-xs text-slate-500">→ {{ $rx->pharmacy?->name }}, {{ $rx->pharmacy?->town }} · {{ $ps[0] }}</span>@endif
                                     @if ($rx->status === 'cancelled' && $rx->cancel_reason)<span class="mt-1 block text-xs text-slate-500">{{ $rx->cancel_reason }}</span>@endif
                                 </td>
                                 <td class="px-5 py-3 text-right">

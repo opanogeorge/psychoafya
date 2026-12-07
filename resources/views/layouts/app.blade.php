@@ -191,6 +191,9 @@
                     @if ($site['registration']['doctors_open'])
                         <a href="{{ route('register.doctor') }}" class="hover:text-white">Clinician sign-up</a>
                     @endif
+                    @if (config('psychoafia.pharmacies.enabled') && config('psychoafia.pharmacies.applications_open'))
+                        <a href="{{ route('pharmacies.apply') }}" class="hover:text-white">Partner pharmacies</a>
+                    @endif
                     <a href="{{ route('login') }}" class="hover:text-white">Log in</a>
                 </p>
             </div>

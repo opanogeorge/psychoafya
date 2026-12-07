@@ -103,6 +103,11 @@ return [
         'valid_days' => 30,             // a one-time prescription can be dispensed within this many days
     ],
 
+    'pharmacies' => [
+        'enabled' => true,              // send prescriptions to registered partner pharmacies
+        'applications_open' => true,    // pharmacies can apply to join at /pharmacies/join
+    ],
+
     'clinical' => [
         'child_max_age' => 16,
         'adult_form' => 'general',      // general (JOOTRH Part 4A) | adult (short form)          // patients up to this age (in years, on the visit date) get the child & adolescent clerking form

@@ -43,6 +43,8 @@ class ProfileController extends Controller
                 'date_of_birth' => ['required', 'date', 'before_or_equal:today', 'after:1900-01-01'],
                 'gender' => ['nullable', Rule::in(PatientProfile::GENDERS)],
                 'address' => ['nullable', 'string', 'max:255'],
+                'county' => ['nullable', Rule::in(\App\Support\Counties::ALL)],
+                'town' => ['nullable', 'string', 'max:80'],
                 'emergency_contact_name' => ['nullable', 'string', 'max:120'],
                 'emergency_contact_phone' => ['nullable', 'string', 'max:30'],
                 'emergency_contact_relationship' => ['nullable', 'string', 'max:60'],
@@ -91,7 +93,7 @@ class ProfileController extends Controller
 
             if ($user->isPatient()) {
                 $user->patientProfile()->updateOrCreate([], collect($data)->only([
-                    'date_of_birth', 'gender', 'address', 'emergency_contact_name',
+                    'date_of_birth', 'gender', 'address', 'county', 'town', 'emergency_contact_name',
                     'emergency_contact_phone', 'emergency_contact_relationship', 'insurance_provider',
                 ])->all());
             }

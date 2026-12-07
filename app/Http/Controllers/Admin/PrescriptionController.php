@@ -12,7 +12,7 @@ class PrescriptionController extends Controller
     public function index(Request $request)
     {
         $state = $request->input('state');
-        $rxs = Prescription::with('appointment', 'prescriber')
+        $rxs = Prescription::with('appointment', 'prescriber', 'pharmacy')
             ->when($request->filled('q'), function ($q) use ($request) {
                 $t = '%'.$request->q.'%';
                 $q->where(fn ($w) => $w->where('code', 'like', $t)->orWhere('pharmacy_name', 'like', $t)

@@ -585,3 +585,38 @@ All roles use the same login page, and each user is sent to their own area after
 - Appointment reminders the day before (needs the Laravel scheduler or a cron job)
 - Doctor availability slots, so patients can pick an exact time
 - Patient documents and prescriptions
+
+## v21 – Partner pharmacies (send prescriptions to a pharmacy near the patient)
+
+* **Pharmacies apply to join** at `/pharmacies/join`. They enter the PPB premises licence, its expiry date and a copy, the pharmacist in charge, the county, town and landmark, opening hours, and whether they deliver. Links are on the login page and in the site footer.
+* **Admin → Pharmacy → Partner pharmacies** lists applications, shows the licence copy, and lets you approve, reject or suspend each pharmacy. Approving activates the pharmacy's sign-in and emails them. New permissions are `pharmacies.view` and `pharmacies.manage`.
+* **After signing a clerking** with medicines to buy, the doctor goes straight to *Send to a pharmacy near the patient*.
+  * Pharmacies are grouped **Same town → Same county → Neighbouring county → Further away**.
+  * The doctor confirms the patient's county and town, picks a pharmacy and sends.
+  * The pharmacy gets the prescription in its portal plus an email and SMS. The patient is told where to collect by SMS and email.
+  * The Clinical care card also has *Send to another pharmacy* and *Withdraw*.
+* **Pharmacy portal** (role `pharmacy`):
+  * a dashboard and New / Preparing / Dispensed tabs;
+  * **Accept**, **Ready for collection** (texts the patient), **Can't supply** (alerts the doctor and the clinic so it can be re-sent) and **Mark as dispensed** (the one-time code is then used up);
+  * a page to update its details and upload a renewed licence.
+* **Patients** see the pharmacy, its phone and progress on their appointment page. They can set their county and town in *My profile*.
+* **Settings → Booking & accounts → Partner pharmacies** has switches to turn the feature on or off and to open or close applications.
+* Migration `2026_11_17_000032_create_partner_pharmacies` adds the `partner_pharmacies` table, sending and progress columns on `prescriptions`, and `county`/`town` on `patient_profiles`.
+
+### v21.1 – every pharmacy and patient message goes by SMS and email
+Every message below is now sent by **both email and SMS**.
+* **To the pharmacy:**
+  * application received;
+  * approved, rejected or suspended;
+  * new prescription (the SMS includes the portal link);
+  * prescription moved to another pharmacy;
+  * prescription withdrawn.
+* **To the patient:**
+  * sent to a pharmacy;
+  * ready for collection;
+  * the pharmacy can't supply it;
+  * withdrawn;
+  * dispensed (a safety confirmation).
+* **To the prescriber and the clinic:** the pharmacy can't supply it.
+
+A pharmacy without its own alert email gets emails at its sign-in email. SMS only goes out when SMS is set up under Settings → SMS.

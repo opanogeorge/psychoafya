@@ -47,6 +47,10 @@ class Permissions
                 'inventory.manage' => ['Manage medicines & receive stock', 'Add/edit medicines, enter opening stock and record deliveries.'],
                 'inventory.adjust' => ['Adjust stock', 'Stock-count corrections, expired/damaged removals, returns and reversing a dispense.'],
             ],
+            'Partner pharmacies' => [
+                'pharmacies.view' => ['View partner pharmacies', 'See pharmacies that applied or joined, and where prescriptions were sent.'],
+                'pharmacies.manage' => ['Approve & suspend pharmacies', 'Approve applications, reject, suspend and re-activate partner pharmacies.'],
+            ],
             'Self-screening' => [
                 'screenings.view' => ['View shared screenings', 'See self-screening results patients chose to share. Give this only to clinical staff.'],
             ],

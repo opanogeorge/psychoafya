@@ -125,6 +125,10 @@ class SettingsRegistry
                         'prescriptions.enabled' => self::f('toggle', 'Issue a one-time prescription when a clerking is signed', 'boolean', 'The pharmacist verifies the code online and ticks “Dispensed”, which cancels it.'),
                         'prescriptions.valid_days' => self::f('number', 'Valid for (days)', 'required|integer|min:1|max:365'),
                     ],
+                    'Partner pharmacies' => [
+                        'pharmacies.enabled' => self::f('toggle', 'Send prescriptions to partner pharmacies', 'boolean', 'After signing, the clinician picks an approved pharmacy near the patient and the prescription goes to its portal (with email and SMS).'),
+                        'pharmacies.applications_open' => self::f('toggle', 'Pharmacies can apply to join online', 'boolean', 'Application form at /pharmacies/join. Every application is approved under Pharmacy → Partner pharmacies.'),
+                    ],
                     'Clinical forms' => [
                         'clinical.adult_form' => self::f('select', 'Form for adults (services set to Automatic)', 'required|in:general,adult', 'Individual services can use a different form – see Admin → Services.', ['general' => 'General psychiatry clerkship (Part 4A)', 'adult' => 'Adult psychiatric clerking (short)']),
                         'clinical.child_max_age' => self::f('number', 'Child & adolescent clerking form up to age', 'required|integer|min:1|max:25', 'Patients this age or younger on the day of the visit get the child & adolescent form (default 16). Date of birth is required when booking or registering.'),

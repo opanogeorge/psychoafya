@@ -51,6 +51,25 @@
                 @if ($rx = $appointment->prescription)
                     @php [$rxLabel] = \App\Models\Prescription::statePill($rx->state); @endphp
                     <p class="mt-2 text-xs text-slate-600">Prescription <a href="{{ route('rx.print.auth', $rx) }}" target="_blank" class="font-mono font-medium text-brand-700 hover:underline">{{ $rx->code }}</a> · {{ $rxLabel }}{{ $rx->status === 'dispensed' ? ' ('.$rx->pharmacy_name.', '.$rx->dispensed_at->format('j M').')' : '' }}</p>
+                    @if (\App\Services\PartnerPharmacies::enabled() && (auth()->user()->isDoctor() || auth()->user()->can('appointments.clinical_notes')))
+                        @if ($rx->pharmacy && $rx->status !== 'dispensed')
+                            @php $ps = $rx->pharmacyState(); @endphp
+                            <div class="mt-2 rounded-lg bg-white p-2.5 text-xs ring-1 ring-slate-200">
+                                <p class="text-slate-500">Sent to</p>
+                                <p class="font-medium text-slate-900">{{ $rx->pharmacy->name }}, {{ $rx->pharmacy->town }} · {{ $rx->pharmacy->phone }}</p>
+                                <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset {{ $ps[1] }}">{{ $ps[0] }}</span>
+                                @if ($rx->pharmacy_status === 'unavailable' && $rx->pharmacy_note)<p class="mt-1 text-rose-700">“{{ $rx->pharmacy_note }}”</p>@endif
+                                @if ($rx->canBeSent())
+                                    <div class="mt-2 flex flex-wrap gap-3">
+                                        <a href="{{ route('rx.send', $rx) }}" class="font-medium text-brand-700 hover:underline">Send to another pharmacy</a>
+                                        <form method="POST" action="{{ route('rx.withdraw', $rx) }}" data-confirm="Take {{ $rx->code }} back from {{ $rx->pharmacy->name }}?">@csrf<button class="font-medium text-slate-500 hover:text-rose-600">Withdraw</button></form>
+                                    </div>
+                                @endif
+                            </div>
+                        @elseif ($rx->canBeSent())
+                            <a href="{{ route('rx.send', $rx) }}" class="btn-primary btn-sm mt-2"><x-icon name="send" class="size-4" /> Send to a pharmacy near the patient</a>
+                        @endif
+                    @endif
                 @endif
                 <p class="mt-2 text-xs text-slate-600">
                     Medication plan: {{ $rec->plan_sent_at ? 'sent to patient '.$rec->plan_sent_at->format('j M, g:i a') : 'not sent yet' }}

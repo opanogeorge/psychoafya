@@ -10,7 +10,7 @@ class PatientProfile extends Model
     public const GENDERS = ['Female', 'Male', 'Other', 'Prefer not to say'];
 
     protected $fillable = [
-        'date_of_birth', 'gender', 'address', 'emergency_contact_name',
+        'date_of_birth', 'gender', 'address', 'county', 'town', 'emergency_contact_name',
         'emergency_contact_phone', 'emergency_contact_relationship', 'insurance_provider',
     ];
 

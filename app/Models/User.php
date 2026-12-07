@@ -24,6 +24,7 @@ class User extends Authenticatable
         'staff' => 'Clinic staff',
         'doctor' => 'Doctor / Clinician',
         'patient' => 'Patient',
+        'pharmacy' => 'Partner pharmacy',
     ];
 
     public const STATUSES = [
@@ -109,6 +110,11 @@ class User extends Authenticatable
         return $this->role === 'patient';
     }
 
+    public function isPharmacy(): bool
+    {
+        return $this->role === 'pharmacy';
+    }
+
     public function isActive(): bool
     {
         return $this->status === 'active';
@@ -119,6 +125,7 @@ class User extends Authenticatable
         return match ($this->role) {
             'admin', 'staff' => $this->hasPermission('dashboard.view') ? 'admin.dashboard' : 'profile.edit',
             'doctor' => 'doctor.dashboard',
+            'pharmacy' => 'pharmacy.dashboard',
             default => 'patient.dashboard',
         };
     }
@@ -133,6 +140,11 @@ class User extends Authenticatable
     public function patientProfile(): HasOne
     {
         return $this->hasOne(PatientProfile::class);
+    }
+
+    public function partnerPharmacy(): HasOne
+    {
+        return $this->hasOne(PartnerPharmacy::class);
     }
 
     /** Services a doctor offers. */

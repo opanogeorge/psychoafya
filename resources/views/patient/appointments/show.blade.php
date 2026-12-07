@@ -142,6 +142,16 @@
                         @php [$rxLabel] = \App\Models\Prescription::statePill($appointment->prescription->state); @endphp
                         <a href="{{ route('rx.print.auth', $appointment->prescription) }}" target="_blank" class="btn-secondary btn-sm mt-2 w-full"><x-icon name="file-text" class="size-4" /> Download prescription {{ $appointment->prescription->code }}</a>
                         <p class="mt-1 text-center text-xs text-slate-500">{{ $rxLabel }} · one dispensing only</p>
+                        @if (($prx = $appointment->prescription)->pharmacy && $prx->status !== 'cancelled')
+                            @php $ps = $prx->pharmacyState(); $ph = $prx->pharmacy; @endphp
+                            <div class="mt-3 rounded-xl bg-white p-3 text-sm">
+                                <p class="text-xs text-slate-500">Collect your medicines from</p>
+                                <p class="font-semibold text-slate-900">{{ $ph->name }}</p>
+                                <p class="text-slate-600">{{ $ph->location }}{{ $ph->address ? ' · '.$ph->address : '' }}</p>
+                                <p class="mt-1 text-slate-600"><a href="tel:{{ $ph->phone }}" class="font-medium text-brand-700">{{ $ph->phone }}</a>{{ $ph->opening_hours ? ' · '.$ph->opening_hours : '' }}{{ $ph->delivers ? ' · delivers' : '' }}</p>
+                                <span class="mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset {{ $ps[1] }}">{{ $ps[0] }}</span>
+                            </div>
+                        @endif
                     @endif
                 </div>
             @endif

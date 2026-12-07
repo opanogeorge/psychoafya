@@ -126,12 +126,19 @@ class ClinicalRecordController extends Controller
         // One-time prescription for anything to be bought at an outside pharmacy.
         if ($signing && ($rx = \App\Services\Prescriptions::issue($record->fresh(), $request->user()))) {
             $message .= ' One-time prescription '.$rx->code.' issued.';
+            if (\App\Services\PartnerPharmacies::enabled() && $rx->dispensableItems() && \App\Models\PartnerPharmacy::approved()->exists()) {
+                $sendRx = $rx; // go straight on to choosing a pharmacy near the patient
+            }
         }
 
         // Email the medication plan and follow-up date to the patient on signing.
         if ($signing && $request->boolean('send_plan') && $record->hasPlan()) {
             [, $sendNote] = TreatmentPlan::send($record->fresh(['appointment.patient', 'doctor']));
             $message .= ' '.$sendNote;
+        }
+
+        if (! empty($sendRx)) {
+            return redirect()->route('rx.send', $sendRx)->with('status', $message.' Now choose a pharmacy near the patient – or go back if they will buy elsewhere.');
         }
 
         return redirect()
