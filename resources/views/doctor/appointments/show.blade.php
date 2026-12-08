@@ -30,7 +30,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <h2 class="flex flex-wrap items-center gap-2 text-2xl font-medium">{{ $appointment->full_name }} <x-express-badge :appointment="$appointment" size="lg" /> <x-triage-badge :appointment="$appointment" size="lg" />
-                @if ($appointment->ageLabel())<span @class(['inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset', 'bg-violet-50 text-violet-800 ring-violet-600/20' => \App\Support\ClerkingForms::typeForAge($appointment->ageYears()) === 'child', 'bg-slate-100 text-slate-700 ring-slate-500/20' => \App\Support\ClerkingForms::typeForAge($appointment->ageYears()) !== 'child'])>{{ $appointment->ageLabel() }}{{ \App\Support\ClerkingForms::typeForAge($appointment->ageYears()) === 'child' ? ' · Child' : '' }}</span>@endif</h2>
+                @if ($appointment->ageLabel())<span @class(['inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset', 'bg-violet-50 text-violet-800 ring-violet-600/20' => \App\Support\ClerkingForms::isChildForm(\App\Support\ClerkingForms::typeForAge($appointment->ageYears())), 'bg-slate-100 text-slate-700 ring-slate-500/20' => ! \App\Support\ClerkingForms::isChildForm(\App\Support\ClerkingForms::typeForAge($appointment->ageYears()))])>{{ $appointment->ageLabel() }}{{ \App\Support\ClerkingForms::isChildForm(\App\Support\ClerkingForms::typeForAge($appointment->ageYears())) ? ' · Child' : '' }}</span>@endif</h2>
                         <p class="mt-1 text-sm text-slate-500">
                             {{ $appointment->is_first_visit ? 'New patient' : 'Returning patient' }}
                             @if ($pp?->age) · {{ $pp->age }} years @endif

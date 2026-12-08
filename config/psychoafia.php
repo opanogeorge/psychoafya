@@ -111,6 +111,7 @@ return [
 
     'clinical' => [
         'child_max_age' => 16,
+        'child_form' => 'child',        // child (JOOTRH detailed) | child_4b (Part 4B)
         'adult_form' => 'general',      // general (JOOTRH Part 4A) | adult (short form)          // patients up to this age (in years, on the visit date) get the child & adolescent clerking form
     ],
 

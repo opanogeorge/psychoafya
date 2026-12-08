@@ -34,9 +34,9 @@ class FormPreviewController extends Controller
         abort_unless(array_key_exists($type, ClerkingForms::types()), 404);
 
         // An example patient – never saved.
-        $sampleAge = $type === 'child' ? 9 : 34;
+        $sampleAge = \App\Support\ClerkingForms::isChildForm($type) ? 9 : 34;
         $appointment = new Appointment([
-            'full_name' => $type === 'child' ? 'Example Child' : 'Example Patient',
+            'full_name' => \App\Support\ClerkingForms::isChildForm($type) ? 'Example Child' : 'Example Patient',
             'phone' => '0700 000 000',
             'email' => null,
             'mode' => 'in_person',

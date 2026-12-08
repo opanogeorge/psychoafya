@@ -34,10 +34,12 @@
                         <label for="plan_medication" class="label">Medication notes <span class="font-normal text-slate-400">(clinicians only)</span></label>
                         <textarea id="plan_medication" name="plan_medication" rows="3" class="input" placeholder="Changes made and why, side effects to monitor, levels to check">{{ old('plan_medication', $record->plan_medication) }}</textarea>
                     </div>
+                    @unless (($record->form_type ?? 'adult') !== 'adult' && \App\Support\ClerkingForms::mapsColumn($record->form_type, 'plan_psychological'))
                     <div>
                         <label for="plan_psychological" class="label">Psychological & social interventions</label>
                         <textarea id="plan_psychological" name="plan_psychological" rows="3" class="input" placeholder="Psychoeducation, CBT, counselling, family therapy, social support">{{ old('plan_psychological', $record->plan_psychological) }}</textarea>
                     </div>
+                    @endunless
                     <div>
                         <label for="plan_referrals" class="label">Referrals</label>
                         <textarea id="plan_referrals" name="plan_referrals" rows="3" class="input" placeholder="Psychologist, OT, social worker, physician, admission">{{ old('plan_referrals', $record->plan_referrals) }}</textarea>

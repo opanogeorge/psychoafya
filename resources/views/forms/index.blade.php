@@ -49,7 +49,7 @@
                     <div class="mt-4 flex-1 text-sm">
                         <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Used for</p>
                         <ul class="mt-1.5 space-y-1 text-slate-700">
-                            @if ($type === 'child')
+                            @if ($type === $CF::childDefault())
                                 <li>• Patients aged {{ $CF::childMaxAge() }} and under, on services set to <em>Automatic</em>{{ $auto->isNotEmpty() ? ' ('.$auto->count().' '.\Illuminate\Support\Str::plural('service', $auto->count()).')' : '' }}</li>
                             @elseif ($isAdultDefault)
                                 <li>• Adults on services set to <em>Automatic</em>{{ $auto->isNotEmpty() ? ' ('.$auto->count().' '.\Illuminate\Support\Str::plural('service', $auto->count()).')' : '' }}</li>
@@ -57,7 +57,7 @@
                             @foreach ($services as $svc)
                                 <li>• {{ $svc->name }}{{ $svc->is_active ? '' : ' (inactive)' }}</li>
                             @endforeach
-                            @if ($services->isEmpty() && $type !== 'child' && ! $isAdultDefault)
+                            @if ($services->isEmpty() && $type !== $CF::childDefault() && ! $isAdultDefault)
                                 <li class="text-slate-400">Not assigned to a service – doctors can still choose it on a draft.</li>
                             @endif
                         </ul>

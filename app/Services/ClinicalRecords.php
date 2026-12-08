@@ -105,6 +105,16 @@ class ClinicalRecords
             $record->extra = $extra;
         }
 
+        // Psychotherapy: once the initial clerking is done, later visits open the session notes form.
+        $follow = \App\Support\ClerkingForms::FOLLOW_ON[$record->form_type] ?? null;
+        if ($follow && self::forPatient($appointment, limit: 50)->contains(fn ($r) => in_array($r->form_type, [$record->form_type, $follow], true) && $r->isSigned())) {
+            $record->form_type = $follow;
+        }
+
+        if ($pre = self::prefill($record->form_type, $appointment)) {
+            $record->extra = $pre + ($record->extra ?? []);
+        }
+
         // Forensic form: carry identification and the court case from the last forensic assessment.
         if ($record->form_type === 'forensic') {
             $extra = $last?->form_type === 'forensic' ? \Illuminate\Support\Arr::only($last->extra ?? [], [
@@ -127,6 +137,43 @@ class ClinicalRecords
         }
 
         return $record;
+    }
+
+    /** Starting values for the Mental Health Department forms (screening, psychotherapy, counselling, child 4B). */
+    public static function prefill(string $type, Appointment $appointment): array
+    {
+        if (! in_array($type, ['screening', 'psychotherapy', 'therapy_followup', 'counselling', 'child_4b'], true)) {
+            return [];
+        }
+        $date = $appointment->visitDate()->toDateString();
+        $clinician = $appointment->doctor?->display_name;
+        $history = self::forPatient($appointment, limit: 100);
+        $lastSame = $history->first(fn ($r) => in_array($r->form_type, [$type, ...array_keys(array_filter(\App\Support\ClerkingForms::FOLLOW_ON, fn ($v) => $v === $type)), \App\Support\ClerkingForms::FOLLOW_ON[$type] ?? '__'], true));
+        $hospitalNo = $history->map(fn ($r) => $r->x('hospital_number'))->filter()->first();
+
+        $out = match ($type) {
+            'screening' => ['screening_date' => $date, 'screening_site' => $appointment->service?->name, 'screened_by' => $clinician,
+                'occupation' => $appointment->patient?->patientProfile?->occupation ?? null,
+                'location' => trim(($appointment->patient?->patientProfile?->town ?? '').' '.($appointment->patient?->patientProfile?->county ?? '')) ?: null],
+            'psychotherapy', 'therapy_followup' => ['session_date' => $date, 'therapist' => $clinician],
+            'counselling' => ['session_date' => $date, 'counsellor' => $clinician],
+            'child_4b' => ['assessment_date' => $date, 'guardian_phone' => $appointment->phone] + ($lastSame ? \Illuminate\Support\Arr::only($lastSame->extra ?? [], [
+                'school_class', 'residence', 'guardian_name', 'guardian_relationship', 'referral_source', 'pregnancy_planned', 'maternal_illness',
+                'antenatal_exposure', 'antenatal_other', 'delivery', 'gestation', 'birth_complications', 'birth_weight', 'neonatal', 'milestones',
+                'parents_marital', 'primary_caregiver',
+            ]) : []),
+            default => [],
+        };
+
+        if (in_array($type, \App\Support\ClerkingForms::SESSION_FORMS, true)) {
+            $family = $type === 'counselling' ? ['counselling'] : ['psychotherapy', 'therapy_followup'];
+            $out['session_number'] = (string) ($history->filter(fn ($r) => in_array($r->form_type, $family, true) && $r->isSigned())->count() + 1);
+        }
+        if ($hospitalNo) {
+            $out['hospital_number'] = $hospitalNo;
+        }
+
+        return array_filter($out, fn ($v) => $v !== null && $v !== '');
     }
 
     public static function rules(bool $signing): array

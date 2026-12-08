@@ -27,7 +27,7 @@
 
 @elseif ($type === 'info' && $key === 'demographics')
     <div class="grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-4 @2xl:col-span-2">
-        <div><p class="text-xs text-slate-500">{{ $record->form_type === 'child' ? 'Child’s full name' : 'Patient’s full name' }}</p><p class="font-medium">{{ $appointment->full_name }}</p></div>
+        <div><p class="text-xs text-slate-500">{{ \App\Support\ClerkingForms::isChildForm($record->form_type) ? 'Child’s full name' : 'Patient’s full name' }}</p><p class="font-medium">{{ $appointment->full_name }}</p></div>
         <div><p class="text-xs text-slate-500">Date of birth</p><p class="font-medium">{{ $appointment->dob()?->format('j M Y') ?? 'Not recorded' }}</p></div>
         <div>
             <p class="text-xs text-slate-500">Age</p>
@@ -106,6 +106,61 @@
         </div>
         @error($errKey) <p class="field-error">{{ $message }}</p> @enderror
         <button type="button" class="mt-2 text-xs font-medium text-slate-500 hover:text-brand-700" data-grid-clear>Clear row selections</button>
+    </div>
+
+@elseif ($type === 'scale')
+    {{-- Scored questionnaire (PHQ-9, GAD-7, WHO-5…): answers are keyed by their score; the total updates as you tick. --}}
+    @php
+        $CFs = \App\Support\ClerkingForms::class;
+        $items = $CFs::scaleItems($f);
+        $answers = (array) ($value['items'] ?? []);
+        $res = $CFs::scaleResult($f, $value, $appointment->sex());
+        $common = collect($items)->every(fn ($it) => $it[1] === ($f['options'] ?? null)) && ! empty($f['options']);
+        $sexKey = str_starts_with(strtolower((string) $appointment->sex()), 'f') ? 'female' : (str_starts_with(strtolower((string) $appointment->sex()), 'm') ? 'male' : 'default');
+        $cfg = [
+            'max' => $f['max'] ?? null, 'percent' => $f['percent'] ?? null, 'bands' => $f['bands'] ?? [],
+            'cutoff' => ! empty($f['cutoff_by_sex']) ? ($f['cutoff_by_sex'][$sexKey] ?? $f['cutoff_by_sex']['default'] ?? 4) : null,
+            'flag' => $f['flag'] ?? [], 'total' => count($items), 'label' => $f['score_label'] ?? $f['label'],
+        ];
+        $toneClass = ['emerald' => 'bg-emerald-50 text-emerald-800 ring-emerald-600/20', 'sky' => 'bg-sky-50 text-sky-800 ring-sky-600/20', 'amber' => 'bg-amber-50 text-amber-900 ring-amber-600/20', 'rose' => 'bg-rose-50 text-rose-800 ring-rose-600/20'];
+    @endphp
+    <div class="@2xl:col-span-2 @container/scale" data-scale data-scale-cfg="{{ json_encode($cfg, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}">
+        <div class="overflow-hidden rounded-xl border border-slate-200">
+            @if ($common)
+                <div class="hidden gap-2 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 @3xl/scale:grid" style="grid-template-columns: minmax(12rem, 2fr) repeat({{ count($f['options']) }}, minmax(3.5rem, 1fr))">
+                    <span>{{ $f['label'] }}</span>
+                    @foreach ($f['options'] as $sc => $optLabel)<span class="text-center leading-tight">{{ $optLabel }} <span class="font-normal text-slate-400">({{ $sc }})</span></span>@endforeach
+                </div>
+            @endif
+            <div class="divide-y divide-slate-100">
+                @foreach ($items as $row => [$question, $opts])
+                    <div @class(['grid gap-2 px-3 py-2.5', '@3xl/scale:items-center @3xl/scale:[grid-template-columns:var(--cols)]' => $common]) style="--cols: minmax(12rem, 2fr) repeat({{ count($opts) }}, minmax(3.5rem, 1fr))">
+                        <span class="text-sm text-slate-800"><span class="mr-1 text-slate-400">{{ $loop->iteration }}.</span>{{ $question }}</span>
+                        <div @class(['flex flex-wrap gap-1.5', '@3xl/scale:contents' => $common])>
+                            @foreach ($opts as $sc => $optLabel)
+                                <label @class(['cursor-pointer', '@3xl/scale:flex @3xl/scale:justify-center' => $common])>
+                                    <input type="radio" name="{{ $name }}[items][{{ $row }}]" value="{{ $sc }}" class="peer sr-only" data-scale-input data-row="{{ $row }}" aria-label="{{ $question }}: {{ $optLabel }}" @checked((string) ($answers[$row] ?? '') === (string) $sc)>
+                                    <span @class([
+                                        'inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 transition hover:border-slate-300 peer-checked:border-brand-600 peer-checked:bg-brand-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-200',
+                                        '@3xl/scale:size-7 @3xl/scale:justify-center @3xl/scale:p-0 @3xl/scale:font-semibold' => $common,
+                                    ])><span @class(['@3xl/scale:hidden' => $common])>{{ $optLabel }}</span><span class="opacity-60 @3xl/scale:opacity-100">{{ $common ? '' : '(' }}{{ $sc }}{{ $common ? '' : ')' }}</span></span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">
+                <p><span class="font-semibold text-slate-900" data-scale-total>{{ $res['score'] ?? '–' }}</span>@if ($cfg['max'])<span class="text-slate-500"> / {{ $cfg['max'] }}</span>@endif
+                    <span class="ml-1 text-slate-500">{{ $cfg['label'] }}</span>
+                    <span class="ml-1 text-slate-500 {{ $cfg['percent'] ? '' : 'hidden' }}" data-scale-percent>{{ $res['percent'] !== null ? '· '.$res['percent'].' / 100' : '' }}</span>
+                    <span class="ml-1 text-xs text-slate-400" data-scale-count>{{ $res['complete'] ? '' : $res['answered'].' of '.$res['total'].' answered' }}</span></p>
+                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset {{ $res['band'] ? $toneClass[$res['band'][1]] ?? '' : 'hidden' }}" data-scale-band>{{ $res['band'][0] ?? '' }}</span>
+            </div>
+        </div>
+        <p class="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 {{ $res['flags'] ? '' : 'hidden' }}" data-scale-flag>{{ implode(' ', $res['flags']) }}</p>
+        @error($errKey) <p class="field-error">{{ $message }}</p> @enderror
+        <button type="button" class="mt-2 text-xs font-medium text-slate-500 hover:text-brand-700" data-scale-clear>Clear answers</button>
     </div>
 
 @elseif ($type === 'milestones')

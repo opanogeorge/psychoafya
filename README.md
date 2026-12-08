@@ -634,3 +634,23 @@ A pharmacy without its own alert email gets emails at its sign-in email. SMS onl
 * The code is **never stored in the notification log**: it shows as ••••••.
 * Settings → Booking & accounts → **Consent to treatment confirmed by code** turns it on or off.
 * Migration `2026_11_17_000033_add_treatment_consent_to_appointments`.
+
+## v23 – Mental Health Department clerkship forms (psychiatrist & psychologist)
+The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms, under Admin → Clerking forms.
+
+| Part | Form (key) | Notes |
+|---|---|---|
+| A | **General mental health screening** (`screening`) | Scored questionnaires: WHO-5 (raw score, % and band), PC-PTSD-5, PHQ-9 (item 9 flags suicide risk), GAD-7, AUDIT-C (cut-off by sex: men 4+, women 3+), and SAD PERSONS. Also the suicide screen, the clinical decision grid, management and the next review date. Totals and interpretation update as you tick. The scores become the record summary. |
+| 2 – Form 1 | **Initial psychotherapy clerking** (`psychotherapy`) | Presenting problem, psychosocial and psychiatric assessment, risk, therapy plan, goals and the first intervention. |
+| 2 – Form 2 | **Psychotherapy session notes** (`therapy_followup`) | Opens automatically once the patient has a signed psychotherapy record. The session number is counted automatically. |
+| 3 | **Counselling session** (`counselling`) | The session number is counted automatically. |
+| 4A | General psychiatry clerkship (`general`) | Was already built in, unchanged. |
+| 4B | **Child & adolescent psychiatry clerking** (`child_4b`) | Developmental history, school, MSE, risk and safeguarding, formulation, diagnosis, management with referrals, and follow-up. Settings → Clinical forms → *Form for children* chooses between the detailed child form and 4B. |
+| 4C | MAT monthly review | **Not added**, because the MAT forms were removed in v20.9. |
+
+* New field type **`scale`**, a scored questionnaire. Its answers are keyed by score, and items can have their own options (e.g. AUDIT-C). The total, percentage, interpretation band and flags show on screen, on the printed record and on the blank paper form.
+* Migration `2026_11_17_000034_add_mental_health_department_forms`:
+  * registers the forms;
+  * links the **Psychotherapy** service to the psychotherapy form, if it was on *Automatic*;
+  * adds two bookable services: **Mental Health Screening (free)** and **Counselling** (free for registered patients; adjust the fee under Admin → Services).
+* The Plan section no longer shows *Psychological interventions* twice when the form already has that field.

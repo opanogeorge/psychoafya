@@ -49,7 +49,7 @@
                         @php
                             $f = $CF::field($raw);
                             $t = $f['type'];
-                            $wide = $f['wide'] || in_array($t, ['grid', 'milestones', 'heading', 'info', 'note', 'checks'], true) || ($t === 'radio' && count($f['choices'] ?? []) > 3);
+                            $wide = $f['wide'] || in_array($t, ['grid', 'milestones', 'heading', 'info', 'note', 'checks', 'scale'], true) || ($t === 'radio' && count($f['choices'] ?? []) > 3);
                         @endphp
                         @if ($t === 'heading')
                             <h3 class="col-span-2 mt-1 text-xs font-bold uppercase tracking-wide text-slate-500">{{ $f['label'] }}</h3>
@@ -79,6 +79,30 @@
                                     @endforeach
                                 </tbody>
                             </table>
+                        @elseif ($t === 'scale')
+                            @php $items = $CF::scaleItems($f); $common = ! empty($f['options']) && collect($items)->every(fn ($it) => $it[1] === $f['options']); @endphp
+                            <div class="col-span-2">
+                                @if ($common)
+                                    <table class="w-full border-collapse text-[12px]">
+                                        <thead><tr class="bg-slate-50"><th class="border border-slate-300 px-2 py-1 text-left">{{ $f['label'] }}</th>@foreach ($f['options'] as $sc => $o)<th class="w-16 border border-slate-300 px-1 py-1 text-[10px] leading-tight">{{ $o }} ({{ $sc }})</th>@endforeach</tr></thead>
+                                        <tbody>
+                                            @foreach ($items as [$q])
+                                                <tr><td class="border border-slate-300 px-2 py-1.5">{{ $loop->iteration }}. {{ $q }}</td>@foreach ($f['options'] as $o)<td class="border border-slate-300 text-center"><span class="box !mr-0"></span></td>@endforeach</tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                @else
+                                    @foreach ($items as [$q, $opts])
+                                        <p class="mt-2 font-medium">{{ $loop->iteration }}. {{ $q }}</p>
+                                        <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1">@foreach ($opts as $sc => $o)<span><span class="box"></span>{{ $o }} ({{ $sc }})</span>@endforeach</p>
+                                    @endforeach
+                                @endif
+                                <p class="mt-2 text-[12px]"><strong>{{ $f['score_label'] ?? 'Score' }}:</strong> ______ @if (! empty($f['max']))/ {{ $f['max'] }}@endif
+                                    @if (! empty($f['percent']))&nbsp;&nbsp; <strong>Percentage:</strong> ______ / 100 @endif</p>
+                                @if (! empty($f['bands']))
+                                    <p class="text-[11px] text-slate-600">{{ collect($f['bands'])->map(fn ($b) => $b[0].'–'.$b[1].': '.$b[2])->implode(' · ') }}{{ ! empty($f['percent']) ? ' (percentage score)' : '' }}</p>
+                                @endif
+                            </div>
                         @elseif ($t === 'milestones')
                             <div class="col-span-2">
                                 <p class="mb-1 font-medium">{{ $f['label'] }}</p>

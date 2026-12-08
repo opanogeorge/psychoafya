@@ -2225,3 +2225,61 @@ document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
         }
     });
 })();
+
+/* ---------- Clerking: scored questionnaires (PHQ-9, GAD-7, WHO-5, AUDIT-C, SAD PERSONS…) – live total & interpretation ---------- */
+(() => {
+    const TONES = {
+        emerald: 'bg-emerald-50 text-emerald-800 ring-emerald-600/20',
+        sky: 'bg-sky-50 text-sky-800 ring-sky-600/20',
+        amber: 'bg-amber-50 text-amber-900 ring-amber-600/20',
+        rose: 'bg-rose-50 text-rose-800 ring-rose-600/20',
+    };
+    const update = (box) => {
+        let cfg = {};
+        try { cfg = JSON.parse(box.dataset.scaleCfg || '{}'); } catch (e) { /* ignore */ }
+        const checked = [...box.querySelectorAll('[data-scale-input]:checked')];
+        const answered = checked.length;
+        const score = answered ? checked.reduce((t, i) => t + parseInt(i.value, 10), 0) : null;
+        const complete = answered === cfg.total;
+        const pct = score !== null && cfg.percent ? score * cfg.percent : null;
+
+        box.querySelector('[data-scale-total]').textContent = score ?? '–';
+        const p = box.querySelector('[data-scale-percent]');
+        if (p) p.textContent = pct !== null ? `· ${pct} / 100` : '';
+        box.querySelector('[data-scale-count]').textContent = complete ? '' : `${answered} of ${cfg.total} answered`;
+
+        let band = null;
+        if (complete && score !== null) {
+            const basis = pct ?? score;
+            for (const [min, max, label, tone] of cfg.bands || []) {
+                if (basis >= min && basis <= max) { band = [label, tone]; break; }
+            }
+            if (!band && cfg.cutoff) {
+                band = score >= cfg.cutoff ? [`Positive screen (cut-off ${cfg.cutoff}+)`, 'rose'] : [`Negative screen (cut-off ${cfg.cutoff}+)`, 'emerald'];
+            }
+        }
+        const b = box.querySelector('[data-scale-band]');
+        b.className = 'inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ' + (band ? TONES[band[1]] || '' : 'hidden');
+        b.textContent = band ? band[0] : '';
+
+        const flags = Object.entries(cfg.flag || {})
+            .filter(([row]) => parseInt(box.querySelector(`[data-scale-input][data-row="${row}"]:checked`)?.value || '0', 10) > 0)
+            .map(([, msg]) => msg);
+        const fl = box.querySelector('[data-scale-flag]');
+        fl.textContent = flags.join(' ');
+        fl.classList.toggle('hidden', !flags.length);
+    };
+
+    document.addEventListener('change', (e) => {
+        const box = e.target.closest?.('[data-scale]');
+        if (box && e.target.matches('[data-scale-input]')) update(box);
+    });
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest?.('[data-scale-clear]');
+        if (!btn) return;
+        const box = btn.closest('[data-scale]');
+        box.querySelectorAll('[data-scale-input]:checked').forEach((i) => { i.checked = false; });
+        update(box);
+        box.closest('form')?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+})();

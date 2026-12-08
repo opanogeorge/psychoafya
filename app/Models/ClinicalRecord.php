@@ -80,7 +80,7 @@ class ClinicalRecord extends Model
 
     public function isChildForm(): bool
     {
-        return $this->form_type === 'child';
+        return \App\Support\ClerkingForms::isChildForm($this->form_type);
     }
 
     /** Forms rendered from a definition (child, forensic…) rather than the fixed adult layout. */

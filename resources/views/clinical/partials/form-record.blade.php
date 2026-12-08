@@ -12,6 +12,15 @@
             elseif ($f['type'] === 'checks') { $v = collect((array) $v)->map(fn ($k) => $f['choices'][$k] ?? $k)->implode(' · '); }
             elseif ($f['type'] === 'date' && $v) { $v = \Illuminate\Support\Carbon::parse($v)->format('j M Y'); }
             elseif ($f['type'] === 'milestones') { $v = collect($f['choices'])->map(fn ($l, $k) => filled($v[$k] ?? null) ? $l.': '.$v[$k] : null)->filter()->implode("\n"); }
+            elseif ($f['type'] === 'scale') {
+                $res = $CF::scaleResult($f, $v, $appointment->sex());
+                $v = $res['score'] === null ? null : [
+                    'summary' => $CF::scaleSummary($f, $v, $appointment->sex()),
+                    'hot' => in_array($res['band'][1] ?? '', ['rose', 'amber'], true),
+                    'flags' => $res['flags'],
+                    'rows' => collect($CF::scaleItems($f))->map(fn ($it, $row) => ['q' => $it[0], 'a' => isset($v['items'][$row]) && $v['items'][$row] !== null ? ($it[1][$v['items'][$row]] ?? '').' ('.$v['items'][$row].')' : '—'])->values()->all(),
+                ];
+            }
             elseif ($f['type'] === 'grid') {
                 $v = collect($f['choices'])->map(fn ($l, $k) => filled($v[$k]['v'] ?? null) || filled($v[$k]['d'] ?? null)
                     ? ['label' => $l, 'v' => $f['options'][$v[$k]['v'] ?? ''] ?? '', 'd' => $v[$k]['d'] ?? '', 'hot' => in_array($v[$k]['v'] ?? '', ['present', 'yes', 'high', 'impaired'], true)]
@@ -25,7 +34,7 @@
         <section class="mt-6">
             <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">A · {{ $sec[0] }}</h2>
             <dl class="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-                <div><dt class="text-xs text-slate-500">{{ $record->form_type === 'child' ? 'Child’s name' : 'Patient’s name' }}</dt><dd class="font-medium">{{ $appointment->full_name }}</dd></div>
+                <div><dt class="text-xs text-slate-500">{{ \App\Support\ClerkingForms::isChildForm($record->form_type) ? 'Child’s name' : 'Patient’s name' }}</dt><dd class="font-medium">{{ $appointment->full_name }}</dd></div>
                 <div><dt class="text-xs text-slate-500">Date of birth / age</dt><dd class="font-medium">{{ $appointment->dob()?->format('j M Y') ?? '—' }}{{ $appointment->ageLabel() ? ' · '.$appointment->ageLabel() : '' }}</dd></div>
                 <div><dt class="text-xs text-slate-500">Sex</dt><dd class="font-medium">{{ $appointment->sex() ?? '—' }}</dd></div>
                 @foreach ($rows as $r)
@@ -38,7 +47,19 @@
             <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">{{ $letter }} · {{ $sec[0] }}</h2>
             <div class="mt-2 space-y-3 text-sm">
                 @foreach ($rows as $r)
-                    @if ($r['f']['type'] === 'grid')
+                    @if ($r['f']['type'] === 'scale')
+                        <div>
+                            <p @class(['font-semibold', 'text-rose-700' => $r['v']['hot'], 'text-slate-900' => ! $r['v']['hot']])>{{ $r['v']['summary'] }}</p>
+                            @foreach ($r['v']['flags'] as $flag)<p class="text-xs font-medium text-rose-700">{{ $flag }}</p>@endforeach
+                            <table class="mt-1 w-full text-left text-xs">
+                                <tbody class="divide-y divide-slate-100">
+                                    @foreach ($r['v']['rows'] as $i => $row)
+                                        <tr><td class="w-6 py-1 align-top text-slate-400">{{ $i + 1 }}.</td><td class="py-1 pr-3 text-slate-700">{{ $row['q'] }}</td><td class="whitespace-nowrap py-1 text-right font-medium">{{ $row['a'] }}</td></tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @elseif ($r['f']['type'] === 'grid')
                         <table class="w-full text-left text-sm">
                             <thead class="text-xs text-slate-500"><tr><th class="py-1 pr-3 font-medium">{{ $r['f']['label'] }}</th><th class="py-1 pr-3 font-medium"></th><th class="py-1 font-medium">{{ $r['f']['detail'] ?? '' }}</th></tr></thead>
                             <tbody class="divide-y divide-slate-100">

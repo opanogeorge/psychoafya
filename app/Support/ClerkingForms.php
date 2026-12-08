@@ -20,6 +20,11 @@ class ClerkingForms
         'adult' => 'Adult psychiatric clerking',
         'child' => 'Child & adolescent psychiatric clerking',
         'forensic' => 'Forensic psychiatry clerking & assessment',
+        'child_4b' => 'Child & adolescent psychiatry clerking (Part 4B)',
+        'screening' => 'General mental health screening (Part A)',
+        'psychotherapy' => 'Initial psychotherapy clerking (Part 2 – Form 1)',
+        'therapy_followup' => 'Psychotherapy session notes (Part 2 – Form 2)',
+        'counselling' => 'Counselling session (Part 3)',
     ];
 
     /** Short names and badge colours (classes written out in full for Tailwind). */
@@ -28,7 +33,18 @@ class ClerkingForms
         'adult' => ['Adult (short)', 'bg-brand-50 text-brand-800 ring-brand-600/20', 'bg-brand-50 text-brand-700'],
         'child' => ['Child & adolescent', 'bg-violet-50 text-violet-800 ring-violet-600/20', 'bg-violet-50 text-violet-700'],
         'forensic' => ['Forensic', 'bg-amber-50 text-amber-900 ring-amber-600/20', 'bg-amber-50 text-amber-800'],
+        'child_4b' => ['Child & adolescent (4B)', 'bg-violet-50 text-violet-800 ring-violet-600/20', 'bg-violet-50 text-violet-700'],
+        'screening' => ['MH screening', 'bg-emerald-50 text-emerald-800 ring-emerald-600/20', 'bg-emerald-50 text-emerald-700'],
+        'psychotherapy' => ['Psychotherapy – initial', 'bg-rose-50 text-rose-800 ring-rose-600/20', 'bg-rose-50 text-rose-700'],
+        'therapy_followup' => ['Psychotherapy – session', 'bg-rose-50 text-rose-800 ring-rose-600/20', 'bg-rose-50 text-rose-700'],
+        'counselling' => ['Counselling', 'bg-slate-100 text-slate-700 ring-slate-500/20', 'bg-slate-100 text-slate-700'],
     ];
+
+    /** Forms that follow each other: once a patient has had the first, later visits open the second. */
+    public const FOLLOW_ON = ['psychotherapy' => 'therapy_followup'];
+
+    /** Forms that count sessions (extra.session_number is filled in automatically). */
+    public const SESSION_FORMS = ['psychotherapy', 'therapy_followup', 'counselling'];
 
 
     /** The form an appointment should start with: the service's form, or by age. */
@@ -162,6 +178,11 @@ class ClerkingForms
             'general' => self::general(),
             'child' => self::child(),
             'forensic' => self::forensic(),
+            'child_4b' => ClinicForms::child4b(),
+            'screening' => ClinicForms::screening(),
+            'psychotherapy' => ClinicForms::psychotherapy(),
+            'therapy_followup' => ClinicForms::psychotherapyFollowup(),
+            'counselling' => ClinicForms::counselling(),
             'adult' => [],
             default => self::customSections($type),
         };
@@ -232,7 +253,20 @@ class ClerkingForms
     /** Which form a patient of this age gets (null age = adult, with a prompt to record the DOB). */
     public static function typeForAge(?int $years): string
     {
-        return $years !== null && $years <= self::childMaxAge() ? 'child' : self::adultDefault();
+        return $years !== null && $years <= self::childMaxAge() ? self::childDefault() : self::adultDefault();
+    }
+
+    /** Form for children when the service is set to Automatic (Settings → Clinical forms). */
+    public static function childDefault(): string
+    {
+        $t = (string) config('psychoafia.clinical.child_form', 'child');
+
+        return in_array($t, ['child', 'child_4b'], true) ? $t : 'child';
+    }
+
+    public static function isChildForm(?string $type): bool
+    {
+        return in_array($type, ['child', 'child_4b'], true);
     }
 
     /** Form for adults when the service is set to Automatic (Settings → Clinical forms). */
@@ -789,7 +823,7 @@ class ClerkingForms
                 'hint' => $f['hint'] ?? null,
                 'wide' => ! empty($f['wide']),
                 'choices' => $f['choices'] ?? [],
-            ] + array_intersect_key($f, array_flip(['col', 'required', 'rows', 'options', 'detail', 'step', 'readonly']));
+            ] + array_intersect_key($f, array_flip(['col', 'required', 'rows', 'options', 'detail', 'step', 'readonly', ...self::SCALE_KEYS]));
         }
 
         $type = $f[0];
@@ -798,7 +832,7 @@ class ClerkingForms
         }
         $out = ['type' => $type, 'key' => $f[1] ?? null, 'label' => $f[2] ?? null];
 
-        if (in_array($type, ['radio', 'checks', 'grid', 'milestones'], true)) {
+        if (in_array($type, ['radio', 'checks', 'grid', 'milestones', 'scale'], true)) {
             $out['choices'] = $f[3] ?? [];
             $out['wide'] = ($f[4] ?? null) === 'wide';
         } else {
@@ -806,7 +840,7 @@ class ClerkingForms
             $out['wide'] = ($f[4] ?? null) === 'wide';
         }
 
-        foreach (['col', 'required', 'rows', 'options', 'detail', 'step', 'readonly'] as $k) {
+        foreach (['col', 'required', 'rows', 'options', 'detail', 'step', 'readonly', ...self::SCALE_KEYS] as $k) {
             if (array_key_exists($k, $f)) {
                 $out[$k] = $f[$k];
             }
@@ -868,6 +902,7 @@ class ClerkingForms
                     ]];
                 })->all(),
                 'milestones' => collect($f['choices'])->mapWithKeys(fn ($label, $row) => [$row => $str($raw[$row] ?? '', 255)])->all(),
+                'scale' => self::cleanScale($f, $raw),
                 'date' => ($raw && strtotime((string) $raw)) ? Carbon::parse($raw)->toDateString() : null,
                 'number' => is_numeric($raw) ? (string) (float) $raw : null,
                 default => $str($raw),
@@ -884,6 +919,22 @@ class ClerkingForms
                 $h = (float) ($extra['height'] ?? 0) / 100;
                 $extra['bmi'] = $h > 0 ? (string) round((float) $extra['weight'] / ($h * $h), 1) : null;
             }
+        }
+
+        // Screening: the scores become the record's summary (shown on the appointment page and in history).
+        if ($type === 'screening') {
+            $lines = [];
+            foreach (self::fields($type) as $f) {
+                if ($f['type'] === 'scale' && ($extra[$f['key']]['score'] ?? null) !== null) {
+                    $lines[] = ! empty($f['cutoff_by_sex'])
+                        ? ($f['score_label'] ?? $f['label']).' '.$extra[$f['key']]['score'].' / '.($f['max'] ?? '')
+                        : self::scaleSummary($f, $extra[$f['key']]);
+                }
+            }
+            if (($extra['suicide_thoughts'] ?? null) === 'yes' || ($extra['suicide_plan'] ?? null) === 'yes') {
+                $lines[] = 'Suicide screen POSITIVE – current thoughts or plan';
+            }
+            $cols['presenting_complaint'] = $lines ? 'Mental health screening: '.implode('; ', $lines) : 'Mental health screening';
         }
 
         $cols['mse'] = array_filter($cols['mse'] ?? [], fn ($v) => $v !== '');
@@ -911,6 +962,8 @@ class ClerkingForms
                         $v = collect($v ?? [])->pluck('v')->filter()->all();
                     } elseif ($f['type'] === 'milestones') {
                         $v = array_filter((array) $v);
+                    } elseif ($f['type'] === 'scale') {
+                        $v = array_filter((array) ($v['items'] ?? []), fn ($x) => $x !== null);
                     }
                 }
                 if (blank($v)) {
@@ -969,6 +1022,87 @@ class ClerkingForms
         }
 
         return $errors;
+    }
+
+    /** Extra settings a 'scale' (scored questionnaire) field can have. */
+    public const SCALE_KEYS = ['bands', 'max', 'percent', 'flag', 'cutoff_by_sex', 'score_label'];
+
+    /** Items of a scale: row => [question, [score => label]] (items may carry their own options, e.g. AUDIT-C). */
+    public static function scaleItems(array $f): array
+    {
+        $out = [];
+        foreach ($f['choices'] ?? [] as $row => $item) {
+            $out[$row] = is_array($item) ? [$item[0], $item[1]] : [$item, $f['options'] ?? []];
+        }
+
+        return $out;
+    }
+
+    /** Keep only allowed answers and work out the total. Stored as ['items' => [row => score], 'score' => int, 'answered' => int]. */
+    public static function cleanScale(array $f, $raw): array
+    {
+        $items = [];
+        foreach (self::scaleItems($f) as $row => [, $opts]) {
+            $v = is_array($raw) ? ($raw['items'][$row] ?? $raw[$row] ?? null) : null;
+            $items[$row] = ($v !== null && array_key_exists((string) $v, $opts)) ? (string) $v : null;
+        }
+        $answered = array_filter($items, fn ($v) => $v !== null);
+
+        return ['items' => $items, 'score' => $answered ? array_sum(array_map('intval', $answered)) : null, 'answered' => count($answered)];
+    }
+
+    /**
+     * Score and interpretation for display.
+     *
+     * @return array{score: ?int, answered: int, total: int, complete: bool, percent: ?int, max: ?int, band: ?array, flags: array}
+     */
+    public static function scaleResult(array $f, $value, ?string $sex = null): array
+    {
+        $items = self::scaleItems($f);
+        $answers = (array) ($value['items'] ?? []);
+        $answered = array_filter($answers, fn ($v) => $v !== null && $v !== '');
+        $score = $answered ? array_sum(array_map('intval', $answered)) : null;
+        $total = count($items);
+        $complete = $total > 0 && count($answered) === $total;
+        $percent = ($score !== null && ! empty($f['percent'])) ? $score * (int) $f['percent'] : null;
+
+        $band = null;
+        if ($complete && $score !== null) {
+            $basis = $percent ?? $score;
+            foreach ($f['bands'] ?? [] as [$min, $max, $label, $tone]) {
+                if ($basis >= $min && $basis <= $max) {
+                    $band = [$label, $tone];
+                    break;
+                }
+            }
+            if (! $band && ! empty($f['cutoff_by_sex'])) {
+                $sexKey = str_starts_with(strtolower((string) $sex), 'f') ? 'female' : (str_starts_with(strtolower((string) $sex), 'm') ? 'male' : 'default');
+                $cut = $f['cutoff_by_sex'][$sexKey] ?? $f['cutoff_by_sex']['default'] ?? 4;
+                $band = $score >= $cut ? ['Positive screen (cut-off '.$cut.'+)', 'rose'] : ['Negative screen (cut-off '.$cut.'+)', 'emerald'];
+            }
+        }
+
+        $flags = [];
+        foreach ($f['flag'] ?? [] as $row => $msg) {
+            if ((int) ($answers[$row] ?? 0) > 0) {
+                $flags[] = $msg;
+            }
+        }
+
+        return ['score' => $score, 'answered' => count($answered), 'total' => $total, 'complete' => $complete, 'percent' => $percent, 'max' => $f['max'] ?? null, 'band' => $band, 'flags' => $flags];
+    }
+
+    /** One-line summary, e.g. "PHQ-9 score 12 / 27 – Moderate". */
+    public static function scaleSummary(array $f, $value, ?string $sex = null): ?string
+    {
+        $r = self::scaleResult($f, $value, $sex);
+        if ($r['score'] === null) {
+            return null;
+        }
+
+        return ($f['score_label'] ?? $f['label']).' '.$r['score'].($r['max'] ? ' / '.$r['max'] : '')
+            .($r['percent'] !== null ? ' ('.$r['percent'].'%)' : '')
+            .($r['band'] ? ' – '.$r['band'][0] : ($r['complete'] ? '' : ' – '.$r['answered'].' of '.$r['total'].' answered'));
     }
 
     /** Text value of a field in a record, for print views. */
