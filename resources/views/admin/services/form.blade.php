@@ -60,14 +60,34 @@
                         <label for="sort_order" class="label">Display order</label>
                         <input id="sort_order" type="number" min="0" name="sort_order" value="{{ old('sort_order', $service->sort_order ?? 0) }}" class="input">
                     </div>
-                    <div class="col-span-2">
-                        <label for="clerking_form" class="label">Clerking form</label>
-                        <select id="clerking_form" name="clerking_form" class="input">
-                            @foreach (\App\Support\ClerkingForms::serviceChoices() as $k => $l)
-                                <option value="{{ $k }}" @selected(old('clerking_form', $service->clerking_form ?? 'auto') === $k)>{{ $l }}</option>
+                    <div class="col-span-2" data-service-forms>
+                        @php
+                            $CFt = \App\Support\ClerkingForms::class;
+                            $defaultForm = old('clerking_form', $service->clerking_form ?? 'auto');
+                            $ticked = old('clerking_forms', $service->exists ? $service->formKeys() : []);
+                        @endphp
+                        <p class="label">Clerking forms</p>
+                        <p class="-mt-1 mb-2 text-xs text-slate-500">Tick every form doctors may use for this service. The <strong>default</strong> opens first; the others are one click away on the clerking screen.</p>
+                        <div class="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
+                            <label class="flex items-center gap-3 bg-slate-50 px-3 py-2.5 text-sm">
+                                <span class="w-5"></span>
+                                <span class="flex-1 text-slate-700">Automatic – by age (child &amp; adolescent / adult)</span>
+                                <span class="flex items-center gap-1.5 text-xs text-slate-500"><input type="radio" name="clerking_form" value="auto" class="size-4 accent-brand-700" data-form-default @checked($defaultForm === 'auto')> Default</span>
+                            </label>
+                            @foreach ($CFt::types(true) + collect($ticked)->mapWithKeys(fn ($k) => [$k => $CFt::types()[$k] ?? $k])->all() as $k => $l)
+                                <div class="flex items-center gap-3 px-3 py-2.5 text-sm has-[[data-form-tick]:checked]:bg-brand-50/60">
+                                    <input type="checkbox" id="sf_{{ $k }}" name="clerking_forms[]" value="{{ $k }}" class="size-4 accent-brand-700" data-form-tick @checked(in_array($k, $ticked, true) || $defaultForm === $k)>
+                                    <label for="sf_{{ $k }}" class="flex-1 cursor-pointer">
+                                        <span class="text-slate-800">{{ $l }}</span>
+                                        <span class="ml-1 inline-flex rounded-full px-1.5 py-0.5 align-middle text-[10px] font-medium ring-1 ring-inset {{ $CFt::style($k)[1] }}">{{ $CFt::style($k)[0] }}</span>
+                                    </label>
+                                    <label class="flex cursor-pointer items-center gap-1.5 text-xs text-slate-500"><input type="radio" name="clerking_form" value="{{ $k }}" class="size-4 accent-brand-700" data-form-default @checked($defaultForm === $k)> Default</label>
+                                </div>
                             @endforeach
-                        </select>
-                        <p class="mt-1 text-xs text-slate-500">The form doctors get when clerking a patient booked for this service. Use <em>Forensic</em> for the forensic psychiatry clinic.</p>
+                        </div>
+                        @error('clerking_form') <p class="field-error">{{ $message }}</p> @enderror
+                        @error('clerking_forms.*') <p class="field-error">{{ $message }}</p> @enderror
+                        <p class="mt-1 text-xs text-slate-500">e.g. Psychotherapy: <em>Initial psychotherapy clerking</em> (default) + <em>Session notes</em>. Use <em>Forensic</em> for the forensic psychiatry clinic.</p>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-4">

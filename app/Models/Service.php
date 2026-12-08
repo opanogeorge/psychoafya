@@ -24,7 +24,7 @@ class Service extends Model
 
     protected $fillable = [
         'name', 'slug', 'summary', 'description', 'icon', 'image_path',
-        'duration_minutes', 'fee', 'fee_note', 'payment_exempt', 'express_available', 'express_fee', 'offers_telehealth', 'clerking_form', 'is_active', 'sort_order',
+        'duration_minutes', 'fee', 'fee_note', 'payment_exempt', 'express_available', 'express_fee', 'offers_telehealth', 'clerking_form', 'clerking_forms', 'is_active', 'sort_order',
     ];
 
     protected function casts(): array
@@ -35,6 +35,7 @@ class Service extends Model
             'duration_minutes' => 'integer',
             'fee' => 'decimal:2',
             'payment_exempt' => 'boolean',
+            'clerking_forms' => 'array',
             'express_available' => 'boolean',
             'express_fee' => 'decimal:2',
             'sort_order' => 'integer',
@@ -112,5 +113,19 @@ class Service extends Model
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('sort_order')->orderBy('name');
+    }
+
+    /** Clerking forms this service offers, the default first (empty = automatic by age). */
+    public function formKeys(): array
+    {
+        $types = \App\Support\ClerkingForms::types();
+        $default = $this->clerking_form && $this->clerking_form !== 'auto' ? [$this->clerking_form] : [];
+
+        return array_values(array_filter(array_unique([...$default, ...($this->clerking_forms ?? [])]), fn ($k) => isset($types[$k])));
+    }
+
+    public function offersForm(string $key): bool
+    {
+        return in_array($key, $this->formKeys(), true);
     }
 }

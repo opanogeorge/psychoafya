@@ -55,7 +55,7 @@
                                 <li>• Adults on services set to <em>Automatic</em>{{ $auto->isNotEmpty() ? ' ('.$auto->count().' '.\Illuminate\Support\Str::plural('service', $auto->count()).')' : '' }}</li>
                             @endif
                             @foreach ($services as $svc)
-                                <li>• {{ $svc->name }}{{ $svc->is_active ? '' : ' (inactive)' }}</li>
+                                <li>• {{ $svc->name }}{{ $svc->clerking_form === $type ? ' (default)' : '' }}{{ $svc->is_active ? '' : ' (inactive)' }}</li>
                             @endforeach
                             @if ($services->isEmpty() && $type !== $CF::childDefault() && ! $isAdultDefault)
                                 <li class="text-slate-400">Not assigned to a service – doctors can still choose it on a draft.</li>

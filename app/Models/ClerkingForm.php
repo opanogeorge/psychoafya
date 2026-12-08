@@ -25,6 +25,6 @@ class ClerkingForm extends Model
     /** Patient records or services that use this form (then it can only be hidden, not deleted). */
     public function usageCount(): int
     {
-        return ClinicalRecord::where('form_type', $this->key)->count() + Service::where('clerking_form', $this->key)->count();
+        return ClinicalRecord::where('form_type', $this->key)->count() + Service::where(fn ($q) => $q->where('clerking_form', $this->key)->orWhereJsonContains('clerking_forms', $this->key))->count();
     }
 }

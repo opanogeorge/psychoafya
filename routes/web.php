@@ -154,6 +154,7 @@ Route::middleware(['auth', 'role:doctor', 'licensed'])->prefix('doctor')->name('
     Route::get('/appointments/{appointment}/clerking', [Doctor\ClinicalRecordController::class, 'edit'])->name('clerking.edit');
     Route::put('/appointments/{appointment}/clerking', [Doctor\ClinicalRecordController::class, 'update'])->name('clerking.update');
     Route::post('/appointments/{appointment}/clerking/form', [Doctor\ClinicalRecordController::class, 'switchForm'])->name('clerking.form');
+    Route::put('/appointments/{appointment}/clerking/clinic-forms', [Doctor\ClinicalRecordController::class, 'clinicForms'])->name('clerking.clinic-forms');
     Route::get('/records/{record}', [Doctor\ClinicalRecordController::class, 'show'])->name('records.show');
     Route::get('/medicine-stock', [Doctor\StockController::class, 'index'])->name('stock.index');
     Route::get('/forms', [\App\Http\Controllers\FormPreviewController::class, 'index'])->name('forms.index');

@@ -65,6 +65,8 @@ class ServiceController extends Controller
             'icon' => ['required', Rule::in(array_keys(Service::ICONS))],
             'duration_minutes' => ['nullable', 'integer', 'min:5', 'max:480'],
             'clerking_form' => ['required', Rule::in(array_keys(\App\Support\ClerkingForms::serviceChoices()))],
+            'clerking_forms' => ['nullable', 'array', 'max:20'],
+            'clerking_forms.*' => [Rule::in(array_keys(\App\Support\ClerkingForms::types()))],
             'fee' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
             'fee_note' => ['nullable', 'string', 'max:150'],
             'express_fee' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
@@ -73,6 +75,16 @@ class ServiceController extends Controller
         ]);
 
         unset($data['image']);
+
+        // Several forms: the default is always one of them; "Automatic" keeps the age-based choice.
+        $forms = array_values(array_unique($data['clerking_forms'] ?? []));
+        if ($data['clerking_form'] !== 'auto' && ! in_array($data['clerking_form'], $forms, true)) {
+            array_unshift($forms, $data['clerking_form']);
+        }
+        if ($data['clerking_form'] === 'auto' && count($forms) === 1) {
+            $data['clerking_form'] = $forms[0];   // one form ticked = it is the default
+        }
+        $data['clerking_forms'] = $forms;
 
         if ($request->boolean('remove_image') && $service?->image_path) {
             Storage::disk('public')->delete($service->image_path);

@@ -13,8 +13,8 @@ class FormPreviewController extends Controller
 {
     public function index(Request $request)
     {
-        $services = Service::orderBy('name')->get(['id', 'name', 'clerking_form', 'is_active']);
-        $usage = collect(ClerkingForms::types())->keys()->mapWithKeys(fn ($t) => [$t => $services->filter(fn ($s) => ($s->clerking_form ?: 'auto') === $t)->values()]);
+        $services = Service::orderBy('name')->get(['id', 'name', 'clerking_form', 'clerking_forms', 'is_active']);
+        $usage = collect(ClerkingForms::types())->keys()->mapWithKeys(fn ($t) => [$t => $services->filter(fn ($s) => $s->offersForm($t))->values()]);
         $auto = $services->filter(fn ($s) => ($s->clerking_form ?: 'auto') === 'auto')->values();
 
         return view('forms.index', [

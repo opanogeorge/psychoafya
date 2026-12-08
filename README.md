@@ -654,3 +654,16 @@ The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms
   * links the **Psychotherapy** service to the psychotherapy form, if it was on *Automatic*;
   * adds two bookable services: **Mental Health Screening (free)** and **Counselling** (free for registered patients; adjust the fee under Admin → Services).
 * The Plan section no longer shows *Psychological interventions* twice when the form already has that field.
+
+## v23.1 – A service can have several clerking forms
+* **Admin → Services → Edit:**
+  * tick every form doctors may use for the service, and pick one as **Default** (or *Automatic – by age*);
+  * picking a default ticks it, and unticking the default switches back to Automatic.
+* **Clerking screen:** when a service has more than one form, they show as one-click buttons ("Psychotherapy forms: Initial · Session notes"). Any other form is still in the *Other form* list.
+* **Admin → Clerking forms:** "Used for" lists every service that offers the form, marking where it is the default.
+* Migration `2026_11_17_000035_add_clerking_forms_list_to_services` adds `services.clerking_forms` (JSON) and fills it from the current form. Psychotherapy services also get *Session notes*.
+
+### v23.2 – "Clinic forms" on the clerking screen
+* Next to the form dropdown there is now a **Clinic forms** button. It opens a panel where the clinician ticks the forms that clinic (the appointment's service) uses and picks the **default**, the same as in Admin → Services.
+* The change applies to every patient booked for that clinic. Records already started keep their form.
+* Settings → Clinical forms → **Clinicians can choose a clinic’s forms** controls it (on by default). When it's off, only Admin → Services can change a clinic's forms.

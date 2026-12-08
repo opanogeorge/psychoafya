@@ -2283,3 +2283,24 @@ document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
         box.closest('form')?.dispatchEvent(new Event('input', { bubbles: true }));
     });
 })();
+
+/* ---------- Admin → Services: several clerking forms, one default ---------- */
+document.querySelectorAll('[data-service-forms]').forEach((box) => {
+    box.addEventListener('change', (e) => {
+        if (e.target.matches('[data-form-default]') && e.target.value !== 'auto') {
+            const tick = box.querySelector(`[data-form-tick][value="${CSS.escape(e.target.value)}"]`);
+            if (tick) tick.checked = true;               // the default must be one of the ticked forms
+        }
+        if (e.target.matches('[data-form-tick]') && !e.target.checked) {
+            const def = box.querySelector(`[data-form-default][value="${CSS.escape(e.target.value)}"]`);
+            if (def?.checked) box.querySelector('[data-form-default][value="auto"]').checked = true;
+        }
+    });
+});
+// Clinic forms panel on the clerking screen: close when clicking elsewhere or pressing Escape.
+document.addEventListener('click', (e) => {
+    document.querySelectorAll('[data-clinic-forms][open]').forEach((d) => { if (!d.contains(e.target)) d.removeAttribute('open'); });
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('[data-clinic-forms][open]').forEach((d) => d.removeAttribute('open'));
+});

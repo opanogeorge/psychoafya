@@ -149,10 +149,43 @@ class ClinicalRecordController extends Controller
             ->with('status', $message);
     }
 
+    /** Tick the forms this clinic (the appointment's service) uses, from the clerking screen. */
+    public function clinicForms(Request $request, Appointment $appointment)
+    {
+        $this->mine($request, $appointment);
+        $service = $appointment->service;
+        abort_unless($service && (config('psychoafia.clinical.doctors_set_clinic_forms', true) || $request->user()->can('services.manage')), 403);
+
+        $types = array_keys(ClerkingForms::types());
+        $data = $request->validate([
+            'clinic_forms' => ['nullable', 'array', 'max:20'],
+            'clinic_forms.*' => [\Illuminate\Validation\Rule::in($types)],
+            'clinic_default' => ['required', \Illuminate\Validation\Rule::in([...$types, 'auto'])],
+        ]);
+
+        $forms = array_values(array_unique($data['clinic_forms'] ?? []));
+        $default = $data['clinic_default'];
+        if ($default !== 'auto' && ! in_array($default, $forms, true)) {
+            array_unshift($forms, $default);
+        }
+        if ($default === 'auto' && count($forms) === 1) {
+            $default = $forms[0];
+        }
+        $service->update(['clerking_form' => $default, 'clerking_forms' => $forms]);
+
+        $names = collect($forms)->map(fn ($k) => ClerkingForms::style($k)[0])->implode(', ');
+
+        return back()->with('status', $service->name.' now uses: '.($names ?: 'automatic form by age').($default !== 'auto' ? ' (opens with '.ClerkingForms::style($default)[0].')' : '').'.');
+    }
+
     /** Switch a draft to another form (e.g. the patient's age was wrong or unknown). */
     public function switchForm(Request $request, Appointment $appointment)
     {
         $this->mine($request, $appointment);
+        // A form button (service's forms) wins over the "other form" dropdown.
+        if (! $request->filled('form_type') && $request->filled('form_type_other')) {
+            $request->merge(['form_type' => $request->input('form_type_other')]);
+        }
         $data = $request->validate(['form_type' => ['required', \Illuminate\Validation\Rule::in(array_keys(ClerkingForms::types()))]]);
         $record = ClinicalRecords::forAppointment($appointment);
         abort_if($record->isSigned(), 403);

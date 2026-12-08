@@ -58,19 +58,71 @@
                     <x-icon name="file-text" class="size-3.5" /> {{ (\App\Support\ClerkingForms::types()[$formType] ?? $formType) }}
                 </span>
                 @unless ($locked)
-                    <form method="POST" action="{{ route('doctor.clerking.form', $appointment) }}" class="inline-flex items-center gap-1.5" data-confirm="Switch form? Anything typed and not yet saved on this page will be lost.">
+                    @php
+                        $serviceForms = $appointment->service?->formKeys() ?? [];
+                        $otherForms = array_diff_key(\App\Support\ClerkingForms::types(true) + [$formType => $formType], array_flip($serviceForms));
+                    @endphp
+                    <form method="POST" action="{{ route('doctor.clerking.form', $appointment) }}" class="inline-flex flex-wrap items-center gap-1.5" data-confirm="Switch form? Anything typed and not yet saved on this page will be lost.">
                         @csrf
-                        <label for="switch_form" class="text-slate-500">Use another form:</label>
-                        <select id="switch_form" name="form_type" class="rounded-lg border border-slate-200 bg-white py-1 pl-2 text-xs text-slate-700" onchange="this.form.requestSubmit()">
-                            @foreach (\App\Support\ClerkingForms::types(true) + [$formType => $formType] as $k => $l)
+                        @if (count($serviceForms) > 1)
+                            <span class="text-slate-500">{{ $appointment->service->name }} forms:</span>
+                            @foreach ($serviceForms as $k)
+                                @if ($k === $formType)
+                                    <span class="rounded-full bg-slate-900 px-2.5 py-1 font-semibold text-white">{{ \App\Support\ClerkingForms::style($k)[0] }}</span>
+                                @else
+                                    <button name="form_type" value="{{ $k }}" class="rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:border-brand-300 hover:text-brand-800">{{ \App\Support\ClerkingForms::style($k)[0] }}</button>
+                                @endif
+                            @endforeach
+                        @endif
+                        <label for="switch_form" class="text-slate-500">{{ count($serviceForms) > 1 ? 'Other form:' : 'Use another form:' }}</label>
+                        <select id="switch_form" name="form_type_other" class="rounded-lg border border-slate-200 bg-white py-1 pl-2 text-xs text-slate-700" onchange="this.form.requestSubmit()">
+                            @if (count($serviceForms) > 1 && ! array_key_exists($formType, $otherForms))<option value="" selected>Choose…</option>@endif
+                            @foreach ((count($serviceForms) > 1 ? $otherForms : \App\Support\ClerkingForms::types(true) + [$formType => $formType]) as $k => $l)
                                 <option value="{{ $k }}" @selected($k === $formType)>{{ \App\Support\ClerkingForms::style($k)[0] }}</option>
                             @endforeach
                         </select>
                     </form>
-                    @if ($suggested !== $formType)
+                    @if ($suggested !== $formType && ! in_array($formType, $serviceForms, true))
                         <span class="text-amber-700">· {{ $appointment->service?->clerking_form && $appointment->service->clerking_form !== 'auto' ? 'This service uses' : 'Age suggests' }} the {{ strtolower(\App\Support\ClerkingForms::style($suggested)[0]) }} form</span>
                     @endif
                 @endunless
+                @if ($appointment->service && (config('psychoafia.clinical.doctors_set_clinic_forms', true) || auth()->user()->can('services.manage')))
+                    @php
+                        $CFc = \App\Support\ClerkingForms::class;
+                        $clinic = $appointment->service;
+                        $clinicForms = $clinic->formKeys();
+                        $clinicDefault = $clinic->clerking_form ?: 'auto';
+                    @endphp
+                    <details class="relative" data-clinic-forms>
+                        <summary class="inline-flex cursor-pointer list-none items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 font-medium text-slate-600 hover:border-brand-300 hover:text-brand-800 [&::-webkit-details-marker]:hidden">
+                            <x-icon name="settings" class="size-3.5" /> Clinic forms <span class="rounded-full bg-slate-100 px-1.5 text-[10px] text-slate-600">{{ count($clinicForms) ?: 'auto' }}</span>
+                        </summary>
+                        <form method="POST" action="{{ route('doctor.clerking.clinic-forms', $appointment) }}" class="absolute left-0 z-30 mt-2 w-[min(28rem,90vw)] rounded-2xl border border-slate-200 bg-white p-4 text-sm shadow-xl" data-service-forms>
+                            @csrf @method('PUT')
+                            <p class="font-semibold text-slate-900">Forms for {{ $clinic->name }}</p>
+                            <p class="mt-0.5 text-xs text-slate-500">Tick the forms this clinic uses. The <strong>default</strong> opens first for every patient booked here; the others show as buttons above.</p>
+                            <div class="mt-3 max-h-80 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
+                                <label class="flex items-center gap-3 bg-slate-50 px-3 py-2 text-xs">
+                                    <span class="w-4"></span>
+                                    <span class="flex-1 text-slate-700">Automatic – by age</span>
+                                    <span class="flex items-center gap-1 text-slate-500"><input type="radio" name="clinic_default" value="auto" class="size-3.5 accent-brand-700" data-form-default @checked($clinicDefault === 'auto')> Default</span>
+                                </label>
+                                @foreach ($CFc::types(true) as $k => $l)
+                                    <div class="flex items-center gap-3 px-3 py-2 text-xs has-[[data-form-tick]:checked]:bg-brand-50/60">
+                                        <input type="checkbox" id="cf_{{ $k }}" name="clinic_forms[]" value="{{ $k }}" class="size-4 accent-brand-700" data-form-tick @checked(in_array($k, $clinicForms, true))>
+                                        <label for="cf_{{ $k }}" class="flex-1 cursor-pointer text-slate-800">{{ $l }}</label>
+                                        <label class="flex cursor-pointer items-center gap-1 text-slate-500"><input type="radio" name="clinic_default" value="{{ $k }}" class="size-3.5 accent-brand-700" data-form-default @checked($clinicDefault === $k)> Default</label>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <p class="mt-2 text-[11px] text-slate-500">Applies to all patients booked for {{ $clinic->name }}, not just this one. Records already started keep their form.</p>
+                            <div class="mt-3 flex justify-end gap-2">
+                                <button type="button" class="btn-secondary btn-sm" onclick="this.closest('details').removeAttribute('open')">Cancel</button>
+                                <button class="btn-primary btn-sm">Save clinic forms</button>
+                            </div>
+                        </form>
+                    </details>
+                @endif
             </div>
         </div>
         <div class="text-right text-sm">
