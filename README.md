@@ -620,3 +620,17 @@ Every message below is now sent by **both email and SMS**.
 * **To the prescriber and the clinic:** the pharmacy can't supply it.
 
 A pharmacy without its own alert email gets emails at its sign-in email. SMS only goes out when SMS is set up under Settings → SMS.
+
+## v22 – Consent to assessment & treatment, confirmed by a one-time code (SMS + email)
+* On the booking form, below the privacy-notice tick box, there is a new tick box: **“I consent to assessment and treatment…”**. It mentions confidentiality and its limits, and that consent can be withdrawn.
+* Ticking it opens **Confirm your consent**:
+  * **Send code** sends a 6-digit code by **SMS to the phone number and by email**, if an email was given.
+  * The patient types the code, and it is checked automatically once 6 digits are in.
+  * Codes expire after 10 minutes. There are 5 tries per code, a 60-second wait between codes, and requests are rate-limited.
+  * Changing the phone number after verifying needs a new code.
+  * Without JavaScript, the code can be typed and checked when the form is sent.
+* The booking can't be sent until consent is confirmed.
+* The appointment saves `treatment_consent_at`, `consent_verified_at` and `consent_verified_via` (masked destinations, e.g. “SMS to 0712•••678 + email to ge•••@x.com”). These show on the admin and doctor appointment pages. Bookings with no recorded consent show a reminder to take consent at the visit.
+* The code is **never stored in the notification log**: it shows as ••••••.
+* Settings → Booking & accounts → **Consent to treatment confirmed by code** turns it on or off.
+* Migration `2026_11_17_000033_add_treatment_consent_to_appointments`.

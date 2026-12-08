@@ -367,4 +367,8 @@ Route::middleware(['auth', 'role:pharmacy'])->prefix('pharmacy')->name('pharmacy
     Route::put('/details', [\App\Http\Controllers\Pharmacy\PortalController::class, 'updateProfile'])->name('details.update');
 });
 
+// Booking form: consent to treatment confirmed with a one-time code (SMS + email)
+Route::post('/consent/code', [\App\Http\Controllers\ConsentOtpController::class, 'send'])->middleware('throttle:6,10')->name('consent.otp.send');
+Route::post('/consent/code/verify', [\App\Http\Controllers\ConsentOtpController::class, 'verify'])->middleware('throttle:20,10')->name('consent.otp.verify');
+
 Route::get('/prescriptions/{prescription}/print', [\App\Http\Controllers\PrescriptionController::class, 'printAuth'])->middleware('auth')->name('rx.print.auth');

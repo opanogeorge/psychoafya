@@ -2127,3 +2127,101 @@ document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
         }
     }, 1000);
 })();
+
+/* ---------- Booking: consent to treatment confirmed with a one-time code (SMS + email) ---------- */
+(() => {
+    const box = document.querySelector('[data-consent-otp]');
+    const tick = document.querySelector('[data-consent-box]');
+    if (!box || !tick) return;
+    const form = box.closest('form');
+    const $ = (s) => box.querySelector(s);
+    const sendBtn = $('[data-otp-send]'), verifyBtn = $('[data-otp-verify]'), codeIn = $('[data-otp-code]'), msg = $('[data-otp-msg]');
+    const field = (n) => form.querySelector(`[name="${n}"]`)?.value?.trim() || '';
+    let timer = null;
+
+    const say = (text, tone = 'muted') => {
+        msg.textContent = text;
+        msg.className = 'mt-2 text-xs ' + ({ ok: 'text-emerald-700', err: 'text-rose-700' }[tone] || 'text-slate-600');
+    };
+    const post = async (url, body) => {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': field('_token'), 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify(body),
+        });
+        let data = {};
+        try { data = await res.json(); } catch (e) { /* ignore */ }
+        if (res.status === 419) data.message = 'This page has been open too long. Please refresh the page and try again.';
+        if (res.status === 429) data.message = 'Too many tries. Please wait a few minutes and try again.';
+        const firstError = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+        return { ok: res.ok && data.ok !== false, message: firstError || data.message || 'Something went wrong. Please try again.', wait: data.wait };
+    };
+    const countdown = (secs) => {
+        clearInterval(timer);
+        sendBtn.disabled = true;
+        const tickDown = () => {
+            if (secs <= 0) { clearInterval(timer); sendBtn.disabled = false; sendBtn.textContent = 'Send a new code'; return; }
+            sendBtn.textContent = `Resend in ${secs--}s`;
+        };
+        tickDown();
+        timer = setInterval(tickDown, 1000);
+    };
+    const done = (text) => {
+        box.dataset.verified = '1';
+        $('[data-otp-steps]').classList.add('hidden');
+        const d = $('[data-otp-done]');
+        d.classList.remove('hidden');
+        d.lastChild.textContent = ' ' + (text || 'Consent confirmed');
+    };
+
+    tick.addEventListener('change', () => {
+        box.classList.toggle('hidden', !tick.checked);
+        if (tick.checked && !box.dataset.verified) setTimeout(() => sendBtn.focus(), 50);
+    });
+
+    // A changed phone number needs a new code.
+    form.querySelector('[name="phone"]')?.addEventListener('change', () => {
+        if (!box.dataset.verified) return;
+        box.dataset.verified = '';
+        $('[data-otp-done]').classList.add('hidden');
+        $('[data-otp-steps]').classList.remove('hidden');
+        say('You changed your phone number – please send a new code.');
+    });
+
+    sendBtn.addEventListener('click', async () => {
+        if (!field('phone')) { say('Enter your phone number above first.', 'err'); form.querySelector('[name="phone"]')?.focus(); return; }
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Sending…';
+        const r = await post(box.dataset.sendUrl, { phone: field('phone'), email: field('email'), full_name: field('full_name') });
+        say(r.message, r.ok ? 'ok' : 'err');
+        if (r.ok) { countdown(60); codeIn.focus(); }
+        else if (r.wait) countdown(r.wait);
+        else { sendBtn.disabled = false; sendBtn.textContent = 'Send code'; }
+    });
+
+    const verify = async () => {
+        const code = codeIn.value.replace(/\D/g, '');
+        if (code.length !== 6) { say('Enter the 6-digit code.', 'err'); codeIn.focus(); return; }
+        verifyBtn.disabled = true;
+        const r = await post(box.dataset.verifyUrl, { code, phone: field('phone') });
+        verifyBtn.disabled = false;
+        if (r.ok) done(r.message); else { say(r.message, 'err'); codeIn.select(); }
+    };
+    verifyBtn.addEventListener('click', verify);
+    codeIn.addEventListener('input', () => {
+        codeIn.value = codeIn.value.replace(/\D/g, '').slice(0, 6);
+        if (codeIn.value.length === 6) verify();
+    });
+    codeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); verify(); } });
+
+    // Don't let the form go without the code (the server checks again anyway).
+    form.addEventListener('submit', (e) => {
+        if (tick.checked && !box.dataset.verified && codeIn.value.replace(/\D/g, '').length !== 6) {
+            e.preventDefault();
+            box.classList.remove('hidden');
+            say('Please confirm your consent with the code we send to your phone and email.', 'err');
+            box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            form.querySelectorAll('[data-loading-text]').forEach((b) => { b.disabled = false; });
+        }
+    });
+})();

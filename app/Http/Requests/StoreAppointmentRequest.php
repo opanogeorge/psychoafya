@@ -42,6 +42,8 @@ class StoreAppointmentRequest extends FormRequest
             'is_express' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'consent' => ['accepted'],
+            'treatment_consent' => [\App\Services\ConsentOtp::enabled() ? 'accepted' : 'nullable'],
+            'consent_code' => ['nullable', 'string', 'max:10'],
         ];
     }
 
@@ -55,6 +57,7 @@ class StoreAppointmentRequest extends FormRequest
             'mode.in' => 'Video consultations are not available at the moment. Please choose an in-person visit or call us.',
             'remote_location.required' => 'Please tell us where you will be during the video session (e.g. town and area). We only use this in an emergency.',
             'telehealth_consent.accepted_if' => 'Please confirm you agree to have your consultation by video.',
+            'treatment_consent.accepted' => 'Please tick that you consent to assessment and treatment.',
         ];
     }
 
@@ -62,6 +65,25 @@ class StoreAppointmentRequest extends FormRequest
     public function after(): array
     {
         return [
+            // Consent to treatment must be confirmed with the code sent by SMS / email.
+            function (Validator $validator) {
+                if (! \App\Services\ConsentOtp::enabled() || ! $this->boolean('treatment_consent') || $validator->errors()->has('phone')) {
+                    return;
+                }
+                if (\App\Services\ConsentOtp::verifiedFor($this->input('phone'))) {
+                    return;
+                }
+                if ($this->filled('consent_code')) {
+                    $r = \App\Services\ConsentOtp::verify((string) $this->input('consent_code'), (string) $this->input('phone'));
+                    if ($r['ok']) {
+                        return;
+                    }
+                    $validator->errors()->add('consent_code', $r['message']);
+
+                    return;
+                }
+                $validator->errors()->add('consent_code', 'Please confirm your consent with the 6-digit code we send to your phone and email (tap “Send code”).');
+            },
             // Clinic days, sessions and capacity (Admin → Clinic schedule).
             function (Validator $validator) {
                 if ($validator->errors()->hasAny(['preferred_date', 'preferred_time', 'mode'])) {

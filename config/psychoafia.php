@@ -78,6 +78,7 @@ return [
         'allow_guest' => true,
         'max_days_ahead' => 180,
         'notice' => null,   // optional message shown at the top of the booking form
+        'consent_otp' => true, // patient consents to assessment & treatment and confirms with a code sent by SMS + email
     ],
 
     'registration' => [

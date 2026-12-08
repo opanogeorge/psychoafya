@@ -78,7 +78,15 @@
                     @if ($appointment->status === 'cancelled' && $appointment->cancellation_reason)
                         <div class="sm:col-span-2"><dt class="text-slate-500">Cancellation</dt><dd class="font-medium text-slate-900">{{ $appointment->cancellation_reason }} · {{ $appointment->cancelled_at?->format('j M Y, g:i a') }}</dd></div>
                     @endif
-                    <div class="sm:col-span-2 text-xs text-slate-400">Consent recorded {{ $appointment->consent_at?->format('j M Y, g:i a') }}</div>
+                    <div class="sm:col-span-2 text-xs text-slate-400">Privacy consent recorded {{ $appointment->consent_at?->format('j M Y, g:i a') }}
+                        @if ($appointment->consent_verified_at)
+                            <span class="mt-1 flex items-center gap-1 text-emerald-700"><x-icon name="check" class="size-3.5" /> Consent to assessment &amp; treatment confirmed by code {{ $appointment->consent_verified_at->format('j M Y, g:i a') }} ({{ $appointment->consent_verified_via }})</span>
+                        @elseif ($appointment->treatment_consent_at)
+                            <span class="mt-1 block text-slate-500">Consent to assessment &amp; treatment ticked {{ $appointment->treatment_consent_at->format('j M Y, g:i a') }} (not confirmed by code)</span>
+                        @elseif (\App\Services\ConsentOtp::enabled())
+                            <span class="mt-1 block text-amber-700">No consent to treatment recorded – take verbal or written consent at the visit.</span>
+                        @endif
+                    </div>
                 </dl>
             </section>
 

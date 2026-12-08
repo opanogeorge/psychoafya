@@ -250,6 +250,32 @@ class Notifier
         }
     }
 
+    /** SMS containing a one-time code: the log keeps $logText (code masked), never the code itself. */
+    public static function smsSecret(string $to, string $message, string $logText, string $event): bool
+    {
+        $result = Sms::send($to, $message);
+        self::log('sms', $event, Sms::normalize($to) ?? $to, null, $logText, $result['status'], $result['error'], null);
+
+        return $result['ok'];
+    }
+
+    /** Email containing a one-time code: the log keeps $logText (code masked). */
+    public static function emailSecret(string $to, string $subject, string $body, string $logText, string $event): bool
+    {
+        try {
+            Mail::send('emails.message', ['subject' => $subject, 'body' => $body, 'actionUrl' => null, 'actionText' => null, 'table' => null],
+                fn ($m) => $m->to($to)->subject($subject));
+            self::log('email', $event, $to, $subject, $logText, MailSettings::isLive() ? 'sent' : 'logged', null, null);
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning("Email to {$to} failed: ".$e->getMessage());
+            self::log('email', $event, $to, $subject, $logText, 'failed', $e->getMessage(), null);
+
+            return false;
+        }
+    }
+
     public static function sms(string $to, string $message, string $event, ?Appointment $appointment = null): bool
     {
         $result = Sms::send($to, $message);

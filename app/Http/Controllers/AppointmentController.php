@@ -97,7 +97,12 @@ class AppointmentController extends Controller
             'overbooked' => $check['overbooked'],
             'is_express' => $express,
             'express_fee' => $expressFee,
-            ...$request->safe()->except(['consent', 'telehealth_consent']),
+            ...$request->safe()->except(['consent', 'telehealth_consent', 'treatment_consent', 'consent_code']),
+            ...(($cv = \App\Services\ConsentOtp::verifiedFor($request->input('phone'))) ? [
+                'treatment_consent_at' => now(),
+                'consent_verified_at' => \Illuminate\Support\Carbon::createFromTimestamp($cv['at']),
+                'consent_verified_via' => mb_substr($cv['via'], 0, 150),
+            ] : ['treatment_consent_at' => $request->boolean('treatment_consent') ? now() : null]),
             'telehealth_consent_at' => $request->input('mode') === 'telepsychiatry' ? now() : null,
             'remote_location' => $request->input('mode') === 'telepsychiatry' ? $request->input('remote_location') : null,
             'user_id' => $user?->isPatient() ? $user->id : null,
@@ -108,6 +113,8 @@ class AppointmentController extends Controller
             'doctor_id' => $doctorId ?: null,
             ]);
         });
+
+        \App\Services\ConsentOtp::forget(); // one code, one booking
 
         // Fill a missing date of birth / sex on the patient's profile from the booking.
         if ($user?->isPatient()) {

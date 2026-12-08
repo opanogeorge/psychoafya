@@ -18,7 +18,7 @@ class Appointment extends Model
     protected $fillable = [
         'service_id', 'user_id', 'doctor_id', 'full_name', 'phone', 'email', 'date_of_birth', 'gender', 'mode',
         'preferred_date', 'preferred_time', 'overbooked', 'is_first_visit', 'notes',
-        'consent_at', 'status', 'confirmed_for', 'admin_notes', 'doctor_notes',
+        'consent_at', 'treatment_consent_at', 'consent_verified_at', 'consent_verified_via', 'status', 'confirmed_for', 'admin_notes', 'doctor_notes',
         'cancelled_at', 'cancellation_reason', 'ip_address',
         'meeting_provider', 'meeting_id', 'meeting_join_url', 'meeting_start_url', 'meeting_password', 'meeting_error',
         'remote_location', 'telehealth_consent_at',
@@ -35,6 +35,8 @@ class Appointment extends Model
             'preferred_date' => 'date',
             'confirmed_for' => 'datetime',
             'consent_at' => 'datetime',
+            'treatment_consent_at' => 'datetime',
+            'consent_verified_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'telehealth_consent_at' => 'datetime',
             'amount_due' => 'decimal:2',

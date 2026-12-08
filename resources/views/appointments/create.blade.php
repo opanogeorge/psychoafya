@@ -258,6 +258,35 @@
                     </label>
                     @error('consent') <p class="field-error">{{ $message }}</p> @enderror
 
+                    @if (\App\Services\ConsentOtp::enabled())
+                        @php $consentDone = \App\Services\ConsentOtp::verifiedFor(old('phone', $prefill['phone'] ?? auth()->user()?->phone)); @endphp
+                        <label class="mt-4 flex items-start gap-3 text-sm text-slate-700">
+                            <input type="checkbox" name="treatment_consent" value="1" class="mt-0.5 size-4 accent-brand-700" data-consent-box @checked(old('treatment_consent'))>
+                            <span>I consent to assessment and treatment by {{ config('psychoafia.name') }} clinicians. I understand that what I share is kept confidential, except where someone’s safety is at serious risk or the law requires it, and that I can withdraw my consent at any time.</span>
+                        </label>
+                        @error('treatment_consent') <p class="field-error">{{ $message }}</p> @enderror
+
+                        <div class="mt-4 rounded-2xl border border-brand-200 bg-brand-50/60 p-4 sm:p-5 {{ old('treatment_consent') || $errors->has('consent_code') ? '' : 'hidden' }}"
+                             data-consent-otp data-send-url="{{ route('consent.otp.send') }}" data-verify-url="{{ route('consent.otp.verify') }}" data-verified="{{ $consentDone ? '1' : '' }}">
+                            <div data-otp-done class="{{ $consentDone ? '' : 'hidden' }} flex items-center gap-2 text-sm font-medium text-emerald-700">
+                                <span class="grid size-6 place-items-center rounded-full bg-emerald-500 text-white"><x-icon name="check" class="size-3.5" /></span>
+                                Consent confirmed{{ $consentDone ? ' ('.$consentDone['via'].')' : '' }}
+                            </div>
+                            <div data-otp-steps class="{{ $consentDone ? 'hidden' : '' }}">
+                                <p class="text-sm font-semibold text-slate-900">Confirm your consent</p>
+                                <p class="mt-0.5 text-xs text-slate-600">We’ll send a 6-digit code by SMS to the phone number above and to your email (if given). Enter it here to confirm it’s really you.</p>
+                                <div class="mt-3 flex flex-wrap items-center gap-2">
+                                    <button type="button" class="btn-secondary btn-sm" data-otp-send>Send code</button>
+                                    <input type="text" name="consent_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"
+                                           class="input w-36 py-2 text-center font-mono text-lg tracking-[0.35em] @error('consent_code') input-error @enderror" placeholder="••••••" data-otp-code aria-label="Consent code">
+                                    <button type="button" class="btn-primary btn-sm" data-otp-verify>Confirm</button>
+                                </div>
+                                <p class="mt-2 text-xs text-slate-600" data-otp-msg role="status" aria-live="polite"></p>
+                                @error('consent_code') <p class="field-error">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                    @endif
+
                     <button type="submit" class="btn-primary mt-6 w-full py-3.5 text-base sm:w-auto sm:px-8" data-loading-text="Sending…">
                         Send request <x-icon name="arrow-right" class="size-4" />
                     </button>

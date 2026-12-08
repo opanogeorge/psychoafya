@@ -37,6 +37,11 @@
                             @if ($pp?->gender) · {{ $pp->gender }} @endif
                             @if ($appointment->patient) · <span class="text-brand-700">Has patient account</span> @endif
                         </p>
+                        @if ($appointment->consent_verified_at)
+                            <p class="mt-1 flex items-center gap-1 text-xs font-medium text-emerald-700"><x-icon name="check" class="size-3.5" /> Consented to assessment &amp; treatment (confirmed by code, {{ $appointment->consent_verified_at->format('j M Y') }})</p>
+                        @elseif (\App\Services\ConsentOtp::enabled() && ! $appointment->treatment_consent_at)
+                            <p class="mt-1 text-xs font-medium text-amber-700">No consent to treatment on record – take consent at the start of the visit.</p>
+                        @endif
                     </div>
                     <x-status-pill :appointment="$appointment" class="text-sm" />
                 </div>

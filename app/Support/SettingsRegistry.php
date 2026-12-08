@@ -103,6 +103,7 @@ class SettingsRegistry
                         'booking.enabled' => self::f('toggle', 'Accept online booking requests', 'boolean', 'When off, the booking page asks people to call instead.'),
                         'booking.allow_guest' => self::f('toggle', 'Allow booking without an account', 'boolean', 'When off, patients must log in or register first.'),
                         'booking.max_days_ahead' => self::f('number', 'How far ahead can people book (days)', 'required|integer|min:1|max:365'),
+                        'booking.consent_otp' => self::f('toggle', 'Consent to treatment confirmed by code', 'boolean', 'Patients tick “I consent to assessment and treatment” and enter a 6-digit code sent to their phone (SMS) and email before the booking is sent.'),
                         'booking.notice' => self::f('textarea', 'Notice on booking page', 'nullable|string|max:400', 'Optional, e.g. holiday closures.', wide: true),
                     ],
                     'Accounts' => [
