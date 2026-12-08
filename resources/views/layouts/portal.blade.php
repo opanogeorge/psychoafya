@@ -39,6 +39,7 @@
                 ['Settings', 'admin.settings.edit', ['__first'], 'settings:', 'settings', null],
                 ['Staff users', 'admin.staff.index', [], 'admin.staff.*', 'users', null],
                 ['Roles & permissions', 'admin.roles.index', [], 'admin.roles.*', 'shield-check', null],
+                ['Audit trail', 'admin.audit.index', [], 'admin.audit.*', 'eye', null],
             ],
         ],
         'doctor' => [

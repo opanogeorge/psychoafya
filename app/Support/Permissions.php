@@ -65,6 +65,7 @@ class Permissions
             ],
             'Users & access' => [
                 'users.manage' => ['Manage staff & roles', 'Add staff users and change roles and permissions. Effectively full control.'],
+                'audit.view' => ['View the audit trail', 'See who opened, changed, printed or sent each patient’s record, with day and time, and export it.'],
             ],
         ];
     }

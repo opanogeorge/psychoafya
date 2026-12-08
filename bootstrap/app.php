@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Safaricom posts payment results here without a CSRF token.
         $middleware->validateCsrfTokens(except: ['payments/mpesa/callback/*']);
 
+        // Audit trail: who opened a patient's record, and when.
+        $middleware->appendToGroup('web', \App\Http\Middleware\AuditRecordAccess::class);
+
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
             'licensed' => \App\Http\Middleware\EnsureDoctorLicensed::class,

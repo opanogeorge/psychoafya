@@ -197,6 +197,7 @@
                 <button class="btn-danger btn-sm mt-4"><x-icon name="trash" class="size-4" /> Delete appointment</button>
             </form>
             @endcan
+            @include('admin.audit.recent', ['filter' => ['appointment' => $appointment->id], 'where' => fn ($q) => $q->where('appointment_id', $appointment->id)])
         </div>
     </div>
 @endsection

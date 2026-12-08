@@ -296,6 +296,9 @@ Route::middleware(['auth', 'role:admin,staff'])->prefix('admin')->name('admin.')
     Route::patch('/doctors/{doctor}/status', [Admin\DoctorController::class, 'updateStatus'])->middleware('can:doctors.approve')->name('doctors.status');
 
     // Patients
+    Route::get('/audit', [Admin\AuditTrailController::class, 'index'])->middleware('can:audit.view')->name('audit.index');
+    Route::get('/audit/export', [Admin\AuditTrailController::class, 'export'])->middleware('can:audit.view')->name('audit.export');
+
     Route::get('/patients', [Admin\PatientController::class, 'index'])->middleware('can:patients.view')->name('patients.index');
     Route::get('/patients/{patient}', [Admin\PatientController::class, 'show'])->middleware('can:patients.view')->name('patients.show');
     Route::patch('/patients/{patient}/status', [Admin\PatientController::class, 'updateStatus'])->middleware('can:patients.manage')->name('patients.status');

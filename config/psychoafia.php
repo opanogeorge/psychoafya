@@ -104,6 +104,10 @@ return [
         'valid_days' => 30,             // a one-time prescription can be dispensed within this many days
     ],
 
+    'audit' => [
+        'enabled' => true,              // record who opens / changes / prints patient records (Admin → Audit trail)
+    ],
+
     'pharmacies' => [
         'enabled' => true,              // send prescriptions to registered partner pharmacies
         'applications_open' => true,    // pharmacies can apply to join at /pharmacies/join

@@ -37,6 +37,8 @@
 
             @include('admin.partials.email-status', ['account' => $patient, 'permission' => 'patients.manage'])
 
+            @include('admin.audit.recent', ['filter' => ['patient_id' => $patient->id], 'where' => fn ($q) => $q->where('patient_id', $patient->id)->orWhere('patient_phone', \App\Services\Sms::normalize($patient->phone) ?? '__none__')])
+
             @can('patients.manage')
             <form method="POST" action="{{ route('admin.patients.status', $patient) }}" class="card p-6"
                   data-confirm="{{ $patient->status === 'active' ? 'Suspend this account? The patient will not be able to sign in.' : 'Re-activate this account?' }}">

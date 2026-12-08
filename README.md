@@ -667,3 +667,21 @@ The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms
 * Next to the form dropdown there is now a **Clinic forms** button. It opens a panel where the clinician ticks the forms that clinic (the appointment's service) uses and picks the **default**, the same as in Admin → Services.
 * The change applies to every patient booked for that clinic. Records already started keep their form.
 * Settings → Clinical forms → **Clinicians can choose a clinic’s forms** controls it (on by default). When it's off, only Admin → Services can change a clinic's forms.
+
+## v24 – Audit trail: who accessed patient records (day & time)
+* **Admin → Administration → Audit trail** has a new permission, `audit.view` ("View the audit trail"). Super admins have it automatically.
+* An entry is written every time someone **opens, changes, signs, prints or sends** a patient's record, including:
+  * appointment pages (admin, doctor and the patient's own portal), the clerking record, the clinical record, triage and the care plan;
+  * the patient profile;
+  * prescriptions (printing, sending to a pharmacy, and the partner pharmacy's view and dispensing).
+* Each entry stores:
+  * the **day and time** (to the second);
+  * the user, a name and role snapshot (kept even if the account is deleted);
+  * the action and area;
+  * the patient's name and phone and the appointment reference or prescription code;
+  * the IP address and browser.
+* Reloading the same page within 2 minutes counts once. Changes, signing, printing and sending are always recorded.
+* **Filters:** patient (name, phone or reference), staff member, action, area and date range. **Export CSV**, and the export itself is recorded.
+* **"Who accessed this record"** shows the last 8 entries, with a link to the full trail, on the admin appointment page and the patient page. Only people with `audit.view` see it.
+* Entries **can't be edited or deleted** from the application.
+* Migration `2026_11_17_000036_create_record_access_logs`. To switch logging off (not recommended), set `psychoafia.audit.enabled`.
