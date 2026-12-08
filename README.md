@@ -685,3 +685,10 @@ The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms
 * **"Who accessed this record"** shows the last 8 entries, with a link to the full trail, on the admin appointment page and the patient page. Only people with `audit.view` see it.
 * Entries **can't be edited or deleted** from the application.
 * Migration `2026_11_17_000036_create_record_access_logs`. To switch logging off (not recommended), set `psychoafia.audit.enabled`.
+
+### v24.1 – Audit trail also records system changes
+* Every change by a signed-in user is now recorded, as well as patient records. That covers services, clerking forms, settings, staff and roles, doctors, the clinic schedule, medicines and stock, pharmacies, messages and so on. Each entry has **who, what (e.g. "Service: Psychotherapy"), the action (Added / Changed / Deleted) and the day and time**.
+* More patient actions are recorded: the doctor's **clinic queue** (call, check-in, finish, requeue) and **payments** (cash, M-Pesa requests, adjustments).
+* Failed attempts (a form sent back with errors) are no longer recorded as changes.
+* Audit trail tabs: **Everything · Patient records · System changes**. The CSV has a "What was changed" column.
+* Migration `2026_11_17_000037_add_subject_to_record_access_logs`.

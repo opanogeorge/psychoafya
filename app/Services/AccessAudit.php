@@ -35,8 +35,18 @@ class AccessAudit
         'rx.withdraw' => 'Prescription – send to pharmacy',
         'rx.print' => 'Prescription',
         'pharmacy.prescriptions.' => 'Prescription (partner pharmacy)',
+        'doctor.queue.' => 'Clinic queue',
+        'admin.queue.' => 'Clinic queue',
+        'admin.payments.' => 'Payment',
         'patient.appointments.plan' => 'Care plan (patient portal)',
         'patient.appointments.' => 'Appointment (patient portal)',
+    ];
+
+    /** Changes that are never recorded as system changes (sign-in, public forms, one-time codes, connection tests…). */
+    public const SKIP = [
+        'login', 'login.attempt', 'logout', 'register', 'register.store', 'register.doctor.store', 'password.', 'verification.',
+        'consent.otp.', 'appointments.store', 'appointments.pay.', 'payments.mpesa.callback', 'contact', 'pharmacies.apply.',
+        'admin.settings.test-', 'patient.screening.', 'patient.appointments.pay.', 'admin.audit.',
     ];
 
     /** Seconds within which repeat views of the same page by the same person count once. */
@@ -68,13 +78,27 @@ class AccessAudit
         }
         $route = $request->route();
         $name = $route?->getName();
+
+        // A failed form (validation errors) changed nothing.
+        if (! $request->isMethodSafe() && $request->hasSession() && $request->session()->has('errors')) {
+            return;
+        }
+
         if (! ($area = self::areaFor($name))) {
+            if (! $request->isMethodSafe() && $name && ! self::skipped($name)) {
+                self::system($request, $user, $name);
+            }
+
             return;
         }
 
         try {
             $who = self::resolve($route->parameters());
             if (! $who) {
+                if (! $request->isMethodSafe() && ! self::skipped($name)) {
+                    self::system($request, $user, $name);
+                }
+
                 return;
             }
 
@@ -100,6 +124,53 @@ class AccessAudit
             ]);
         } catch (\Throwable $e) {
             Log::warning('Audit trail entry failed: '.$e->getMessage()); // never break the page
+        }
+    }
+
+    public static function skipped(string $name): bool
+    {
+        foreach (self::SKIP as $p) {
+            if ($name === rtrim($p, '.-') || (str_ends_with($p, '.') || str_ends_with($p, '-')) && str_starts_with($name, $p)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Any other change made by a signed-in user: services, forms, settings, staff, schedule, stock… */
+    private static function system(Request $request, User $user, string $name): void
+    {
+        try {
+            $parts = explode('.', $name);
+            $last = end($parts);
+            $action = match (true) {
+                in_array($last, ['store', 'create', 'duplicate'], true) || str_ends_with($last, 'store') => 'create',
+                in_array($last, ['destroy', 'delete', 'remove'], true) || str_contains($last, 'destroy') || $request->isMethod('delete') => 'delete',
+                default => 'update',
+            };
+            $areaParts = array_values(array_filter($parts, fn ($p) => ! in_array($p, ['admin', 'doctor', 'pharmacy', 'patient', 'store', 'update', 'destroy', 'index'], true)));
+            $area = \Illuminate\Support\Str::headline(implode(' ', array_slice($areaParts, 0, 2)) ?: $name);
+
+            $subject = collect($request->route()->parameters())->map(function ($v, $k) {
+                if ($v instanceof \Illuminate\Database\Eloquent\Model) {
+                    $label = $v->name ?? $v->title ?? $v->label ?? $v->reference ?? $v->code ?? $v->key ?? ('#'.$v->getKey());
+
+                    return \Illuminate\Support\Str::headline(class_basename($v)).': '.$label;
+                }
+
+                return is_scalar($v) ? \Illuminate\Support\Str::headline($k).': '.$v : null;
+            })->filter()->implode(' · ');
+
+            RecordAccessLog::create([
+                'user_id' => $user->id, 'user_name' => $user->name, 'user_role' => $user->role,
+                'action' => $action, 'area' => Str::limit($area, 80, ''), 'route' => $name,
+                'subject' => Str::limit($subject ?: null, 190, '') ?: null,
+                'is_patient_record' => false,
+                'ip_address' => $request->ip(), 'user_agent' => Str::limit((string) $request->userAgent(), 250, ''),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Audit trail entry failed: '.$e->getMessage());
         }
     }
 

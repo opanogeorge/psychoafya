@@ -8,19 +8,30 @@
 
 @section('content')
     <div class="max-w-7xl space-y-5">
-        <div class="grid gap-4 sm:grid-cols-3">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div class="card p-5">
-                <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Record accesses today</p>
+                <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Patient-record accesses today</p>
                 <p class="mt-2 text-3xl font-semibold text-slate-900">{{ number_format($today) }}</p>
+            </div>
+            <div class="card p-5">
+                <p class="text-xs font-medium uppercase tracking-wide text-slate-500">System changes today</p>
+                <p class="mt-2 text-3xl font-semibold text-slate-900">{{ number_format($changesToday) }}</p>
             </div>
             <div class="card p-5">
                 <p class="text-xs font-medium uppercase tracking-wide text-slate-500">People who accessed records today</p>
                 <p class="mt-2 text-3xl font-semibold text-slate-900">{{ number_format($people) }}</p>
             </div>
             <div class="card p-5 text-sm text-slate-600">
-                Every time someone opens, changes, signs, prints or sends a patient’s record it is recorded here with the day and time. Entries can’t be edited or deleted.
+                Every time someone opens, changes, signs, prints or sends a patient’s record – and every change to services, forms, settings, staff, stock and so on – is recorded here with the day and time. Entries can’t be edited or deleted.
             </div>
         </div>
+
+        <nav class="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 text-sm w-fit">
+            @foreach (['all' => 'Everything', 'patients' => 'Patient records', 'system' => 'System changes'] as $k => $l)
+                <a href="{{ route('admin.audit.index', array_merge(request()->except('page', 'scope'), $k === 'all' ? [] : ['scope' => $k])) }}"
+                   class="rounded-lg px-3 py-1.5 font-medium {{ request('scope', 'all') === $k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">{{ $l }}</a>
+            @endforeach
+        </nav>
 
         <form method="GET" class="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_1fr_auto] lg:items-end">
             <div><label class="label" for="patient">Patient</label><input id="patient" name="patient" value="{{ request('patient') }}" class="input" placeholder="Name, phone or reference"></div>
@@ -51,7 +62,7 @@
                 <button class="btn-primary">Filter</button>
                 @if (request()->query())<a href="{{ route('admin.audit.index') }}" class="btn-secondary">Clear</a>@endif
             </div>
-            @foreach (['patient_id', 'appointment'] as $hidden)
+            @foreach (['patient_id', 'appointment', 'scope'] as $hidden)
                 @if (request($hidden))<input type="hidden" name="{{ $hidden }}" value="{{ request($hidden) }}">@endif
             @endforeach
         </form>
@@ -68,7 +79,7 @@
                             <th class="px-5 py-3 font-medium">Day &amp; time</th>
                             <th class="px-3 py-3 font-medium">Who</th>
                             <th class="px-3 py-3 font-medium">Action</th>
-                            <th class="px-3 py-3 font-medium">Record</th>
+                            <th class="px-3 py-3 font-medium">Record / what</th>
                             <th class="px-3 py-3 font-medium">Patient</th>
                             <th class="px-5 py-3 font-medium">From</th>
                         </tr>
@@ -85,7 +96,7 @@
                                     <span class="block text-xs text-slate-500">{{ \App\Models\User::ROLES[$l->user_role] ?? $l->user_role }}</span>
                                 </td>
                                 <td class="px-3 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset {{ $l->action_classes }}">{{ $l->action_label }}</span></td>
-                                <td class="px-3 py-3 text-slate-700">{{ $l->area }}@if ($l->reference)<span class="block font-mono text-xs text-slate-500">{{ $l->reference }}</span>@endif</td>
+                                <td class="px-3 py-3 text-slate-700">{{ $l->area }}@if ($l->reference)<span class="block font-mono text-xs text-slate-500">{{ $l->reference }}</span>@endif @if ($l->subject)<span class="block text-xs text-slate-500">{{ $l->subject }}</span>@endif</td>
                                 <td class="px-3 py-3">
                                     @if ($l->patient_name || $l->patient_phone)
                                         <a href="{{ route('admin.audit.index', $l->patient_id ? ['patient_id' => $l->patient_id] : ['patient' => $l->patient_phone]) }}" class="font-medium text-slate-900 hover:text-brand-700">{{ $l->patient_name ?: '—' }}</a>

@@ -14,6 +14,8 @@ class RecordAccessLog extends Model
     public const ACTIONS = [
         'view' => ['Viewed', 'bg-slate-100 text-slate-700 ring-slate-500/20'],
         'update' => ['Changed', 'bg-amber-50 text-amber-800 ring-amber-600/20'],
+        'create' => ['Added', 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'],
+        'delete' => ['Deleted', 'bg-rose-50 text-rose-700 ring-rose-600/20'],
         'sign' => ['Signed', 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'],
         'print' => ['Printed', 'bg-sky-50 text-sky-700 ring-sky-600/20'],
         'send' => ['Sent', 'bg-indigo-50 text-indigo-700 ring-indigo-600/20'],
@@ -24,7 +26,7 @@ class RecordAccessLog extends Model
 
     protected function casts(): array
     {
-        return ['created_at' => 'datetime'];
+        return ['created_at' => 'datetime', 'is_patient_record' => 'boolean'];
     }
 
     protected static function booted(): void

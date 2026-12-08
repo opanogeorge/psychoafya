@@ -23,7 +23,8 @@ class AuditTrailController extends Controller
             'logs' => $logs,
             'staff' => User::whereIn('id', RecordAccessLog::select('user_id')->distinct())->orderBy('name')->get(['id', 'name', 'role']),
             'areas' => RecordAccessLog::select('area')->distinct()->orderBy('area')->pluck('area'),
-            'today' => RecordAccessLog::where('created_at', '>=', today())->count(),
+            'today' => RecordAccessLog::where('created_at', '>=', today())->where('is_patient_record', true)->count(),
+            'changesToday' => RecordAccessLog::where('created_at', '>=', today())->where('is_patient_record', false)->count(),
             'people' => RecordAccessLog::where('created_at', '>=', today())->distinct('user_id')->count('user_id'),
         ]);
     }
@@ -41,12 +42,12 @@ class AuditTrailController extends Controller
 
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Date', 'Time', 'Staff / user', 'Role', 'Action', 'Area', 'Patient', 'Patient phone', 'Reference', 'IP address']);
+            fputcsv($out, ['Date', 'Time', 'Staff / user', 'Role', 'Action', 'Area', 'What was changed', 'Patient', 'Patient phone', 'Reference', 'IP address']);
             $query->chunk(1000, function ($rows) use ($out) {
                 foreach ($rows as $l) {
                     fputcsv($out, [
                         $l->created_at->format('Y-m-d'), $l->created_at->format('H:i:s'), $l->user_name, $l->user_role,
-                        $l->action_label, $l->area, $l->patient_name, $l->patient_phone, $l->reference, $l->ip_address,
+                        $l->action_label, $l->area, $l->subject, $l->patient_name, $l->patient_phone, $l->reference, $l->ip_address,
                     ]);
                 }
             });
@@ -66,7 +67,11 @@ class AuditTrailController extends Controller
             'appointment' => ['nullable', 'integer'],
         ]);
 
+        $scope = in_array($request->scope, ['patients', 'system'], true) ? $request->scope : 'all';
+
         return RecordAccessLog::query()
+            ->when($scope === 'patients', fn ($q) => $q->where('is_patient_record', true))
+            ->when($scope === 'system', fn ($q) => $q->where('is_patient_record', false))
             ->when($request->filled('from'), fn ($q) => $q->where('created_at', '>=', Carbon::parse($request->from)->startOfDay()))
             ->when($request->filled('to'), fn ($q) => $q->where('created_at', '<=', Carbon::parse($request->to)->endOfDay()))
             ->when($request->filled('user'), fn ($q) => $q->where('user_id', $request->integer('user')))

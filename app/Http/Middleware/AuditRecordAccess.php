@@ -14,7 +14,8 @@ class AuditRecordAccess
     {
         $response = $next($request);
 
-        if (AccessAudit::areaFor($request->route()?->getName())) {
+        // Patient records (opened or changed) and any other change by a signed-in user.
+        if (AccessAudit::areaFor($request->route()?->getName()) || ! $request->isMethodSafe()) {
             AccessAudit::capture($request, $response->getStatusCode());
         }
 
