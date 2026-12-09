@@ -19,7 +19,7 @@
                         @if ($logo)
                             <img src="{{ $logo }}" alt="{{ $clinic }}" height="40" style="display:block;height:40px;">
                         @else
-                            <span style="font-family:Georgia,serif;font-size:22px;color:#ffffff;">{{ $clinic }}</span>
+                            <span style="font-family:Raleway,Arial,Helvetica,sans-serif;font-size:22px;font-weight:600;color:#ffffff;">{{ $clinic }}</span>
                         @endif
                     </td>
                 </tr>

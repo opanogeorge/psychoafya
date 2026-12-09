@@ -217,7 +217,7 @@
         <link rel="icon" href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($favicon) }}">
     @endif
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=fraunces:500|inter:400,500,600" rel="stylesheet">
+    <link href="https://fonts.bunny.net/css?family=raleway:400,500,600,700|inter:400,500,600" rel="stylesheet">
     <script>try { if (localStorage.getItem('pa.sidebar.mini') === '1') document.documentElement.classList.add('sidebar-mini'); } catch (e) {}</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

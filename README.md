@@ -692,3 +692,9 @@ The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms
 * Failed attempts (a form sent back with errors) are no longer recorded as changes.
 * Audit trail tabs: **Everything · Patient records · System changes**. The CSV has a "What was changed" column.
 * Migration `2026_11_17_000037_add_subject_to_record_access_logs`.
+
+## v24.2 – Headings in Raleway
+* Headings and subheadings (`h1`–`h3`, `.font-display` and anything using `font-serif`) now use **Raleway**, the font on myafya.africa, instead of Fraunces. Body text stays Inter.
+* It's loaded on the website, the portals, the print pages (records, plans, prescriptions, blank forms) and the email header.
+* Numbers in headings use lining figures, so stats like “8,900+” line up.
+* Run `npm run build` after updating.
