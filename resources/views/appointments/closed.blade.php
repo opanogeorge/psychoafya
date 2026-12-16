@@ -3,7 +3,7 @@
 @section('title', 'Book an appointment')
 
 @section('content')
-    <section class="py-24">
+    <section class="py-14 lg:py-16">
         <div class="container-site max-w-xl text-center">
             <span class="mx-auto grid size-16 place-items-center rounded-full bg-brand-100 text-brand-700"><x-icon name="phone" class="size-7" /></span>
             <h1 class="mt-6 text-4xl font-medium">Please call us to book</h1>

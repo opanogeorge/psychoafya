@@ -9,8 +9,8 @@
         'intro' => config('psychoafia.about.intro'),
     ])
 
-    <section class="py-20">
-        <div class="container-site grid gap-14 lg:grid-cols-2">
+    <section class="py-12 lg:py-14">
+        <div class="container-site grid gap-10 lg:grid-cols-2">
             <div class="prose-site text-lg text-slate-700">
                 {{-- Edit this text in Admin → Site settings → About page --}}
                 <h2 class="mb-5 text-3xl font-medium">Our approach</h2>
@@ -39,7 +39,7 @@
     </section>
 
     @if ($doctors->isNotEmpty())
-        <section class="bg-white py-20">
+        <section class="bg-white py-12 lg:py-14">
             <div class="container-site">
                 <h2 class="text-3xl font-medium">Our team</h2>
                 <p class="mt-3 max-w-2xl text-slate-600">Our clinicians are registered with the relevant Kenyan professional regulators.</p>
@@ -52,7 +52,7 @@
         </section>
     @endif
 
-    <section id="privacy" class="scroll-mt-28 py-20">
+    <section id="privacy" class="scroll-mt-28 py-12 lg:py-14">
         <div class="container-site max-w-3xl">
             <h2 class="text-3xl font-medium">Privacy &amp; confidentiality</h2>
             <div class="prose-site mt-6 text-slate-700">

@@ -7,7 +7,7 @@
 @endpush
 
 @section('content')
-    <section class="bg-gradient-to-br from-brand-50 via-sand-50 to-white py-20">
+    <section class="bg-gradient-to-br from-brand-50 via-sand-50 to-white py-12 lg:py-14">
         <div class="container-site max-w-md">
             <div class="card p-8">
                 <h1 class="text-2xl font-medium">Choose a new password</h1>

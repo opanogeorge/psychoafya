@@ -5,7 +5,7 @@
     <section class="relative overflow-hidden bg-gradient-to-br from-brand-50 via-sand-50 to-white">
         <div class="pointer-events-none absolute -right-40 -top-40 size-[36rem] rounded-full bg-brand-100/60 blur-3xl"></div>
 
-        <div class="container-site relative grid items-center gap-14 py-16 lg:grid-cols-[1.05fr_1fr] lg:py-24">
+        <div class="container-site relative grid items-center gap-10 py-16 lg:grid-cols-[1.05fr_1fr] lg:py-16">
             <div>
                 @if (config('psychoafia.home.hero_eyebrow'))
                     <span class="eyebrow"><x-icon name="sparkles" class="size-4" /> {{ config('psychoafia.home.hero_eyebrow') }}</span>
@@ -87,8 +87,25 @@
         </div>
     </section>
 
+    {{-- FREE SCREENING --}}
+    @if (config('psychoafia.screening.enabled') && config('psychoafia.screening.public', true) && ($screeningTools = \App\Support\ScreeningTools::enabled()))
+        <section class="bg-white py-12 lg:py-14" id="screening">
+            <div class="container-site">
+                <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+                    <div class="max-w-2xl">
+                        <p class="text-sm font-semibold uppercase tracking-wider text-brand-600">Free screening</p>
+                        <h2 class="mt-2 text-3xl font-medium sm:text-4xl">How are you really doing? Check in – free</h2>
+                        <p class="mt-2 text-slate-600">Quick, confidential questionnaires used by clinicians. No account needed, and your answers aren’t saved.</p>
+                    </div>
+                    <a href="{{ route('screening.public') }}" class="btn-ghost -ml-5 md:ml-0">All screenings <x-icon name="arrow-right" class="size-4" /></a>
+                </div>
+                <div class="mt-8">@include('screening.cards', ['tools' => $screeningTools])</div>
+            </div>
+        </section>
+    @endif
+
     {{-- SERVICES --}}
-    <section class="py-24" id="services">
+    <section class="py-14 lg:py-16" id="services">
         <div class="container-site">
             <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
                 <div class="max-w-2xl">
@@ -98,7 +115,7 @@
                 <a href="{{ route('services.index') }}" class="btn-ghost -ml-5 md:ml-0">All services <x-icon name="arrow-right" class="size-4" /></a>
             </div>
 
-            <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($services as $service)
                     <a href="{{ route('services.show', $service) }}"
                        class="group card relative flex flex-col overflow-hidden p-7 transition hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl hover:shadow-brand-900/5">
@@ -130,14 +147,14 @@
     </section>
 
     {{-- HOW IT WORKS --}}
-    <section class="bg-white py-24">
+    <section class="bg-white py-14 lg:py-16">
         <div class="container-site">
             <div class="mx-auto max-w-2xl text-center">
                 <p class="text-sm font-semibold uppercase tracking-wider text-brand-600">How it works</p>
                 <h2 class="mt-3 text-3xl font-medium sm:text-4xl">Getting help is simple</h2>
             </div>
 
-            <ol class="mt-14 grid gap-8 md:grid-cols-3">
+            <ol class="mt-9 grid gap-8 md:grid-cols-3">
                 @foreach ([
                     ['calendar', 'Request an appointment', 'Choose a service, a preferred day and whether you’d like to come in or meet by video.'],
                     ['phone', 'We confirm with you', 'Our team calls or messages you to confirm the time and answer any questions.'],
@@ -155,8 +172,8 @@
     </section>
 
     {{-- TELEPSYCHIATRY --}}
-    <section class="py-24">
-        <div class="container-site grid items-center gap-14 lg:grid-cols-2">
+    <section class="py-14 lg:py-16">
+        <div class="container-site grid items-center gap-10 lg:grid-cols-2">
             <div class="order-2 lg:order-1">
                 <div class="grid grid-cols-2 gap-4">
                     @foreach ([
@@ -194,7 +211,7 @@
 
     {{-- TEAM --}}
     @if ($doctors->isNotEmpty())
-        <section class="py-24">
+        <section class="py-14 lg:py-16">
             <div class="container-site">
                 <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
                     <div class="max-w-2xl">
@@ -203,7 +220,7 @@
                     </div>
                     <a href="{{ route('team.index') }}" class="btn-ghost -ml-5 md:ml-0">Full team <x-icon name="arrow-right" class="size-4" /></a>
                 </div>
-                <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach ($doctors as $doctor)
                         @include('team.partials.card', ['doctor' => $doctor])
                     @endforeach
@@ -213,7 +230,7 @@
     @endif
 
     {{-- FAQ --}}
-    <section class="bg-white py-24">
+    <section class="bg-white py-14 lg:py-16">
         <div class="container-site grid gap-12 lg:grid-cols-[1fr_1.6fr]">
             <div>
                 <p class="text-sm font-semibold uppercase tracking-wider text-brand-600">Questions</p>

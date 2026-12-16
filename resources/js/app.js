@@ -2304,3 +2304,89 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') document.querySelectorAll('[data-clinic-forms][open]').forEach((d) => d.removeAttribute('open'));
 });
+
+/* ---------- Our clinics: "Near me" and "use my location" (browser geolocation, not stored unless the form is sent) ---------- */
+(() => {
+    const locate = (onOk, onErr) => {
+        if (!navigator.geolocation) { onErr('Your browser can’t share its location.'); return; }
+        navigator.geolocation.getCurrentPosition(
+            (p) => onOk(p.coords.latitude.toFixed(6), p.coords.longitude.toFixed(6)),
+            () => onErr('We couldn’t get your location. Choose your county and town instead.'),
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 },
+        );
+    };
+    const near = document.querySelector('[data-near-me]');
+    if (near) {
+        const form = near.closest('form'), msg = form.querySelector('[data-near-msg]');
+        near.addEventListener('click', () => {
+            near.disabled = true; msg.textContent = 'Finding your location…';
+            locate((lat, lng) => {
+                form.querySelector('[data-lat]').value = lat;
+                form.querySelector('[data-lng]').value = lng;
+                form.submit();
+            }, (e) => { near.disabled = false; msg.textContent = e; });
+        });
+    }
+    const geo = document.querySelector('[data-geo-fill]');
+    if (geo) {
+        const btn = geo.querySelector('[data-geo-btn]'), msg = geo.querySelector('[data-geo-msg]');
+        btn.addEventListener('click', () => {
+            btn.disabled = true; msg.textContent = 'Finding your location…';
+            locate((lat, lng) => {
+                geo.querySelector('[data-geo-lat]').value = lat;
+                geo.querySelector('[data-geo-lng]').value = lng;
+                msg.textContent = `Location added (${lat}, ${lng}).`;
+                btn.disabled = false;
+            }, (e) => { msg.textContent = e; btn.disabled = false; });
+        });
+    }
+})();
+
+/* ---------- Booking: ticking "I consent" opens the clinic's consent form; the box is ticked only after "I agree" ---------- */
+(() => {
+    const dlg = document.querySelector('[data-consent-dialog]');
+    const box = document.querySelector('[data-consent-box]');
+    if (!dlg || !box) return;
+    const form = box.closest('form');
+    const body = dlg.querySelector('[data-consent-body]');
+    const read = dlg.querySelector('[data-consent-read]');
+    const agree = dlg.querySelector('[data-consent-agree]');
+    let texts = {};
+    try { texts = JSON.parse(dlg.dataset.texts || '{}'); } catch (e) { /* ignore */ }
+
+    const open = () => {
+        const sel = form.querySelector('[name="service_id"]');
+        const id = sel?.value || '';
+        body.textContent = texts[id] || dlg.dataset.default || '';
+        dlg.querySelector('[data-consent-clinic]').textContent = sel && sel.selectedIndex > 0 ? `For: ${sel.options[sel.selectedIndex].text}` : '';
+        read.checked = false;
+        agree.disabled = true;
+        body.scrollTop = 0;
+        if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    };
+    const close = () => { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); };
+
+    box.addEventListener('click', (e) => {
+        if (box.checked) {              // trying to tick it → read the form first
+            e.preventDefault();
+            open();
+        }
+    });
+    dlg.querySelector('[data-consent-open]')?.addEventListener('click', open);
+    document.querySelector('[data-consent-open]')?.addEventListener('click', open);
+    read.addEventListener('change', () => { agree.disabled = !read.checked; });
+    agree.addEventListener('click', () => {
+        close();
+        box.checked = true;
+        box.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    dlg.querySelector('[data-consent-cancel]').addEventListener('click', close);
+
+    // A different clinic has a different consent form: ask again.
+    form.querySelector('[name="service_id"]')?.addEventListener('change', () => {
+        if (box.checked && texts[form.querySelector('[name="service_id"]').value] !== body.textContent && body.textContent) {
+            box.checked = false;
+            box.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    });
+})();

@@ -31,6 +31,18 @@ Route::get('/services/{service}', [ServiceController::class, 'show'])->name('ser
 
 Route::get('/telepsychiatry', [PageController::class, 'telepsychiatry'])->name('telepsychiatry');
 Route::get('/team', [TeamController::class, 'index'])->name('team.index');
+
+// Our clinics – facilities near you; anyone can suggest one (listed after verification)
+Route::get('/clinics', [\App\Http\Controllers\ClinicController::class, 'index'])->name('clinics.index');
+Route::get('/clinics/add', [\App\Http\Controllers\ClinicController::class, 'create'])->name('clinics.create');
+Route::post('/clinics/add', [\App\Http\Controllers\ClinicController::class, 'store'])->middleware('throttle:5,10')->name('clinics.store');
+
+// Free screening for anyone (not saved)
+Route::get('/screening', [\App\Http\Controllers\PublicScreeningController::class, 'index'])->name('screening.public');
+Route::post('/screening/call-me', [\App\Http\Controllers\PublicScreeningController::class, 'callback'])->middleware('throttle:3,10')->name('screening.public.callback');
+Route::get('/screening/{tool}', [\App\Http\Controllers\PublicScreeningController::class, 'show'])->where('tool', '[a-z0-9]+')->name('screening.public.show');
+Route::post('/screening/{tool}', [\App\Http\Controllers\PublicScreeningController::class, 'store'])->where('tool', '[a-z0-9]+')->middleware('throttle:20,10')->name('screening.public.store');
+Route::get('/screening/{tool}/result', [\App\Http\Controllers\PublicScreeningController::class, 'result'])->where('tool', '[a-z0-9]+')->name('screening.public.result');
 Route::get('/team/{doctor}', [TeamController::class, 'show'])->whereNumber('doctor')->name('team.show');
 
 Route::get('/book', [AppointmentController::class, 'create'])->name('appointments.create');
@@ -296,6 +308,17 @@ Route::middleware(['auth', 'role:admin,staff'])->prefix('admin')->name('admin.')
     Route::patch('/doctors/{doctor}/status', [Admin\DoctorController::class, 'updateStatus'])->middleware('can:doctors.approve')->name('doctors.status');
 
     // Patients
+    // Our clinics – verify suggested facilities, add our own branches
+    Route::get('/facilities', [Admin\FacilityController::class, 'index'])->middleware('can:facilities.view')->name('facilities.index');
+    Route::middleware('can:facilities.manage')->group(function () {
+        Route::get('/facilities/create', [Admin\FacilityController::class, 'create'])->name('facilities.create');
+        Route::post('/facilities', [Admin\FacilityController::class, 'store'])->name('facilities.store');
+        Route::get('/facilities/{facility}/edit', [Admin\FacilityController::class, 'edit'])->name('facilities.edit');
+        Route::put('/facilities/{facility}', [Admin\FacilityController::class, 'update'])->name('facilities.update');
+        Route::patch('/facilities/{facility}/review', [Admin\FacilityController::class, 'review'])->name('facilities.review');
+        Route::delete('/facilities/{facility}', [Admin\FacilityController::class, 'destroy'])->name('facilities.destroy');
+    });
+
     Route::get('/audit', [Admin\AuditTrailController::class, 'index'])->middleware('can:audit.view')->name('audit.index');
     Route::get('/audit/export', [Admin\AuditTrailController::class, 'export'])->middleware('can:audit.view')->name('audit.export');
 

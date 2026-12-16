@@ -27,6 +27,7 @@
                     ['Categories', 'admin.inventory.categories.index', [], 'admin.inventory.categories.*', 'layers', null],
                     ['Suppliers', 'admin.inventory.suppliers.index', [], 'admin.inventory.suppliers.*', 'truck', null],
                 ]],
+                ...(config('psychoafia.facilities.enabled', true) ? [['Clinics & facilities', 'admin.facilities.index', [], 'admin.facilities.*', 'map-pin', \App\Models\Facility::where('status', 'pending')->count() ?: null]] : []),
                 ...(config('psychoafia.pharmacies.enabled') ? [['Partner pharmacies', 'admin.pharmacies.index', [], 'admin.pharmacies.*', 'store', \App\Models\PartnerPharmacy::where('status', 'pending')->count() ?: null]] : []),
             ],
             'Website' => [

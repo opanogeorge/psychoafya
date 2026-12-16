@@ -7,7 +7,7 @@
 @endpush
 
 @section('content')
-    <section class="py-20">
+    <section class="py-12 lg:py-14">
         <div class="container-site max-w-2xl text-center">
             <span class="mx-auto grid size-16 place-items-center rounded-full bg-brand-100 text-brand-700">
                 <x-icon name="check" class="size-8" />

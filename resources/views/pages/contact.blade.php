@@ -10,7 +10,7 @@
         'intro' => 'Questions about our services, fees or a referral? Send us a message or call during clinic hours.',
     ])
 
-    <section class="py-20">
+    <section class="py-12 lg:py-14">
         <div class="container-site grid gap-12 lg:grid-cols-[1fr_1.4fr]">
             <div class="space-y-4">
                 @foreach ([

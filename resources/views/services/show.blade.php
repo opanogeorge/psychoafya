@@ -78,7 +78,7 @@
     @endif
 
     @if ($others->isNotEmpty())
-        <section class="bg-white py-20">
+        <section class="bg-white py-12 lg:py-14">
             <div class="container-site">
                 <h2 class="text-2xl font-medium sm:text-3xl">Other services</h2>
                 <div class="mt-8 grid gap-5 md:grid-cols-3">

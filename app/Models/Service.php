@@ -24,7 +24,7 @@ class Service extends Model
 
     protected $fillable = [
         'name', 'slug', 'summary', 'description', 'icon', 'image_path',
-        'duration_minutes', 'fee', 'fee_note', 'payment_exempt', 'express_available', 'express_fee', 'offers_telehealth', 'clerking_form', 'clerking_forms', 'is_active', 'sort_order',
+        'duration_minutes', 'fee', 'fee_note', 'payment_exempt', 'express_available', 'express_fee', 'offers_telehealth', 'clerking_form', 'clerking_forms', 'consent_text', 'is_active', 'sort_order',
     ];
 
     protected function casts(): array
@@ -127,5 +127,16 @@ class Service extends Model
     public function offersForm(string $key): bool
     {
         return in_array($key, $this->formKeys(), true);
+    }
+
+    /** The consent form a patient agrees to when booking this clinic: the clinic's general consent plus any clinic-specific part. */
+    public function consentText(): string
+    {
+        $text = trim((string) config('psychoafia.booking.consent_text'));
+        if ($extra = trim((string) $this->consent_text)) {
+            $text .= ($text ? "\n\n" : '').'ADDITIONAL CONSENT – '.mb_strtoupper($this->name)."\n\n".$extra;
+        }
+
+        return $text;
     }
 }

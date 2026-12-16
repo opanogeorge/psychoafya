@@ -33,8 +33,9 @@
 @layer base {
     html { scroll-behavior: smooth; accent-color: var(--color-brand-700); -webkit-tap-highlight-color: transparent; }
     body { @apply bg-sand-50 font-sans text-slate-700 antialiased; text-rendering: optimizeLegibility; }
-    h1, h2, h3, .font-display { @apply font-serif text-brand-900; letter-spacing: -0.005em; font-variant-numeric: lining-nums; }
-    .font-serif { font-variant-numeric: lining-nums; }
+    /* Raleway's word gaps are wide – pull them in a little. */
+    h1, h2, h3, .font-display { @apply font-serif text-brand-900; letter-spacing: -0.005em; word-spacing: -0.06em; font-variant-numeric: lining-nums; }
+    .font-serif { font-variant-numeric: lining-nums; word-spacing: -0.06em; }
     ::selection { @apply bg-brand-200 text-brand-900; }
 
     /* One clear keyboard focus style everywhere (mouse clicks don't show it) */

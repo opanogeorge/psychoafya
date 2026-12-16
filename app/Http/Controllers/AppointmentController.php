@@ -103,6 +103,7 @@ class AppointmentController extends Controller
                 'consent_verified_at' => \Illuminate\Support\Carbon::createFromTimestamp($cv['at']),
                 'consent_verified_via' => mb_substr($cv['via'], 0, 150),
             ] : ['treatment_consent_at' => $request->boolean('treatment_consent') ? now() : null]),
+            'treatment_consent_text' => $request->boolean('treatment_consent') ? \App\Models\Service::find($request->input('service_id'))?->consentText() : null,
             'telehealth_consent_at' => $request->input('mode') === 'telepsychiatry' ? now() : null,
             'remote_location' => $request->input('mode') === 'telepsychiatry' ? $request->input('remote_location') : null,
             'user_id' => $user?->isPatient() ? $user->id : null,

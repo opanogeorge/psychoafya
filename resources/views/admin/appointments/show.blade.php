@@ -86,6 +86,12 @@
                         @elseif (\App\Services\ConsentOtp::enabled())
                             <span class="mt-1 block text-amber-700">No consent to treatment recorded – take verbal or written consent at the visit.</span>
                         @endif
+                        @if ($appointment->treatment_consent_text)
+                            <details class="mt-2">
+                                <summary class="cursor-pointer font-medium text-brand-700">View the consent form the patient agreed to</summary>
+                                <div class="mt-2 max-h-72 overflow-y-auto whitespace-pre-line rounded-lg bg-slate-50 p-3 text-slate-600">{{ $appointment->treatment_consent_text }}</div>
+                            </details>
+                        @endif
                     </div>
                 </dl>
             </section>

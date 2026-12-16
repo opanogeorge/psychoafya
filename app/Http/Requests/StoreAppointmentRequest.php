@@ -42,7 +42,7 @@ class StoreAppointmentRequest extends FormRequest
             'is_express' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'consent' => ['accepted'],
-            'treatment_consent' => [\App\Services\ConsentOtp::enabled() ? 'accepted' : 'nullable'],
+            'treatment_consent' => ['accepted'],
             'consent_code' => ['nullable', 'string', 'max:10'],
         ];
     }

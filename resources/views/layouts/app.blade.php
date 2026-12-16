@@ -5,10 +5,20 @@
     $fullTitle = $pageTitle ? "{$pageTitle} — {$site['name']}" : "{$site['name']} — {$site['tagline']}";
     $metaDescription = html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES) ?: $site['description'];
     $nav = [
-        ['label' => 'Home', 'route' => 'home', 'active' => 'home'],
+        ['label' => 'Home', 'route' => 'home', 'active' => 'home', 'wide_only' => true],
         ['label' => 'Services', 'route' => 'services.index', 'active' => 'services.*'],
         ...(config('psychoafia.telepsychiatry.show_page') ? [['label' => 'Telepsychiatry', 'route' => 'telepsychiatry', 'active' => 'telepsychiatry']] : []),
-        ['label' => 'Our team', 'route' => 'team.index', 'active' => 'team.*'],
+        ['label' => 'Our specialists', 'route' => 'team.index', 'active' => 'team.*', 'children' => [
+            ['label' => 'Psychiatrists', 'url' => route('team.index', ['type' => 'psychiatrists']), 'hint' => 'Assessment, diagnosis & medication'],
+            ['label' => 'Psychologists', 'url' => route('team.index', ['type' => 'psychologists']), 'hint' => 'Psychological assessment & therapy'],
+            ['label' => 'Counsellors', 'url' => route('team.index', ['type' => 'counsellors']), 'hint' => 'Supportive counselling'],
+            ['label' => 'All specialists', 'url' => route('team.index'), 'hint' => null],
+        ]],
+        ...(config('psychoafia.facilities.enabled', true) ? [['label' => 'Our clinics', 'route' => 'clinics.index', 'active' => 'clinics.*', 'children' => [
+            ['label' => 'Find a clinic near you', 'url' => route('clinics.index'), 'hint' => 'Mental health facilities in your area'],
+            ['label' => 'Add a facility', 'url' => route('clinics.create'), 'hint' => 'Listed after verification'],
+        ]]] : []),
+        ...(config('psychoafia.screening.enabled') && config('psychoafia.screening.public', true) ? [['label' => 'Free screening', 'route' => 'screening.public', 'active' => 'screening.public*']] : []),
         ['label' => 'About', 'route' => 'about', 'active' => 'about'],
         ['label' => 'Contact', 'route' => 'contact', 'active' => 'contact'],
     ];
@@ -79,17 +89,33 @@
         <div class="container-site flex h-[72px] items-center justify-between gap-6">
             <a href="{{ route('home') }}" class="shrink-0" aria-label="{{ $site['name'] }} home"><x-logo /></a>
 
-            <nav class="hidden items-center gap-1 md:flex" aria-label="Main">
+            <nav class="hidden items-center gap-0.5 lg:flex" aria-label="Main">
                 @foreach ($nav as $item)
-                    <a href="{{ route($item['route']) }}"
-                       @class([
-                           'rounded-lg px-4 py-2 text-[15px] font-medium transition',
-                           'text-brand-800 bg-brand-50' => request()->routeIs($item['active']),
-                           'text-slate-600 hover:text-brand-800 hover:bg-slate-50' => ! request()->routeIs($item['active']),
-                       ])
-                       @if (request()->routeIs($item['active'])) aria-current="page" @endif>
-                        {{ $item['label'] }}
-                    </a>
+                    @php $isOn = request()->routeIs($item['active']); @endphp
+                    @if (! empty($item['wide_only']))
+                        <a href="{{ route($item['route']) }}" @class(['hidden rounded-lg px-3 py-2 text-[15px] font-medium transition xl:inline-block', 'text-brand-800 bg-brand-50' => $isOn, 'text-slate-600 hover:text-brand-800 hover:bg-slate-50' => ! $isOn])>{{ $item['label'] }}</a>
+                    @elseif (! empty($item['children']))
+                        <div class="group relative">
+                            <a href="{{ route($item['route']) }}" aria-haspopup="true"
+                               @class(['inline-flex items-center gap-1 rounded-lg px-3 py-2 text-[15px] font-medium transition', 'text-brand-800 bg-brand-50' => $isOn, 'text-slate-600 hover:text-brand-800 hover:bg-slate-50' => ! $isOn])>
+                                {{ $item['label'] }} <x-icon name="chevron-down" class="size-3.5 transition group-hover:rotate-180 group-focus-within:rotate-180" />
+                            </a>
+                            <div class="invisible absolute left-0 top-full z-40 w-72 pt-2 opacity-0 transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                                <div class="rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-brand-900/10">
+                                    @foreach ($item['children'] as $child)
+                                        <a href="{{ $child['url'] }}" class="block rounded-xl px-3 py-2.5 hover:bg-brand-50">
+                                            <span class="block text-sm font-semibold text-slate-900">{{ $child['label'] }}</span>
+                                            @if ($child['hint'])<span class="block text-xs text-slate-500">{{ $child['hint'] }}</span>@endif
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    @else
+                        <a href="{{ route($item['route']) }}"
+                           @class(['rounded-lg px-3 py-2 text-[15px] font-medium transition', 'text-brand-800 bg-brand-50' => $isOn, 'text-slate-600 hover:text-brand-800 hover:bg-slate-50' => ! $isOn])
+                           @if ($isOn) aria-current="page" @endif>{{ $item['label'] }}</a>
+                    @endif
                 @endforeach
             </nav>
 
@@ -102,16 +128,19 @@
                     <a href="{{ route('login') }}" class="btn-ghost hidden lg:inline-flex">Log in</a>
                 @endauth
                 <a href="{{ route('appointments.create') }}" class="btn-primary hidden sm:inline-flex">Book appointment</a>
-                <button type="button" class="btn-ghost px-3 md:hidden" data-toggle="mobile-nav" aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+                <button type="button" class="btn-ghost px-3 lg:hidden" data-toggle="mobile-nav" aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
                     <x-icon name="menu" class="size-6" />
                 </button>
             </div>
         </div>
 
-        <nav id="mobile-nav" class="hidden border-t border-slate-200 bg-white md:hidden" aria-label="Mobile">
+        <nav id="mobile-nav" class="hidden border-t border-slate-200 bg-white lg:hidden" aria-label="Mobile">
             <div class="container-site flex flex-col gap-1 py-4">
                 @foreach ($nav as $item)
                     <a href="{{ route($item['route']) }}" class="rounded-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-brand-50">{{ $item['label'] }}</a>
+                    @foreach ($item['children'] ?? [] as $child)
+                        <a href="{{ $child['url'] }}" class="ml-4 rounded-lg border-l-2 border-brand-100 px-3 py-2 text-sm text-slate-600 hover:bg-brand-50">{{ $child['label'] }}</a>
+                    @endforeach
                 @endforeach
                 @auth
                     <a href="{{ route('dashboard') }}" class="rounded-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-brand-50">My account</a>

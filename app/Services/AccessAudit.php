@@ -46,7 +46,7 @@ class AccessAudit
     public const SKIP = [
         'login', 'login.attempt', 'logout', 'register', 'register.store', 'register.doctor.store', 'password.', 'verification.',
         'consent.otp.', 'appointments.store', 'appointments.pay.', 'payments.mpesa.callback', 'contact', 'pharmacies.apply.',
-        'admin.settings.test-', 'patient.screening.', 'patient.appointments.pay.', 'admin.audit.',
+        'admin.settings.test-', 'patient.screening.', 'patient.appointments.pay.', 'admin.audit.', 'screening.public.', 'clinics.store',
     ];
 
     /** Seconds within which repeat views of the same page by the same person count once. */

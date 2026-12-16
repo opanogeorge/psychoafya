@@ -47,6 +47,10 @@ class Permissions
                 'inventory.manage' => ['Manage medicines & receive stock', 'Add/edit medicines, enter opening stock and record deliveries.'],
                 'inventory.adjust' => ['Adjust stock', 'Stock-count corrections, expired/damaged removals, returns and reversing a dispense.'],
             ],
+            'Our clinics (facilities)' => [
+                'facilities.view' => ['View clinics & facilities', 'See facilities listed under Our clinics and suggestions waiting for verification.'],
+                'facilities.manage' => ['Verify & edit facilities', 'Verify or reject suggested facilities, edit them and add the clinic’s own branches.'],
+            ],
             'Partner pharmacies' => [
                 'pharmacies.view' => ['View partner pharmacies', 'See pharmacies that applied or joined, and where prescriptions were sent.'],
                 'pharmacies.manage' => ['Approve & suspend pharmacies', 'Approve applications, reject, suspend and re-activate partner pharmacies.'],

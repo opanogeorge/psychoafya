@@ -258,13 +258,36 @@
                     </label>
                     @error('consent') <p class="field-error">{{ $message }}</p> @enderror
 
+                    @php
+                        $consentTexts = $services->mapWithKeys(fn ($svc) => [$svc->id => $svc->consentText()]);
+                    @endphp
+                    <label class="mt-4 flex items-start gap-3 text-sm text-slate-700">
+                        <input type="checkbox" name="treatment_consent" value="1" class="mt-0.5 size-4 accent-brand-700" data-consent-box @checked(old('treatment_consent'))>
+                        <span>I have read and agree to the <button type="button" class="font-semibold text-brand-700 underline underline-offset-2" data-consent-open>consent to assessment and treatment</button> for this clinic.</span>
+                    </label>
+                    @error('treatment_consent') <p class="field-error">{{ $message }}</p> @enderror
+
+                    <dialog class="m-auto w-[min(42rem,94vw)] rounded-2xl p-0 shadow-2xl backdrop:bg-slate-900/50" data-consent-dialog
+                            data-texts="{{ json_encode($consentTexts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}" data-default="{{ config('psychoafia.booking.consent_text') }}">
+                        <div class="flex max-h-[85vh] flex-col">
+                            <div class="border-b border-slate-200 px-6 py-4">
+                                <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">Please read before booking</p>
+                                <h2 class="mt-1 text-xl font-medium">Consent to assessment &amp; treatment</h2>
+                                <p class="text-sm text-slate-500" data-consent-clinic></p>
+                            </div>
+                            <div class="flex-1 overflow-y-auto whitespace-pre-line px-6 py-5 text-sm leading-relaxed text-slate-700" data-consent-body tabindex="0"></div>
+                            <div class="space-y-3 border-t border-slate-200 bg-slate-50 px-6 py-4">
+                                <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" class="mt-0.5 size-4 accent-brand-700" data-consent-read> I have read and understood this consent form.</label>
+                                <div class="flex flex-wrap justify-end gap-2">
+                                    <button type="button" class="btn-secondary" data-consent-cancel>Cancel</button>
+                                    <button type="button" class="btn-primary" data-consent-agree disabled>I agree</button>
+                                </div>
+                            </div>
+                        </div>
+                    </dialog>
+
                     @if (\App\Services\ConsentOtp::enabled())
                         @php $consentDone = \App\Services\ConsentOtp::verifiedFor(old('phone', $prefill['phone'] ?? auth()->user()?->phone)); @endphp
-                        <label class="mt-4 flex items-start gap-3 text-sm text-slate-700">
-                            <input type="checkbox" name="treatment_consent" value="1" class="mt-0.5 size-4 accent-brand-700" data-consent-box @checked(old('treatment_consent'))>
-                            <span>I consent to assessment and treatment by {{ config('psychoafia.name') }} clinicians. I understand that what I share is kept confidential, except where someone’s safety is at serious risk or the law requires it, and that I can withdraw my consent at any time.</span>
-                        </label>
-                        @error('treatment_consent') <p class="field-error">{{ $message }}</p> @enderror
 
                         <div class="mt-4 rounded-2xl border border-brand-200 bg-brand-50/60 p-4 sm:p-5 {{ old('treatment_consent') || $errors->has('consent_code') ? '' : 'hidden' }}"
                              data-consent-otp data-send-url="{{ route('consent.otp.send') }}" data-verify-url="{{ route('consent.otp.verify') }}" data-verified="{{ $consentDone ? '1' : '' }}">

@@ -78,7 +78,8 @@ return [
         'allow_guest' => true,
         'max_days_ahead' => 180,
         'notice' => null,   // optional message shown at the top of the booking form
-        'consent_otp' => true, // patient consents to assessment & treatment and confirms with a code sent by SMS + email
+        'consent_otp' => true,
+        'consent_text' => "CONSENT TO ASSESSMENT AND TREATMENT\n\nI agree to be assessed and, where appropriate, treated by the clinicians of this clinic (psychiatrists, psychologists, counsellors and nurses).\n\nWhat this means\n• The clinician will ask about my symptoms, history, family and social circumstances, and may examine me or ask for tests.\n• Treatment options (medication, talking therapies, counselling or referral) will be explained to me, including their benefits, risks and alternatives, before I agree to them.\n• I may ask questions at any time and may refuse or stop any treatment.\n\nConfidentiality\n• What I share is confidential and is kept in a secure medical record.\n• It will only be shared without my permission where the law requires it, or where there is a serious risk of harm to me or to others.\n• With my permission, information may be shared with other health workers involved in my care.\n\nVideo consultations\n• If my consultation is by video, I will take part from a private place, and the session will not be recorded without my agreement.\n\nMy rights\n• I can withdraw this consent at any time by telling the clinic.\n• I can ask to see my records, and to correct anything that is wrong.\n\nBy ticking the box and confirming with the code sent to my phone, I confirm that I have read and understood this consent and agree to it.", // patient consents to assessment & treatment and confirms with a code sent by SMS + email
     ],
 
     'registration' => [
@@ -102,6 +103,10 @@ return [
     'prescriptions' => [
         'enabled' => true,
         'valid_days' => 30,             // a one-time prescription can be dispensed within this many days
+    ],
+
+    'facilities' => [
+        'enabled' => true,              // "Our clinics" menu: facilities near the patient; suggestions listed after verification
     ],
 
     'audit' => [
@@ -221,6 +226,7 @@ return [
         'phq9' => true,                // PHQ-9 mood (depression) screen
         'gad7' => true,                // GAD-7 anxiety screen
         'allow_share' => true,         // patients can share results with the clinic
+        'public' => true,              // free screening on the home page for anyone (not saved)
         'disclaimer' => 'Self-screening tools give a summary of how you have been feeling. They are not a diagnosis and do not replace a consultation with a qualified clinician.',
     ],
 

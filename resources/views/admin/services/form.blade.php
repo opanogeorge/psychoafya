@@ -89,6 +89,12 @@
                         @error('clerking_forms.*') <p class="field-error">{{ $message }}</p> @enderror
                         <p class="mt-1 text-xs text-slate-500">e.g. Psychotherapy: <em>Initial psychotherapy clerking</em> (default) + <em>Session notes</em>. Use <em>Forensic</em> for the forensic psychiatry clinic.</p>
                     </div>
+
+                    <div class="col-span-2">
+                        <label for="consent_text" class="label">Consent form for this clinic <span class="font-normal text-slate-400">(optional)</span></label>
+                        <textarea id="consent_text" name="consent_text" rows="6" class="input text-sm" placeholder="e.g. for MAT: I agree to daily observed dosing, urine drug tests…">{{ old('consent_text', $service->consent_text) }}</textarea>
+                        <p class="mt-1 text-xs text-slate-500">Patients booking this clinic see the general consent form (Settings → Booking) <strong>plus</strong> this section, and must agree before booking.</p>
+                    </div>
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>

@@ -66,6 +66,7 @@ class ServiceController extends Controller
             'duration_minutes' => ['nullable', 'integer', 'min:5', 'max:480'],
             'clerking_form' => ['required', Rule::in(array_keys(\App\Support\ClerkingForms::serviceChoices()))],
             'clerking_forms' => ['nullable', 'array', 'max:20'],
+            'consent_text' => ['nullable', 'string', 'max:20000'],
             'clerking_forms.*' => [Rule::in(array_keys(\App\Support\ClerkingForms::types()))],
             'fee' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
             'fee_note' => ['nullable', 'string', 'max:150'],

@@ -698,3 +698,27 @@ The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms
 * It's loaded on the website, the portals, the print pages (records, plans, prescriptions, blank forms) and the email header.
 * Numbers in headings use lining figures, so stats like “8,900+” line up.
 * Run `npm run build` after updating.
+
+## v25 – Tighter spacing, specialists sub-menu, Our clinics, clinic consent form, free screening on the home page
+* **Spacing:**
+  * public page sections went from `py-24` to `py-14 lg:py-16`, the page header from `py-16 lg:py-20` to `py-10 lg:py-14`;
+  * smaller gaps between headings and grids, and the hero gap went from 14 to 10;
+  * headings have a slightly tighter word spacing (Raleway's spaces are wide).
+* **Menu:**
+  * **Our specialists ▾** has Psychiatrists · Psychologists · Counsellors · All specialists, via `/team?type=…`. Clinicians are sorted by keywords in their *Specialty / role* or title. The team page has filter chips.
+  * The desktop menu has dropdowns and now shows from the `lg` width; the phone menu shows the sub-items indented.
+* **Our clinics ▾** (`/clinics`): Find a clinic near you · Add a facility.
+  * Patients filter by county, town, type or search, or tap **Near me** (browser location; only used to sort, never saved). Facilities with map coordinates show "About X km away"; others are ranked same town → same county → neighbouring county.
+  * Our own branches are marked *Our clinic* and shown first with **Book**. Others show *Verified*.
+  * **Add a facility** (`/clinics/add`), open to anyone: facility details, an optional "use my location" button, and the details of the person suggesting it. It is **not listed until verified**. Staff get an email and SMS. The person suggesting it is told by SMS and email when it is received and when it is verified or rejected.
+  * **Admin → Pharmacy → Clinics & facilities:** tabs for Awaiting verification / Verified / Not listed; Verify & list, Reject or unlist (with a reason), Edit, Remove, and **Add facility** for our own branches (listed straight away). New permissions: `facilities.view` and `facilities.manage`.
+* **Consent form when booking:**
+  * Ticking “I have read and agree to the consent…” **opens the full consent form** in a pop-up. The box is ticked only after “I have read…” and **I agree**. Changing clinic asks again.
+  * The general consent text is in Settings → Booking & accounts → *Consent form*. Each clinic can add its own part under Admin → Services → *Consent form for this clinic*, which is shown after the general one.
+  * The exact text agreed to is saved on the appointment, with “View the consent form the patient agreed to” on the admin appointment page.
+  * Consent is now required for every booking. The SMS/email code step is still controlled by its own switch.
+* **Free screening** (`/screening`):
+  * There's a new home-page section and a **Free screening** menu item. No account is needed and answers are not saved (session only). Signed-in patients go to their portal version, which keeps their history.
+  * The result page shows the band, score and summary, crisis numbers for risky answers, **Book an appointment** / **Clinics near me**, and **Request a call back**, which alerts staff by email and SMS (marked URGENT for risk answers).
+  * Switch in Settings → *Free screening on the website for anyone*.
+* Migration `2026_11_17_000038_create_facilities_and_clinic_consent`.

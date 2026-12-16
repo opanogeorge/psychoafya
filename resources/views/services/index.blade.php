@@ -10,7 +10,7 @@
         'intro' => 'Every plan starts with listening. Choose a service below, or book a first assessment and we will guide you.',
     ])
 
-    <section class="py-20">
+    <section class="py-12 lg:py-14">
         <div class="container-site space-y-5">
             @forelse ($services as $service)
                 <article class="card grid gap-6 p-7 transition hover:border-brand-200 hover:shadow-lg hover:shadow-brand-900/5 md:grid-cols-[auto_1fr_auto] md:items-center md:p-9">

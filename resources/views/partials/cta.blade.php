@@ -1,4 +1,4 @@
-<section class="pt-24">
+<section class="pt-12 lg:pt-14">
     <div class="container-site">
         <div class="relative overflow-hidden rounded-[2rem] bg-brand-800 px-8 py-14 text-center sm:px-16">
             <div class="pointer-events-none absolute -left-20 -top-20 size-72 rounded-full bg-brand-600/40 blur-3xl"></div>

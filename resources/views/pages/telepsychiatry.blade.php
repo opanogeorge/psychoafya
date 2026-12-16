@@ -13,7 +13,7 @@
     {{-- Hero --}}
     <section class="relative overflow-hidden bg-gradient-to-br from-sky-50 via-brand-50 to-white">
         <div class="pointer-events-none absolute -right-32 -top-32 size-[30rem] rounded-full bg-sky-100/70 blur-3xl"></div>
-        <div class="container-site relative grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_1fr] lg:py-24">
+        <div class="container-site relative grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_1fr] lg:py-16">
             <div>
                 <span class="eyebrow"><x-icon name="video" class="size-4" /> Remote care</span>
                 <h1 class="mt-6 text-4xl font-medium leading-tight tracking-tight sm:text-5xl">{{ $t['page_title'] }}</h1>
@@ -52,13 +52,13 @@
     </section>
 
     {{-- How it works --}}
-    <section class="py-20">
+    <section class="py-12 lg:py-14">
         <div class="container-site">
             <div class="mx-auto max-w-2xl text-center">
                 <p class="text-sm font-semibold uppercase tracking-wider text-brand-600">How it works</p>
                 <h2 class="mt-3 text-3xl font-medium sm:text-4xl">From request to session in four steps</h2>
             </div>
-            <ol class="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            <ol class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
                 @foreach ([
                     ['calendar', 'Request', 'Choose “Remotely by video”, the service you need and a day that suits you.'],
                     ['phone', 'We confirm', 'Our team confirms the time with you and sends a secure video link by SMS and email.'],
@@ -77,7 +77,7 @@
     </section>
 
     {{-- Remote services --}}
-    <section id="services" class="scroll-mt-28 bg-white py-20">
+    <section id="services" class="scroll-mt-28 bg-white py-12 lg:py-14">
         <div class="container-site">
             <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
                 <div class="max-w-2xl">
@@ -117,7 +117,7 @@
     </section>
 
     {{-- What you need + safety --}}
-    <section class="py-20">
+    <section class="py-12 lg:py-14">
         <div class="container-site grid gap-6 lg:grid-cols-3">
             <div class="card p-7 lg:col-span-2">
                 <h2 class="text-2xl font-medium">What you’ll need</h2>
@@ -151,7 +151,7 @@
 
     {{-- Clinicians offering video --}}
     @if ($doctors->isNotEmpty())
-        <section class="bg-white py-20">
+        <section class="bg-white py-12 lg:py-14">
             <div class="container-site">
                 <h2 class="text-3xl font-medium">Clinicians offering video consultations</h2>
                 <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -164,7 +164,7 @@
     @endif
 
     {{-- FAQ --}}
-    <section class="py-20">
+    <section class="py-12 lg:py-14">
         <div class="container-site grid gap-10 lg:grid-cols-[1fr_1.6fr]">
             <div>
                 <h2 class="text-3xl font-medium">Questions about video consultations</h2>

@@ -1,6 +1,6 @@
 {{-- @include('partials.page-header', ['eyebrow' => '...', 'title' => '...', 'intro' => '...']) --}}
 <section class="border-b border-slate-200/70 bg-gradient-to-br from-brand-50 via-sand-50 to-white">
-    <div class="container-site py-16 lg:py-20">
+    <div class="container-site py-10 lg:py-14">
         @isset($eyebrow)
             <p class="text-sm font-semibold uppercase tracking-wider text-brand-600">{{ $eyebrow }}</p>
         @endisset
