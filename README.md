@@ -722,3 +722,24 @@ The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms
   * The result page shows the band, score and summary, crisis numbers for risky answers, **Book an appointment** / **Clinics near me**, and **Request a call back**, which alerts staff by email and SMS (marked URGENT for risk answers).
   * Switch in Settings → *Free screening on the website for anyone*.
 * Migration `2026_11_17_000038_create_facilities_and_clinic_consent`.
+
+## v26 – Clinician portal redesign
+* **Overview** (doctor dashboard), rebuilt to the new design:
+  * "Welcome back, Dr. {surname}" with the date (EAT), plus **Call next patient** (when the queue is on) and **My appointments**;
+  * **4 stat cards with 7-point mini charts:** Appointments today (bars per day), My patients (all patients, new per week), Open notes (unsigned records), My earnings (last 30 days at the clinician's share);
+  * **Schedule with a week strip:** Mon–Sun with a dot on busy days, ‹ › to change week, click a day. Each row shows time · duration, avatar initials, name, service · Online/In person, triage, a **Start** video button and a status pill;
+  * **Next request** (green card): the next pending request, or an open request for the doctor's services with **Take this patient**, or the next confirmed appointment;
+  * **Tasks:** booking requests, notes to complete, patients waiting in the queue, practising licence (days left);
+  * open requests to pick up, recently seen patients, and workload (seen and clerked today, this week and this month) with my sessions.
+* **New pages:**
+  * **My patients:** one row per person, with last visit, visit count and note status;
+  * **Clinical notes:** *To complete* and *Signed* tabs, plus "Seen but not clerked";
+  * **Earnings:** last 30 days, this month, a 6-month chart and the list of paid appointments;
+  * **My sessions:** the clinic sessions you're on and the services you offer.
+* **Sidebar for clinicians:**
+  * *Workspace*: Overview · My queue · Appointments · My patients · Clinical notes;
+  * *My practice*: Earnings · My sessions · Practising licence · Profile & services;
+  * *Clinic*: Medicine stock · Clerking forms.
+  * The area name is now "Clinician portal".
+* Settings → Clinical forms: **Show “My earnings” to clinicians** and **Clinician share of paid fees (%)**, default 80%.
+* No migration.

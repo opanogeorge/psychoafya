@@ -154,6 +154,10 @@ Route::middleware(['auth', 'role:doctor'])->prefix('doctor')->name('doctor.')->g
 
 Route::middleware(['auth', 'role:doctor', 'licensed'])->prefix('doctor')->name('doctor.')->group(function () {
     Route::get('/', [Doctor\DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/patients', [Doctor\PracticeController::class, 'patients'])->name('patients.index');
+    Route::get('/notes', [Doctor\PracticeController::class, 'notes'])->name('notes.index');
+    Route::get('/earnings', [Doctor\PracticeController::class, 'earnings'])->name('earnings');
+    Route::get('/sessions', [Doctor\PracticeController::class, 'sessions'])->name('sessions');
     Route::get('/appointments', [Doctor\AppointmentController::class, 'index'])->name('appointments.index');
     Route::get('/appointments/{appointment}', [Doctor\AppointmentController::class, 'show'])->name('appointments.show');
     Route::patch('/appointments/{appointment}', [Doctor\AppointmentController::class, 'update'])->name('appointments.update');

@@ -44,20 +44,23 @@
             ],
         ],
         'doctor' => [
-            'Overview' => [
-                ['Dashboard', 'doctor.dashboard', [], 'doctor.dashboard', 'dashboard', null],
-            ],
-            'Today' => array_values(array_filter([
+            'Workspace' => array_values(array_filter([
+                ['Overview', 'doctor.dashboard', [], 'doctor.dashboard', 'dashboard', null],
                 config('psychoafia.queue.enabled') ? ['My queue', 'doctor.queue.index', [], 'doctor.queue.*', 'users', \App\Services\ClinicQueue::query($authUser->id)->whereNull('called_at')->count() ?: null] : null,
-                ['My appointments', 'doctor.appointments.index', [], 'doctor.appointments.*|doctor.clerking.*|doctor.triage.*|doctor.records.*', 'calendar', \App\Models\Appointment::submitted()->where('doctor_id', $authUser->id)->where('status', 'pending')->count() ?: null],
+                ['Appointments', 'doctor.appointments.index', [], 'doctor.appointments.*|doctor.clerking.*|doctor.triage.*|doctor.records.*', 'calendar', \App\Models\Appointment::submitted()->where('doctor_id', $authUser->id)->where('status', 'pending')->count() ?: null],
+                ['My patients', 'doctor.patients.index', [], 'doctor.patients.*', 'users', null],
+                ['Clinical notes', 'doctor.notes.index', [], 'doctor.notes.*', 'clipboard-check', \App\Models\ClinicalRecord::whereNull('signed_at')->whereHas('appointment', fn ($q) => $q->where('doctor_id', $authUser->id))->count() ?: null],
+            ])),
+            'My practice' => array_values(array_filter([
+                \App\Services\DoctorStats::earningsEnabled() ? ['Earnings', 'doctor.earnings', [], 'doctor.earnings', 'wallet', null] : null,
+                ['My sessions', 'doctor.sessions', [], 'doctor.sessions', 'clock', null],
+                config('psychoafia.licenses.enabled') ? ['Practising licence', 'doctor.license.edit', [], 'doctor.license.*', 'shield-check', in_array(\App\Services\LicenseTracker::state($authUser), ['expiring', 'expired', 'missing', 'rejected'], true) ? '!' : null] : null,
+                ['Profile & services', 'profile.edit', [], 'profile.*', 'user', null],
             ])),
             'Clinic' => [
                 ['Medicine stock', 'doctor.stock.index', [], 'doctor.stock.*', 'pill', null],
                 ['Clerking forms', 'doctor.forms.index', [], 'doctor.forms.*', 'clipboard-check', null],
             ],
-            'Account' => config('psychoafia.licenses.enabled') ? [
-                ['Practising licence', 'doctor.license.edit', [], 'doctor.license.*', 'shield-check', in_array(\App\Services\LicenseTracker::state($authUser), ['expiring', 'expired', 'missing', 'rejected'], true) ? '!' : null],
-            ] : [],
         ],
         'pharmacy' => [
             'Overview' => [
@@ -176,7 +179,7 @@
     $areaLabel = match ($authUser->role) {
         'admin' => 'Admin',
         'staff' => 'Staff · '.($authUser->accessRole?->name ?? 'No role'),
-        'doctor' => 'Doctor panel',
+        'doctor' => 'Clinician portal',
         'pharmacy' => 'Partner pharmacy',
         default => 'Patient portal',
     };
@@ -197,7 +200,7 @@
     // Phone bottom bar: the first four everyday pages.
     $mobileTabs = collect($groups)->except(['Administration', 'Website', 'Account'])->flatten(1)
         ->filter(fn ($i) => is_array($i) && isset($i[1]) && $i[3] !== '__none')->take(4)->values()->all();
-    $mobileLabel = ['Appointments' => 'Bookings', 'My appointments' => 'Bookings', 'Triage queue' => 'Triage', 'Medicine inventory' => 'Stock', 'Medicine stock' => 'Stock', 'Self-assessment' => 'Self-check', 'Partner pharmacies' => 'Pharmacies', 'Pharmacy details' => 'Details'];
+    $mobileLabel = ['Appointments' => 'Bookings', 'My appointments' => 'Bookings', 'Triage queue' => 'Triage', 'Medicine inventory' => 'Stock', 'Medicine stock' => 'Stock', 'Self-assessment' => 'Self-check', 'Partner pharmacies' => 'Pharmacies', 'Pharmacy details' => 'Details', 'My patients' => 'Patients', 'Clinical notes' => 'Notes', 'Overview' => 'Home'];
 
     // One main action per area.
     $quickAction = match (true) {

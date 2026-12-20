@@ -105,6 +105,11 @@ return [
         'valid_days' => 30,             // a one-time prescription can be dispensed within this many days
     ],
 
+    'doctors' => [
+        'earnings_enabled' => true,     // show "My earnings" in the clinician portal
+        'earnings_share' => 80,         // % of paid fees shown as the clinician's earnings
+    ],
+
     'facilities' => [
         'enabled' => true,              // "Our clinics" menu: facilities near the patient; suggestions listed after verification
     ],

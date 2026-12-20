@@ -132,6 +132,8 @@ class SettingsRegistry
                         'pharmacies.applications_open' => self::f('toggle', 'Pharmacies can apply to join online', 'boolean', 'Application form at /pharmacies/join. Every application is approved under Pharmacy → Partner pharmacies.'),
                     ],
                     'Clinical forms' => [
+                        'doctors.earnings_enabled' => self::f('toggle', 'Show “My earnings” to clinicians', 'boolean', 'Earnings are worked out from fees paid for each clinician’s appointments.'),
+                        'doctors.earnings_share' => self::f('number', 'Clinician share of paid fees (%)', 'required|integer|min:0|max:100'),
                         'clinical.doctors_set_clinic_forms' => self::f('toggle', 'Clinicians can choose a clinic’s forms', 'boolean', 'Shows “Clinic forms” on the clerking screen, where the clinician ticks which forms the clinic (service) uses and which opens first. When off, only Admin → Services can change them.'),
                         'clinical.adult_form' => self::f('select', 'Form for adults (services set to Automatic)', 'required|in:general,adult', 'Individual services can use a different form – see Admin → Services.', ['general' => 'General psychiatry clerkship (Part 4A)', 'adult' => 'Adult psychiatric clerking (short)']),
                         'clinical.child_form' => self::f('select', 'Form for children (services set to Automatic)', 'required|in:child,child_4b', 'Which child & adolescent form opens for patients at or under the age below.', ['child' => 'Child & adolescent psychiatric clerking (detailed)', 'child_4b' => 'Child & adolescent psychiatry clerking (Part 4B)']),
