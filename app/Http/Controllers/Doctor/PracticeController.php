@@ -58,40 +58,45 @@ class PracticeController extends Controller
         ]);
     }
 
+    public const PERIODS = [
+        '7' => 'Last 7 days',
+        '30' => 'Last 30 days',
+        '90' => 'Last 90 days',
+        'month' => 'This month',
+        'last_month' => 'Last month',
+        'year' => 'This year',
+        'all' => 'All time',
+    ];
+
     public function earnings(Request $request)
     {
         abort_unless(DoctorStats::earningsEnabled(), 404);
         $me = $request->user()->id;
         $share = DoctorStats::share();
+        $period = array_key_exists((string) $request->period, self::PERIODS) ? (string) $request->period : '30';
+        [$from, $to] = match ($period) {
+            '7' => [now()->subDays(7), now()],
+            '90' => [now()->subDays(90), now()],
+            'month' => [now()->startOfMonth(), now()],
+            'last_month' => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()],
+            'year' => [now()->startOfYear(), now()],
+            'all' => [now()->subYears(50), now()],
+            default => [now()->subDays(30), now()],
+        };
 
-        $months = collect(range(5, 0))->map(function ($i) use ($me, $share) {
-            $m = now()->startOfMonth()->subMonths($i);
-            $paid = DoctorStats::paid($me, $m, $m->copy()->endOfMonth());
-
-            return ['label' => $m->format('M Y'), 'paid' => $paid, 'mine' => $paid * $share / 100];
-        });
-
-        $payments = Payment::with('appointment.service')->where('status', 'paid')
-            ->whereHas('appointment', fn ($q) => $q->where('doctor_id', $me))
-            ->latest('paid_at')->paginate(20);
+        $base = fn () => Payment::where('status', 'paid')->whereBetween('paid_at', [$from, $to])
+            ->whereHas('appointment', fn ($q) => $q->where('doctor_id', $me));
+        $collected = (float) $base()->sum('amount');
 
         return view('doctor.practice.earnings', [
             'share' => $share,
-            'months' => $months,
-            'payments' => $payments,
-            'last30' => DoctorStats::paid($me, now()->subDays(30), now()) * $share / 100,
-            'thisMonth' => $months->last()['mine'],
-        ]);
-    }
-
-    public function sessions(Request $request)
-    {
-        $me = $request->user()->id;
-
-        return view('doctor.practice.sessions', [
-            'mine' => ClinicSession::active()->ordered()->with('services')->whereHas('doctors', fn ($q) => $q->whereKey($me))->get(),
-            'others' => ClinicSession::active()->ordered()->with('services')->whereDoesntHave('doctors', fn ($q) => $q->whereKey($me))->get(),
-            'services' => $request->user()->services()->orderBy('name')->get(),
+            'period' => $period,
+            'periods' => self::PERIODS,
+            'collected' => $collected,
+            'count' => $base()->count(),
+            'mine' => $collected * $share / 100,
+            'clinic' => $collected * (100 - $share) / 100,
+            'payments' => $base()->with('appointment.service')->latest('paid_at')->paginate(20)->withQueryString(),
         ]);
     }
 }

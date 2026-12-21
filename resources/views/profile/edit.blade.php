@@ -169,18 +169,10 @@
                         </label>
                     </div>
 
-                    @if ($services->isNotEmpty())
-                        <h3 class="mt-8 font-sans text-sm font-semibold text-slate-900">Services I provide</h3>
-                        @php $mine = old('services', $user->services->pluck('id')->all()); @endphp
-                        <div class="mt-3 grid gap-2 sm:grid-cols-2">
-                            @foreach ($services as $service)
-                                <label class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
-                                    <input type="checkbox" name="services[]" value="{{ $service->id }}" class="size-4 accent-brand-700" @checked(in_array($service->id, $mine))>
-                                    {{ $service->name }}
-                                </label>
-                            @endforeach
-                        </div>
-                    @endif
+                    <a href="{{ route('doctor.profile-fees.edit') }}" class="mt-8 flex items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50/60 px-4 py-3 text-sm hover:bg-brand-50">
+                        <span><span class="font-semibold text-slate-900">Services, fees &amp; visit format</span><span class="block text-slate-600">Choose the services you provide and set your own fee for each.</span></span>
+                        <x-icon name="chevron-right" class="size-4 text-brand-700" />
+                    </a>
                 </section>
             @endif
 

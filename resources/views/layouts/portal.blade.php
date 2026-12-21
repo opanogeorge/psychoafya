@@ -53,9 +53,9 @@
             ])),
             'My practice' => array_values(array_filter([
                 \App\Services\DoctorStats::earningsEnabled() ? ['Earnings', 'doctor.earnings', [], 'doctor.earnings', 'wallet', null] : null,
-                ['My sessions', 'doctor.sessions', [], 'doctor.sessions', 'clock', null],
+                ['Availability', 'doctor.availability', [], 'doctor.availability*', 'calendar', null],
                 config('psychoafia.licenses.enabled') ? ['Practising licence', 'doctor.license.edit', [], 'doctor.license.*', 'shield-check', in_array(\App\Services\LicenseTracker::state($authUser), ['expiring', 'expired', 'missing', 'rejected'], true) ? '!' : null] : null,
-                ['Profile & services', 'profile.edit', [], 'profile.*', 'user', null],
+                ['Profile & fees', 'doctor.profile-fees.edit', [], 'doctor.profile-fees.*', 'user', null],
             ])),
             'Clinic' => [
                 ['Medicine stock', 'doctor.stock.index', [], 'doctor.stock.*', 'pill', null],

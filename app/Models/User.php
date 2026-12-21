@@ -150,7 +150,7 @@ class User extends Authenticatable
     /** Services a doctor offers. */
     public function services(): BelongsToMany
     {
-        return $this->belongsToMany(Service::class, 'doctor_service');
+        return $this->belongsToMany(Service::class, 'doctor_service')->withPivot('fee', 'visit_format');
     }
 
     /** Appointments booked by this patient. */

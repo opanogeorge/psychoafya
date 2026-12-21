@@ -133,6 +133,9 @@ class SettingsRegistry
                     ],
                     'Clinical forms' => [
                         'doctors.earnings_enabled' => self::f('toggle', 'Show “My earnings” to clinicians', 'boolean', 'Earnings are worked out from fees paid for each clinician’s appointments.'),
+                        'doctors.own_fees' => self::f('toggle', 'Clinicians set their own fees', 'boolean', 'Each clinician sets a fee and visit format per service under Profile & fees. Bookings with that clinician use their fee; “any clinician” bookings use the clinic’s fee.'),
+                        'doctors.fee_min' => self::f('number', 'Lowest fee a clinician may set (KSh)', 'nullable|integer|min:0'),
+                        'doctors.fee_max' => self::f('number', 'Highest fee a clinician may set (KSh)', 'nullable|integer|min:0'),
                         'doctors.earnings_share' => self::f('number', 'Clinician share of paid fees (%)', 'required|integer|min:0|max:100'),
                         'clinical.doctors_set_clinic_forms' => self::f('toggle', 'Clinicians can choose a clinic’s forms', 'boolean', 'Shows “Clinic forms” on the clerking screen, where the clinician ticks which forms the clinic (service) uses and which opens first. When off, only Admin → Services can change them.'),
                         'clinical.adult_form' => self::f('select', 'Form for adults (services set to Automatic)', 'required|in:general,adult', 'Individual services can use a different form – see Admin → Services.', ['general' => 'General psychiatry clerkship (Part 4A)', 'adult' => 'Adult psychiatric clerking (short)']),

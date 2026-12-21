@@ -157,7 +157,13 @@ Route::middleware(['auth', 'role:doctor', 'licensed'])->prefix('doctor')->name('
     Route::get('/patients', [Doctor\PracticeController::class, 'patients'])->name('patients.index');
     Route::get('/notes', [Doctor\PracticeController::class, 'notes'])->name('notes.index');
     Route::get('/earnings', [Doctor\PracticeController::class, 'earnings'])->name('earnings');
-    Route::get('/sessions', [Doctor\PracticeController::class, 'sessions'])->name('sessions');
+    Route::redirect('/sessions', '/doctor/availability')->name('sessions');
+    Route::get('/availability', [Doctor\AvailabilityController::class, 'edit'])->name('availability');
+    Route::put('/availability', [Doctor\AvailabilityController::class, 'update'])->name('availability.update');
+    Route::post('/availability/time-off', [Doctor\AvailabilityController::class, 'blockDate'])->name('availability.block');
+    Route::delete('/availability/time-off/{id}', [Doctor\AvailabilityController::class, 'unblockDate'])->whereNumber('id')->name('availability.unblock');
+    Route::get('/profile-fees', [Doctor\ProfileFeesController::class, 'edit'])->name('profile-fees.edit');
+    Route::put('/profile-fees', [Doctor\ProfileFeesController::class, 'update'])->name('profile-fees.update');
     Route::get('/appointments', [Doctor\AppointmentController::class, 'index'])->name('appointments.index');
     Route::get('/appointments/{appointment}', [Doctor\AppointmentController::class, 'show'])->name('appointments.show');
     Route::patch('/appointments/{appointment}', [Doctor\AppointmentController::class, 'update'])->name('appointments.update');

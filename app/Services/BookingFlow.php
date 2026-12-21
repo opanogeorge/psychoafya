@@ -24,7 +24,7 @@ class BookingFlow
     public static function start(Appointment $appointment): bool
     {
         $appointment->loadMissing('service');
-        $base = $appointment->service?->chargeAtBooking();
+        $base = $appointment->service?->chargeAtBooking($appointment->doctor_id);
         $express = $appointment->is_express ? (float) ($appointment->express_fee ?? 0) : 0;
         // Express (VIP) adds its charge on top – even for services that are otherwise exempt.
         $total = ($base ?? 0) + $express;

@@ -78,13 +78,16 @@ class Service extends Model
     }
 
     /** Amount to collect when booking, or null if nothing is payable. */
-    public function chargeAtBooking(): ?float
+    /** What the patient pays: the chosen clinician's own fee for this service, otherwise the clinic's fee. */
+    public function chargeAtBooking(?int $doctorId = null): ?float
     {
-        if ($this->payment_exempt || $this->fee === null || (float) $this->fee <= 0) {
+        if ($this->payment_exempt) {
             return null;
         }
+        $fee = $doctorId ? \App\Services\DoctorFees::feeFor($doctorId, $this->id) : null;
+        $fee ??= $this->fee !== null ? (float) $this->fee : null;
 
-        return (float) $this->fee;
+        return $fee !== null && $fee > 0 ? $fee : null;
     }
 
     /** Extra charge for Express (VIP) on this service, or null if Express isn't offered for it. */

@@ -261,7 +261,7 @@
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
                     <div class="flex items-center justify-between">
                         <h3 class="font-sans text-lg font-semibold text-slate-900">My workload</h3>
-                        <a href="{{ route('doctor.sessions') }}" class="text-sm font-semibold text-brand-700 hover:underline">My sessions</a>
+                        <a href="{{ route('doctor.availability') }}" class="text-sm font-semibold text-brand-700 hover:underline">Availability</a>
                     </div>
                     <div class="mt-4 grid grid-cols-3 gap-2 text-center">
                         @foreach (['today' => 'Today', 'week' => 'This week', 'month' => 'This month'] as $key => $label)

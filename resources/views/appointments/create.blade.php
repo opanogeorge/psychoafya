@@ -111,12 +111,16 @@
                                 <option value="">Any available clinician</option>
                                 @foreach ($doctors as $doc)
                                     <option value="{{ $doc->id }}" data-services="{{ $doc->services->pluck('id')->implode(',') }}" data-video="{{ $doc->doctorProfile->offers_telehealth ? 1 : 0 }}"
+                                            data-avail="{{ json_encode(\App\Services\DoctorAvailability::for($doc->id), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}"
+                                            data-avail-text="{{ \App\Services\DoctorAvailability::summary(\App\Services\DoctorAvailability::for($doc->id)) }}"
+                                            data-offers="{{ json_encode($doc->services->mapWithKeys(fn ($s) => [$s->id => ['fee' => \App\Services\DoctorFees::enabled() && ! $s->payment_exempt ? $s->pivot->fee : null, 'format' => $s->pivot->visit_format ?? 'both']]), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}"
                                             @selected((string) old('doctor_id', $selectedDoctor) === (string) $doc->id)>
                                         {{ $doc->display_name }} – {{ $doc->doctorProfile->specialty }}
                                     </option>
                                 @endforeach
                             </select>
                             @error('doctor_id') <p class="field-error">{{ $message }}</p> @else <p class="mt-1.5 text-xs text-slate-500" data-doctor-hint></p> @enderror
+                            <p class="mt-1 hidden text-xs font-medium text-brand-700" data-doctor-avail></p>
                         </div>
                     @endif
 

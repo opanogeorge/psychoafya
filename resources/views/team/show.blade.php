@@ -64,12 +64,19 @@
                     <ul class="mt-4 space-y-2">
                         @foreach ($doctor->services->where('is_active', true) as $service)
                             <li>
-                                <a href="{{ route('services.show', $service) }}" class="flex items-center gap-3 rounded-lg p-2 text-slate-700 hover:bg-brand-50 hover:text-brand-800">
-                                    <x-icon :name="$service->icon" class="size-5 text-brand-600" /> {{ $service->name }}
+                                @php $fee = $service->chargeAtBooking($doctor->id); $fmt = $service->pivot->visit_format ?? 'both'; @endphp
+                                <a href="{{ route('appointments.create', ['service' => $service->slug, 'doctor' => $doctor->id]) }}" class="flex items-center gap-3 rounded-lg p-2 text-slate-700 hover:bg-brand-50 hover:text-brand-800">
+                                    <x-icon :name="$service->icon" class="size-5 shrink-0 text-brand-600" />
+                                    <span class="min-w-0 flex-1">{{ $service->name }}<span class="block text-xs text-slate-500">{{ \App\Services\DoctorFees::FORMATS[$fmt] ?? '' }}</span></span>
+                                    <span class="shrink-0 text-sm font-semibold text-slate-900">{{ $service->payment_exempt ? 'Free' : ($fee ? 'KSh '.number_format($fee) : '') }}</span>
                                 </a>
                             </li>
                         @endforeach
                     </ul>
+                    @if ($availText = \App\Services\DoctorAvailability::summary(\App\Services\DoctorAvailability::for($doctor->id)))
+                        <p class="mt-4 flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600"><x-icon name="clock" class="mt-0.5 size-3.5 shrink-0" /> {{ $availText }}</p>
+                    @endif
+                    <a href="{{ route('appointments.create', ['doctor' => $doctor->id]) }}" class="btn-primary mt-4 w-full">Book with {{ $doctor->display_name }}</a>
                 </aside>
             @endif
         </div>

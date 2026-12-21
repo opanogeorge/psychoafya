@@ -743,3 +743,24 @@ The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms
   * The area name is now "Clinician portal".
 * Settings → Clinical forms: **Show “My earnings” to clinicians** and **Clinician share of paid fees (%)**, default 80%.
 * No migration.
+
+## v27 – Clinicians set their own fees and availability; new Earnings page
+* **Profile & fees** (Clinician portal → My practice):
+  * *My profile*: practice county and town, clinic and address, qualifications, languages, about me; the licence status with a link.
+  * *Services and fees*: tick each service the clinician offers and set **their own patient fee** (blank = the clinic's fee) and **visit format** (Online and in person / Online only / In person only). A live line shows "Your 80% · KSh 4,000 / Clinic 20% · KSh 1,000".
+  * Unticking a service stops new bookings. Existing visits keep their original fee.
+  * Services moved off *My profile*, so its save no longer wipes the fees.
+* **Fees at booking:**
+  * a booking with a chosen clinician is charged **their** fee for the service; "Any available clinician" uses the clinic's fee;
+  * Express is still added on top, and free (exempt) services stay free;
+  * the booking form shows each clinician's fee next to their name and hides clinicians whose visit format doesn't match the visit type. The server checks this again.
+* **Availability** (Clinician portal → My practice, which replaces *My sessions*):
+  * weekly days plus start and finish time, and **time off** (block dates, with an optional private reason; it warns if appointments already exist that day). The clinic sessions the clinician is on are listed underneath.
+  * New bookings with a clinician must fall on their days, inside their hours (overlapping the session), and not on a blocked date. The booking calendar hides days and sessions that don't fit, the form shows "Available: Mon–Fri · 08:00–17:00 · away 22 Dec", and `ClinicSchedule::check` enforces it.
+* **Earnings** (redesigned):
+  * period selector (7 / 30 / 90 days, this month, last month, this year, all time);
+  * cards for **Collected** (number of payments), **My share** and **Clinic share**;
+  * a payment history with the patient, date · service · method, *your share* "Of KSh X", and **Details**.
+* **Public specialist profile:** each service shows that clinician's fee and visit format, their availability, and a **Book with Dr …** button.
+* **Settings → Clinical forms:** *Clinicians set their own fees* (on), with an optional lowest and highest fee.
+* Migrations: `2026_11_17_000039_add_doctor_fees_and_practice`, `2026_11_17_000040_create_doctor_availability`.

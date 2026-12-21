@@ -172,6 +172,8 @@ class ClinicSchedule
                         'key' => $s->key,
                         'name' => $s->name,
                         'hours' => $s->hours,
+                        'start' => substr((string) $s->start_time, 0, 5),
+                        'end' => substr((string) $s->end_time, 0, 5),
                         'mode' => $s->mode,
                         'services' => $s->services->pluck('id')->all(),   // empty = all services
                         'doctors' => $s->doctors->pluck('id')->all(),     // empty = any clinician
@@ -221,6 +223,11 @@ class ClinicSchedule
             $doctor = \App\Models\User::with('doctorProfile')->find($doctorId);
 
             return $fail(($doctor?->display_name ?? 'That clinician').' doesn’t work in the '.$session->name.' session on '.$day->format('l').'s. Choose another session, or “Any available clinician”.');
+        }
+
+        // The clinician's own weekly hours and dates off.
+        if ($doctorId && ($problem = DoctorAvailability::problem($doctorId, $day, $session))) {
+            return $fail($problem);
         }
 
         if (! $session->offersService($serviceId)) {

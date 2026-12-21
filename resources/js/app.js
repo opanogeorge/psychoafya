@@ -277,7 +277,28 @@ if (bookingForm) {
         label: o.text.trim(),
         services: (o.dataset.services || '').split(',').filter(Boolean),
         video: o.dataset.video === '1',
+        offers: (() => { try { return JSON.parse(o.dataset.offers || '{}'); } catch (e) { return {}; } })(),
+        avail: o.dataset.avail || 'null',
+        availText: o.dataset.availText || '',
     }));
+    const availLine = $('[data-doctor-avail]', bookingForm);
+    const showAvail = () => {
+        if (!availLine) return;
+        const opt = doctorSelect?.selectedOptions?.[0];
+        const text = opt?.value ? (opt.dataset.availText || '') : '';
+        availLine.textContent = text ? `Available: ${text}` : '';
+        availLine.classList.toggle('hidden', !text);
+    };
+    doctorSelect?.addEventListener('change', showAvail);
+    // Does this clinician see the chosen service in the chosen mode (their own visit format)?
+    const formatOk = (d, serviceId, video) => {
+        const f = serviceId ? (d.offers[serviceId]?.format || 'both') : 'both';
+        return f === 'both' || (f === 'online' ? video : !video);
+    };
+    const feeText = (d, serviceId) => {
+        const fee = serviceId ? d.offers[serviceId]?.fee : null;
+        return fee != null && fee !== '' ? ` · KSh ${Math.round(fee).toLocaleString('en-KE')}` : '';
+    };
 
     const apply = () => {
         const video = isVideo();
@@ -298,14 +319,17 @@ if (bookingForm) {
             const serviceId = serviceSelect?.value;
             const current = doctorSelect.value;
             const matches = allDoctors.filter((d) =>
-                (!serviceId || d.services.includes(serviceId)) && (!video || d.video));
+                (!serviceId || d.services.includes(serviceId)) && (!video || d.video) && formatOk(d, serviceId, video));
 
             doctorSelect.innerHTML = '';
             doctorSelect.append(new Option(matches.length ? 'Any available clinician' : 'Any available clinician – we’ll assign one', ''));
             matches.forEach((d) => {
-                const option = new Option(d.label, d.value);
+                const option = new Option(d.label + feeText(d, serviceId), d.value);
                 option.dataset.services = d.services.join(',');
                 option.dataset.video = d.video ? '1' : '0';
+                option.dataset.offers = JSON.stringify(d.offers);
+                option.dataset.avail = d.avail;
+                option.dataset.availText = d.availText;
                 doctorSelect.append(option);
             });
             doctorSelect.value = matches.some((d) => d.value === current) ? current : '';
@@ -478,7 +502,21 @@ if (calendar) {
     const sessionsFor = (key) => (days[key]?.sessions || []).filter((s) =>
         (s.mode === 'all' || s.mode === mode())
         && (!serviceId() || !s.services.length || s.services.includes(serviceId()))
-        && (!doctorId() || !s.doctors.length || s.doctors.includes(doctorId())));
+        && (!doctorId() || !s.doctors.length || s.doctors.includes(doctorId()))
+        && doctorFits(key, s));
+    // The chosen clinician's own weekly hours and dates off (Clinician portal → Availability).
+    function doctorFits(key, s) {
+        const opt = $('#doctor_id', form)?.selectedOptions?.[0];
+        if (!opt || !opt.value) return true;
+        let a = null;
+        try { a = JSON.parse(opt.dataset.avail || 'null'); } catch (e) { a = null; }
+        if (!a) return true;
+        if ((a.off || []).includes(key)) return false;
+        const wd = new Date(`${key}T00:00:00`).getDay() || 7;
+        if (!(a.days || []).includes(wd)) return false;
+        if (a.from && a.to && s.start && s.end && !(s.start < a.to && s.end > a.from)) return false;
+        return true;
+    }
     // Past/full rules are relaxed for Express (VIP) bookings when the clinic allows it.
     const isPast = (s) => (express() ? s.pastExpress : s.past);
     const canTakeFull = (key) => days[key]?.overbooking || (express() && days[key]?.expressBypass);
@@ -2388,5 +2426,30 @@ document.addEventListener('keydown', (e) => {
             box.checked = false;
             box.dispatchEvent(new Event('change', { bubbles: true }));
         }
+    });
+})();
+
+/* ---------- Clinician portal → Profile & fees: show fields for ticked services, live share split ---------- */
+(() => {
+    const form = document.querySelector('[data-fees-form]');
+    if (!form) return;
+    const share = parseInt(form.dataset.share || '80', 10);
+    const ksh = (n) => 'KSh ' + Math.round(n).toLocaleString('en-KE');
+    const update = (row) => {
+        const on = row.querySelector('[data-fee-toggle]').checked;
+        row.querySelector('[data-fee-fields]')?.classList.toggle('hidden', !on);
+        const out = row.querySelector('[data-fee-split]');
+        if (!out) return;
+        const input = row.querySelector('[data-fee-input]');
+        const own = input && input.value !== '' ? parseFloat(input.value) : null;
+        const fee = own ?? parseFloat(row.dataset.clinicFee || '0');
+        out.textContent = fee > 0
+            ? `${own === null ? 'Clinic fee ' + ksh(fee) + ' · ' : ''}Your ${share}% · ${ksh(fee * share / 100)} / Clinic ${100 - share}% · ${ksh(fee * (100 - share) / 100)}`
+            : 'Set a fee, or leave blank to use the clinic’s fee.';
+    };
+    form.querySelectorAll('[data-fee-row]').forEach((row) => {
+        update(row);
+        row.addEventListener('input', () => update(row));
+        row.addEventListener('change', () => update(row));
     });
 })();

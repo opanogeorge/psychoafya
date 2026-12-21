@@ -116,6 +116,14 @@ class StoreAppointmentRequest extends FormRequest
 
                 if (! $offers) {
                     $validator->errors()->add('doctor_id', 'This clinician doesn’t offer the service you chose. Please pick another clinician, or “Any available clinician”.');
+
+                    return;
+                }
+
+                // The clinician's own visit format for this service (Profile & fees).
+                $format = \App\Services\DoctorFees::formatFor((int) $this->input('doctor_id'), (int) $this->input('service_id'));
+                if (! \App\Services\DoctorFees::allowsMode($format, (string) $this->input('mode'))) {
+                    $validator->errors()->add('doctor_id', 'This clinician sees patients for this service '.($format === 'online' ? 'by video only' : 'in person only').'. Change the type of visit, or choose “Any available clinician”.');
                 }
             },
             function (Validator $validator) {

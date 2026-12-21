@@ -104,7 +104,7 @@ class ProfileController extends Controller
                     'years_experience', 'languages', 'bio',
                 ])->all() + ['offers_telehealth' => $request->boolean('offers_telehealth')]);
 
-                $user->services()->sync($data['services'] ?? []);
+                // Services and fees are managed under Clinician portal → Profile & fees (keeps each fee).
             }
         });
 

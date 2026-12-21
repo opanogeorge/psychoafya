@@ -108,6 +108,9 @@ return [
     'doctors' => [
         'earnings_enabled' => true,     // show "My earnings" in the clinician portal
         'earnings_share' => 80,         // % of paid fees shown as the clinician's earnings
+        'own_fees' => true,             // clinicians set their own fee per service (Profile & fees)
+        'fee_min' => null,              // optional lowest fee a clinician may set (KSh)
+        'fee_max' => null,              // optional highest fee a clinician may set (KSh)
     ],
 
     'facilities' => [

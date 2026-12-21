@@ -11,13 +11,13 @@ class DoctorProfile extends Model
 
     protected $fillable = [
         'title', 'specialty', 'qualifications', 'registration_number', 'years_experience',
-        'bio', 'languages', 'offers_telehealth', 'zoom_user', 'is_public', 'sort_order',
+        'bio', 'languages', 'practice_county', 'practice_town', 'practice_address', 'available_days', 'available_from', 'available_to', 'offers_telehealth', 'zoom_user', 'is_public', 'sort_order',
         'current_license_id', 'license_issued_on', 'license_expires_on', 'license_status', 'license_reminded_days',
     ];
 
     protected function casts(): array
     {
-        return [
+        return ['available_days' => 'array', 
             'offers_telehealth' => 'boolean',
             'is_public' => 'boolean',
             'years_experience' => 'integer',

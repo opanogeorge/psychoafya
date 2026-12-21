@@ -1,51 +1,57 @@
 @extends('layouts.portal')
 
-@section('title', 'My earnings')
+@section('title', 'Earnings')
+@section('subtitle', 'Gross payments for your appointments, before any deductions.')
+
+@section('actions')
+    <form method="GET">
+        <select name="period" class="rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-9 text-sm font-medium text-slate-800" onchange="this.form.submit()" aria-label="Period">
+            @foreach ($periods as $k => $l)<option value="{{ $k }}" @selected($period === (string) $k)>{{ $l }}</option>@endforeach
+        </select>
+    </form>
+@endsection
 
 @section('content')
-    @php $max = max(1, $months->max('mine')); @endphp
-    <div class="max-w-5xl space-y-5">
-        <div class="grid gap-4 sm:grid-cols-3">
-            <div class="rounded-2xl border border-slate-200 bg-white p-5"><p class="text-sm text-slate-500">Last 30 days</p><p class="mt-1 text-3xl font-semibold text-slate-900">KSh {{ number_format($last30) }}</p></div>
-            <div class="rounded-2xl border border-slate-200 bg-white p-5"><p class="text-sm text-slate-500">This month</p><p class="mt-1 text-3xl font-semibold text-slate-900">KSh {{ number_format($thisMonth) }}</p></div>
-            <div class="rounded-2xl border border-slate-200 bg-white p-5"><p class="text-sm text-slate-500">Your share of paid fees</p><p class="mt-1 text-3xl font-semibold text-brand-700">{{ $share }}%</p></div>
+    <div class="mx-auto max-w-[90rem] space-y-6">
+        <div class="grid gap-4 md:grid-cols-3">
+            @foreach ([
+                ['Collected', $collected, $count.' '.\Illuminate\Support\Str::plural('payment', $count), 'wallet', 'bg-sky-50 text-sky-600'],
+                ['My share', $mine, $share.'% of fees', 'heart', 'bg-brand-50 text-brand-700'],
+                ['Clinic share', $clinic, (100 - $share).'% of fees', 'dashboard', 'bg-violet-50 text-violet-600'],
+            ] as [$label, $amount, $sub, $icon, $tone])
+                <div class="rounded-2xl border border-slate-200 bg-white p-6">
+                    <div class="flex items-center gap-3">
+                        <span class="grid size-11 place-items-center rounded-xl {{ $tone }}"><x-icon :name="$icon" class="size-5" /></span>
+                        <span class="font-medium text-slate-700">{{ $label }}</span>
+                    </div>
+                    <p class="mt-4 text-[2rem] font-semibold leading-none tracking-tight text-slate-900">KSh {{ number_format($amount) }}</p>
+                    <p class="mt-2 text-sm text-slate-500">{{ $sub }}</p>
+                </div>
+            @endforeach
         </div>
 
-        <section class="rounded-2xl border border-slate-200 bg-white p-6">
-            <h3 class="font-sans text-lg font-semibold text-slate-900">Last 6 months</h3>
-            <div class="mt-6 flex h-48 items-end gap-3 sm:gap-6">
-                @foreach ($months as $m)
-                    <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                        <span class="text-xs font-medium text-slate-600">{{ $m['mine'] > 0 ? number_format($m['mine'] / 1000, 1).'k' : '0' }}</span>
-                        <span class="w-full max-w-14 rounded-t-lg {{ $loop->last ? 'bg-brand-600' : 'bg-brand-200' }}" style="height: {{ max(2, round($m['mine'] / $max * 100)) }}%"></span>
-                        <span class="text-xs text-slate-500">{{ $m['label'] }}</span>
-                    </div>
-                @endforeach
-            </div>
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-7">
+            <h2 class="font-sans text-xl font-semibold text-slate-900">Payment history</h2>
+            <ul class="mt-3 divide-y divide-slate-100">
+                @forelse ($payments as $pay)
+                    @php $a = $pay->appointment; @endphp
+                    <li class="flex flex-wrap items-center gap-x-6 gap-y-2 py-4">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-slate-900">{{ $a?->full_name ?? '—' }}</p>
+                            <p class="text-sm text-slate-500">{{ $pay->paid_at?->format('j M Y') }} · {{ $a?->service?->name }}{{ $pay->method ? ' · '.($pay->method === 'mpesa' ? 'M-Pesa' : ucfirst($pay->method)) : '' }}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-semibold text-slate-900">KSh {{ number_format($pay->amount * $share / 100) }}</p>
+                            <p class="text-sm text-slate-500">Of KSh {{ number_format($pay->amount) }}</p>
+                        </div>
+                        @if ($a)<a href="{{ route('doctor.appointments.show', $a) }}" class="font-semibold text-brand-700 hover:underline">Details</a>@endif
+                    </li>
+                @empty
+                    <li class="py-12 text-center text-sm text-slate-500">No payments in this period.</li>
+                @endforelse
+            </ul>
+            <div class="mt-4">{{ $payments->links() }}</div>
         </section>
-
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <h3 class="border-b border-slate-100 px-6 py-4 font-sans text-lg font-semibold text-slate-900">Paid appointments</h3>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-6 py-3 font-medium">Paid</th><th class="px-3 py-3 font-medium">Patient</th><th class="px-3 py-3 font-medium">Service</th><th class="px-3 py-3 text-right font-medium">Fee</th><th class="px-6 py-3 text-right font-medium">Your share</th></tr></thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @forelse ($payments as $pay)
-                            <tr>
-                                <td class="px-6 py-3 text-slate-700">{{ $pay->paid_at?->format('j M Y') }}</td>
-                                <td class="px-3 py-3 font-medium text-slate-900">{{ $pay->appointment?->full_name }}</td>
-                                <td class="px-3 py-3 text-slate-600">{{ $pay->appointment?->service?->name }}</td>
-                                <td class="px-3 py-3 text-right text-slate-700">{{ number_format($pay->amount) }}</td>
-                                <td class="px-6 py-3 text-right font-semibold text-slate-900">{{ number_format($pay->amount * $share / 100) }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="5" class="px-6 py-12 text-center text-slate-500">No paid appointments yet.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </section>
-        {{ $payments->links() }}
-        <p class="text-xs text-slate-500">Figures are worked out from fees paid through the system for your appointments, at your {{ $share }}% share. Your payslip from the clinic is the final record.</p>
+        <p class="text-xs text-slate-500">Worked out from fees paid through the system for your appointments, at your {{ $share }}% share. Your payslip from the clinic is the final record.</p>
     </div>
 @endsection
