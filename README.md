@@ -764,3 +764,7 @@ The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms
 * **Public specialist profile:** each service shows that clinician's fee and visit format, their availability, and a **Book with Dr …** button.
 * **Settings → Clinical forms:** *Clinicians set their own fees* (on), with an optional lowest and highest fee.
 * Migrations: `2026_11_17_000039_add_doctor_fees_and_practice`, `2026_11_17_000040_create_doctor_availability`.
+
+### v27.1 – Fix: 500 error on the clerking page
+* `htmlspecialchars(): … array given` in `doctor/clerking/field.blade.php`. A record moved between forms that share a field name with a different kind of field (e.g. *intervention*: tick boxes in Counselling, a text box in Psychotherapy) held a list where text was expected.
+* New `ClerkingForms::fitValue()` makes any stored value fit the field it is shown in: lists become text, text becomes a list, and a single choice is kept. It is used on the clerking screen and in printed records. The next save stores the right kind.

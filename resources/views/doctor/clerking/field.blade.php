@@ -16,6 +16,9 @@
         $value = old('extra.'.$key, $record->x($key));
         $errKey = 'extra.'.$key;
     }
+    if ($name !== null) {
+        $value = \App\Support\ClerkingForms::fitValue($f, $value);   // a record moved from another form may hold the wrong kind of value
+    }
     $id = 'f_'.str_replace('.', '_', $key ?? uniqid());
 @endphp
 

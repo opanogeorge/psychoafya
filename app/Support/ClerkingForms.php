@@ -1109,9 +1109,39 @@ class ClerkingForms
     public static function display(array $f, $record): mixed
     {
         if (! empty($f['col'])) {
-            return str_starts_with($f['col'], 'mse.') ? ($record->mse[substr($f['col'], 4)] ?? null) : $record->{$f['col']};
+            $v = str_starts_with($f['col'], 'mse.') ? ($record->mse[substr($f['col'], 4)] ?? null) : $record->{$f['col']};
+        } else {
+            $v = $f['key'] !== null ? $record->x($f['key']) : null;
         }
 
-        return $record->x($f['key']);
+        return self::fitValue($f, $v);
+    }
+
+    /**
+     * Make a stored value fit the field it is shown in. Forms can share a key with a different kind of field
+     * (e.g. "intervention" is tick boxes in Counselling but a text box in Psychotherapy), so a record moved
+     * between forms may hold a list where text is expected, or the other way round.
+     */
+    public static function fitValue(array $f, $value): mixed
+    {
+        $listTypes = ['checks', 'grid', 'milestones', 'scale'];
+        if (in_array($f['type'] ?? null, $listTypes, true)) {
+            return is_array($value) ? $value : ($value === null || $value === '' ? [] : ($f['type'] === 'checks' ? [(string) $value] : []));
+        }
+        if (is_array($value) && in_array($f['type'] ?? null, ['radio', 'select'], true)) {
+            $first = collect(\Illuminate\Support\Arr::flatten($value))->first(fn ($v) => is_scalar($v) && isset(($f['choices'] ?? [])[$v]));
+
+            return $first !== null ? (string) $first : null;
+        }
+        if (is_array($value)) {
+            $parts = array_filter(array_map(
+                fn ($v) => is_scalar($v) ? trim((string) (($f['choices'] ?? [])[$v] ?? $v)) : null,
+                \Illuminate\Support\Arr::flatten($value)
+            ), fn ($v) => $v !== null && $v !== '');
+
+            return $parts ? implode(', ', $parts) : null;
+        }
+
+        return $value;
     }
 }
