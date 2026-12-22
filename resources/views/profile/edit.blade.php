@@ -186,7 +186,7 @@
                 @csrf @method('PUT')
                 <h2 class="font-sans text-base font-semibold text-slate-900">Change password</h2>
                 <div>
-                    <label for="current_password" class="label">Current password</label>
+                    <label for="current_password" class="label">Current password @if (auth()->user()->google_id)<span class="font-normal text-slate-400">(leave blank if you only sign in with Google)</span>@endif</label>
                     <input id="current_password" type="password" name="current_password" autocomplete="current-password" class="input @error('current_password', 'password') input-error @enderror">
                     @error('current_password', 'password') <p class="field-error">{{ $message }}</p> @enderror
                 </div>

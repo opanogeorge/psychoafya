@@ -11,7 +11,7 @@ namespace App\Support;
 class SettingsRegistry
 {
     /** Values stored encrypted in the database. */
-    public const SECRETS = ['email.password', 'sms.api_key', 'zoom.client_secret', 'mpesa.passkey', 'mpesa.consumer_secret', 'ai.api_key'];
+    public const SECRETS = ['email.password', 'sms.api_key', 'zoom.client_secret', 'mpesa.passkey', 'mpesa.consumer_secret', 'ai.api_key', 'google.client_secret'];
 
     public static function tabs(): array
     {
@@ -110,6 +110,13 @@ class SettingsRegistry
                     'Accounts' => [
                         'registration.patients_open' => self::f('toggle', 'Patients can create accounts', 'boolean'),
                         'registration.doctors_open' => self::f('toggle', 'Clinicians can apply to join', 'boolean', 'New clinician accounts always need admin approval.'),
+                    ],
+                    'Sign in with Google' => [
+                        'google.enabled' => self::f('toggle', 'Show “Continue with Google”', 'boolean', 'On the sign-in and create-account pages. Needs the Client ID and secret below.'),
+                        'google.client_id' => self::f('text', 'Google Client ID', 'nullable|string|max:255', 'Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID (Web application). Authorised redirect URI: '.url('/auth/google/callback'), wide: true),
+                        'google.client_secret' => self::f('secret', 'Google Client secret', 'nullable|string|max:255', null, wide: true),
+                        'google.allow_signup' => self::f('toggle', 'New patients can create an account with Google', 'boolean', 'They confirm their phone number and the privacy notice first. Off = only existing accounts can use Google.'),
+                        'google.staff' => self::f('toggle', 'Staff and clinicians can sign in with Google', 'boolean', 'Only into their existing account, matched by email. Approval and suspension rules still apply.'),
                     ],
                     'Account activation by email' => [
                         'registration.verify_patients' => self::f('toggle', 'Patients must activate their account by email', 'boolean', 'New patients get an activation link and can’t use the portal until they click it. Set up Email first.'),

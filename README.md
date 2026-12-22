@@ -778,3 +778,11 @@ The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms
   * links to booking and free screening for non-urgent needs.
 * The numbers come from **Settings → Contact & crisis lines**, as before. New default lines (used until you save your own list): Childline Kenya 116, gender-based violence helpline 1195, NACADA 1192.
 * The pop-up also opens via `#urgent-help` in any link. It closes with ✕, Esc or a click outside.
+
+## v28 – Sign in with Google
+* **Continue with Google** on the login page, and **Sign up with Google** on the create-account page. It uses Google OAuth 2.0 / OpenID Connect directly through Laravel's HTTP client, so no new Composer package is needed.
+* **Existing accounts** are matched by Google ID, then by Google-verified email, and the Google ID is linked on first use. Pending or suspended accounts are refused as with a password login. Staff and clinicians can use it only if *Staff and clinicians can sign in with Google* is on.
+* **New patients** (if *New patients can create an account with Google* is on and patient sign-up is open) go to **Finish creating your account**: name (from Google), phone, date of birth, optional gender and the privacy notice. The email counts as verified.
+* Accounts linked to Google can set a password under My profile without entering a current one.
+* **Settings → Booking & accounts → Sign in with Google:** the switch, Client ID, Client secret (stored encrypted), and the two options. The redirect URI to register in Google is shown there: `https://psychoafya.com/auth/google/callback`.
+* Migration `2026_11_17_000041_add_google_id_to_users`.

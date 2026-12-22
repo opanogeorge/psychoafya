@@ -27,6 +27,7 @@
                     <div class="mt-5 rounded-xl bg-brand-50 p-4 text-sm text-brand-800" role="status">{{ session('status') }}</div>
                 @endif
 
+                <div class="mt-6">@include('auth.partials.google-button', ['intent' => 'login', 'divider' => 'after'])</div>
                 <form method="POST" action="{{ route('login.attempt') }}" class="mt-6 space-y-5">
                     @csrf
                     <div>

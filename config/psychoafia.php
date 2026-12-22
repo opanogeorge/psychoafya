@@ -108,6 +108,14 @@ return [
         'valid_days' => 30,             // a one-time prescription can be dispensed within this many days
     ],
 
+    'google' => [
+        'enabled' => false,             // "Continue with Google" on sign-in / create account
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'allow_signup' => true,         // new patients can create an account with Google
+        'staff' => true,                // staff & clinicians may use Google for their existing account
+    ],
+
     'doctors' => [
         'earnings_enabled' => true,     // show "My earnings" in the clinician portal
         'earnings_share' => 80,         // % of paid fees shown as the clinician's earnings

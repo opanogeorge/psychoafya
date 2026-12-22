@@ -121,7 +121,8 @@ class ProfileController extends Controller
     public function updatePassword(Request $request)
     {
         $request->validateWithBag('password', [
-            'current_password' => ['required', 'current_password'],
+            // Accounts linked to Google may never have had a password of their own.
+            'current_password' => [$request->user()->google_id ? 'nullable' : 'required', 'current_password'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
         ]);
 

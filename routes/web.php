@@ -76,6 +76,12 @@ Route::middleware('guest')->group(function () {
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'reset'])->name('password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
 
+    // Sign in with Google
+    Route::get('/auth/google', [\App\Http\Controllers\Auth\GoogleAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('auth.google');
+    Route::get('/auth/google/callback', [\App\Http\Controllers\Auth\GoogleAuthController::class, 'callback'])->middleware('throttle:20,1')->name('auth.google.callback');
+    Route::get('/auth/google/finish', [\App\Http\Controllers\Auth\GoogleAuthController::class, 'finish'])->name('auth.google.finish');
+    Route::post('/auth/google/finish', [\App\Http\Controllers\Auth\GoogleAuthController::class, 'store'])->middleware('throttle:10,1')->name('auth.google.store');
+
     // Partner pharmacies apply to join
     Route::get('/pharmacies/join', [\App\Http\Controllers\PharmacyApplicationController::class, 'show'])->name('pharmacies.apply');
     Route::post('/pharmacies/join', [\App\Http\Controllers\PharmacyApplicationController::class, 'store'])->middleware('throttle:5,1')->name('pharmacies.apply.store');

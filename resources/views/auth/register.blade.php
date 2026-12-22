@@ -10,7 +10,10 @@
                 <p class="mt-3 text-slate-600">Book faster, see your appointment status and keep your details up to date.</p>
             </div>
 
-            <form method="POST" action="{{ route('register.store') }}" class="card mt-10 grid gap-5 p-7 sm:grid-cols-2 sm:p-9" novalidate>
+            @if (\App\Http\Controllers\Auth\GoogleAuthController::enabled() && config('psychoafia.google.allow_signup', true))
+                <div class="mx-auto mt-8 max-w-md">@include('auth.partials.google-button', ['intent' => 'register', 'divider' => 'after'])</div>
+            @endif
+            <form method="POST" action="{{ route('register.store') }}" class="card {{ \App\Http\Controllers\Auth\GoogleAuthController::enabled() && config('psychoafia.google.allow_signup', true) ? 'mt-2' : 'mt-10' }} grid gap-5 p-7 sm:grid-cols-2 sm:p-9" novalidate>
                 @csrf
 
                 <div class="sm:col-span-2">
