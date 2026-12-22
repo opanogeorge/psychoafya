@@ -349,6 +349,9 @@
                     </div>
                     <div class="-mx-1 flex max-w-full shrink-0 items-center gap-2 overflow-x-auto px-1 pb-0.5 [&>*]:shrink-0">
                         @yield('actions')
+                        @if ($authUser->isPatient())
+                            <button type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-3 py-1.5 text-sm font-semibold text-rose-800 ring-1 ring-inset ring-rose-200 hover:bg-rose-100" data-urgent-open aria-haspopup="dialog"><x-icon name="phone" class="size-4" /> Urgent help</button>
+                        @endif
                         <a href="{{ route('home') }}" class="hidden rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 sm:block" title="View website" target="_blank"><x-icon name="external" class="size-5" /></a>
                     </div>
                 </div>
@@ -366,6 +369,10 @@
             </main>
         </div>
     </div>
+
+    @if ($authUser->isPatient())
+        @include('partials.urgent-help')
+    @endif
 
     {{-- Phone: the main pages one tap away --}}
     <nav class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick menu" data-mobile-tabs>

@@ -2453,3 +2453,17 @@ document.addEventListener('keydown', (e) => {
         row.addEventListener('change', () => update(row));
     });
 })();
+
+/* ---------- "Urgent help" pop-up (crisis numbers) ---------- */
+(() => {
+    const dlg = document.querySelector('[data-urgent-dialog]');
+    if (!dlg) return;
+    const open = () => { if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); };
+    const close = () => { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); };
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-urgent-open]')) { e.preventDefault(); open(); }
+        else if (e.target.closest('[data-urgent-close]')) close();
+        else if (e.target === dlg) close();            // click on the dimmed background
+    });
+    if (location.hash === '#urgent-help') open();
+})();

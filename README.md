@@ -768,3 +768,13 @@ The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms
 ### v27.1 – Fix: 500 error on the clerking page
 * `htmlspecialchars(): … array given` in `doctor/clerking/field.blade.php`. A record moved between forms that share a field name with a different kind of field (e.g. *intervention*: tick boxes in Counselling, a text box in Psychotherapy) held a list where text was expected.
 * New `ClerkingForms::fitValue()` makes any stored value fit the field it is shown in: lists become text, text becomes a list, and a single choice is kept. It is used on the clerking screen and in printed records. The next save stores the right kind.
+
+## v27.2 – "Urgent help" button instead of the long crisis strip
+* The crisis strip at the top of the website is replaced by a slim bar with an **Urgent help** button, plus "In danger now? Call 999 or 112" on wider screens. Patients also get the button in their portal header.
+* The button opens a pop-up, **Urgent help in Kenya**:
+  * **Immediate danger** (red): big call buttons for the emergency numbers (any crisis line whose number is 999 / 112 / 911; "999 / 112" becomes two buttons);
+  * **Crisis and emotional support**: mobile numbers (e.g. Befrienders Kenya) with **Call** and **SMS** buttons;
+  * **Other services**: toll-free lines with a call button;
+  * links to booking and free screening for non-urgent needs.
+* The numbers come from **Settings → Contact & crisis lines**, as before. New default lines (used until you save your own list): Childline Kenya 116, gender-based violence helpline 1195, NACADA 1192.
+* The pop-up also opens via `#urgent-help` in any link. It closes with ✕, Esc or a click outside.

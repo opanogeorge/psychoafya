@@ -69,7 +69,10 @@ return [
     'crisis_lines' => [
         ['name' => 'Emergency services', 'number' => '999 / 112', 'tel' => '999', 'note' => '24/7'],
         ['name' => 'Kenya Red Cross', 'number' => '1199', 'tel' => '1199', 'note' => 'Toll-free, 24/7'],
-        ['name' => 'Befrienders Kenya', 'number' => '+254 722 178 177', 'tel' => '+254722178177', 'note' => 'Call, SMS or WhatsApp'],
+        ['name' => 'Befrienders Kenya Suicide Prevention Helpline', 'number' => '+254 722 178 177', 'tel' => '+254722178177', 'note' => 'Call, SMS or WhatsApp'],
+        ['name' => 'Childline Kenya', 'number' => '116', 'tel' => '116', 'note' => 'Toll-free, 24/7 – for children and young people'],
+        ['name' => 'Gender-based violence helpline', 'number' => '1195', 'tel' => '1195', 'note' => 'Toll-free, 24/7'],
+        ['name' => 'NACADA alcohol & drugs helpline', 'number' => '1192', 'tel' => '1192', 'note' => 'Toll-free'],
     ],
 
     /* ---------------- Booking & accounts ---------------- */

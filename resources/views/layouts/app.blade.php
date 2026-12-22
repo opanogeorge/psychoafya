@@ -56,19 +56,17 @@
 <body class="flex min-h-screen flex-col">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">Skip to content</a>
 
-    {{-- Crisis strip: always visible, never hidden behind a menu --}}
+    {{-- Urgent help: always visible, one tap opens the crisis numbers --}}
     <div class="bg-brand-900 text-brand-50">
-        <div class="container-site flex flex-wrap items-center justify-center gap-x-4 gap-y-1 py-2 text-center text-xs sm:text-sm">
-            <span class="inline-flex items-center gap-1.5 font-medium">
-                <x-icon name="alert" class="size-4 text-amber-300" /> In crisis or thinking of harming yourself?
-            </span>
-            @foreach ($site['crisis_lines'] as $line)
-                <a href="tel:{{ $line['tel'] }}" class="underline decoration-brand-400 underline-offset-2 hover:text-white">
-                    {{ $line['name'] }} <strong>{{ $line['number'] }}</strong>
-                </a>
-            @endforeach
+        <div class="container-site flex items-center gap-3 py-1.5 text-xs sm:text-sm">
+            <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-rose-50 px-3.5 py-1.5 font-semibold text-rose-800 shadow-sm transition hover:bg-white" data-urgent-open aria-haspopup="dialog">
+                <x-icon name="phone" class="size-4" /> Urgent help
+            </button>
+            <span class="hidden text-brand-100 sm:inline">In danger now? Call <a href="tel:999" class="font-semibold text-white underline decoration-brand-400 underline-offset-2">999</a> or <a href="tel:112" class="font-semibold text-white underline decoration-brand-400 underline-offset-2">112</a></span>
+            <span class="ml-auto hidden items-center gap-1.5 text-brand-200 md:inline-flex"><x-icon name="shield-check" class="size-3.5" /> Private &amp; confidential</span>
         </div>
     </div>
+    @include('partials.urgent-help')
 
     {{-- Announcement bar (Settings → Website content) --}}
     @if (! empty($site['announcement']['enabled']) && filled($site['announcement']['text'] ?? null))
