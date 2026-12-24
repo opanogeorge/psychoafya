@@ -41,10 +41,11 @@ return [
     ],
 
     'home' => [
-        'hero_eyebrow' => 'Specialist mental health care',
-        'hero_title' => 'Psychiatric care and therapy,',
-        'hero_highlight' => 'in person or online.',
-        'hero_text' => 'We provide psychiatric assessment, psychotherapy, addiction care and secure telepsychiatry, delivered by qualified psychiatrists and clinical psychologists. Confidential, evidence-based care built around you.',
+        'hero_eyebrow' => 'Mental health care in Kenya',
+        'hero_title' => 'Mental health care at your own pace',
+        'hero_highlight' => null,
+        'hero_text' => 'Find a psychiatrist, psychologist or psychiatric clinical officer. Meet online or visit a clinic near you.',
+        'about_image' => null,
         'hero_image' => null,
     ],
 

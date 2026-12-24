@@ -4,31 +4,30 @@
     // [label, route, route params, active pattern, icon, badge]
     $groups = match ($authUser->role) {
         'admin', 'staff' => [
-            'Overview' => [
-                ['Dashboard', 'admin.dashboard', [], 'admin.dashboard', 'dashboard', null],
-            ],
-            'Front desk' => [
+            'Workspace' => [
+                ['Overview', 'admin.dashboard', [], 'admin.dashboard', 'dashboard', null],
                 ['Appointments', 'admin.appointments.index', [], 'admin.appointments.*|admin.triage.*', 'calendar', \App\Models\Appointment::submitted()->where('status', 'pending')->count() ?: null],
-                ['Patients', 'admin.patients.index', [], 'admin.patients.*', 'heart', null],
-                ['Messages', 'admin.messages.index', [], 'admin.messages.*', 'inbox', \App\Models\ContactMessage::unread()->count() ?: null],
-                ['Payments', 'admin.payments.index', [], 'admin.payments.*', 'wallet', null],
-            ],
-            'Clinical' => [
-                ['Doctors', 'admin.doctors.index', [], 'admin.doctors.*', 'users', (\App\Models\User::role('doctor')->where('status', 'pending')->count() + (config('psychoafia.licenses.enabled') ? \App\Models\User::role('doctor')->whereHas('latestLicense', fn ($q) => $q->where('status', 'unverified'))->count() : 0)) ?: null, [
+                ['Patients', 'admin.patients.index', [], 'admin.patients.*', 'users', null],
+                ['Clinicians', 'admin.doctors.index', [], 'admin.doctors.*', 'stethoscope', (\App\Models\User::role('doctor')->where('status', 'pending')->count() + (config('psychoafia.licenses.enabled') ? \App\Models\User::role('doctor')->whereHas('latestLicense', fn ($q) => $q->where('status', 'unverified'))->count() : 0)) ?: null, [
                     ['Clinician workload', 'admin.workload.index', [], 'admin.workload.*', 'activity', null],
                 ]],
+                ['Messages', 'admin.messages.index', [], 'admin.messages.*', 'message-circle', \App\Models\ContactMessage::unread()->count() ?: null],
+                ['Payments', 'admin.payments.index', [], 'admin.payments.*', 'wallet', null],
+            ],
+            'Care tools' => [
+                ...(config('psychoafia.telepsychiatry.enabled') ? [['Video consults', 'admin.appointments.index', ['mode' => 'telepsychiatry'], 'query:admin.appointments.index?mode=telepsychiatry', 'video', null]] : []),
                 ['Clinic schedule', 'admin.schedule.index', [], 'admin.schedule.*', 'clock', null],
                 ['Prescriptions', 'admin.prescriptions.index', [], 'admin.prescriptions.*', 'file-text', null],
                 ['Clerking forms', 'admin.forms.index', [], 'admin.forms.*', 'clipboard-check', null],
-            ],
-            'Pharmacy' => [
                 ['Medicine inventory', 'admin.inventory.index', [], 'admin.inventory.index|admin.inventory.create|admin.inventory.show|admin.inventory.edit', 'pill', \App\Models\Medicine::active()->whereColumn('stock_on_hand', '<=', 'reorder_level')->count() ?: null, [
                     ['Stock log', 'admin.inventory.logs', [], 'admin.inventory.logs', 'clipboard-check', null],
                     ['Categories', 'admin.inventory.categories.index', [], 'admin.inventory.categories.*', 'layers', null],
                     ['Suppliers', 'admin.inventory.suppliers.index', [], 'admin.inventory.suppliers.*', 'truck', null],
                 ]],
+            ],
+            'Partners' => [
+                ...(config('psychoafia.pharmacies.enabled') ? [['Pharmacies', 'admin.pharmacies.index', [], 'admin.pharmacies.*', 'store', \App\Models\PartnerPharmacy::where('status', 'pending')->count() ?: null]] : []),
                 ...(config('psychoafia.facilities.enabled', true) ? [['Clinics & facilities', 'admin.facilities.index', [], 'admin.facilities.*', 'map-pin', \App\Models\Facility::where('status', 'pending')->count() ?: null]] : []),
-                ...(config('psychoafia.pharmacies.enabled') ? [['Partner pharmacies', 'admin.pharmacies.index', [], 'admin.pharmacies.*', 'store', \App\Models\PartnerPharmacy::where('status', 'pending')->count() ?: null]] : []),
             ],
             'Website' => [
                 ['Services', 'admin.services.index', [], 'admin.services.*', 'clipboard-check', null],
@@ -148,6 +147,15 @@
     };
 
     $isActive = function (string $pattern) use ($selfcareTab) {
+        if (str_starts_with($pattern, 'query:')) { // route + query string, e.g. query:admin.appointments.index?mode=telepsychiatry
+            [$name, $qs] = explode('?', substr($pattern, 6), 2);
+            parse_str($qs, $want);
+
+            return request()->routeIs($name) && collect($want)->every(fn ($v, $k) => request()->query($k) === $v);
+        }
+        if (str_contains($pattern, 'admin.appointments.*') && request()->routeIs('admin.appointments.index') && request()->query('mode') === 'telepsychiatry' && config('psychoafia.telepsychiatry.enabled')) {
+            return false;
+        }
         if ($pattern === 'settings:') { // every settings page except the website tabs
             return request()->routeIs('admin.settings.*') && ! in_array(request()->route('tab'), ['content', 'contact'], true);
         }
@@ -189,7 +197,7 @@
     $badgeTone = fn (string $route) => match ($route) {
         'admin.triage.index', 'admin.inventory.index', 'doctor.license.edit', 'pharmacy.details.edit' => 'bg-rose-500 text-white',
         'pharmacy.prescriptions.index' => 'bg-emerald-400 text-emerald-950',
-        'admin.messages.index' => 'bg-sky-400 text-sky-950',
+        'admin.messages.index' => 'bg-emerald-300 text-emerald-950',
         'doctor.queue.index' => 'bg-emerald-400 text-emerald-950',
         default => 'bg-amber-400 text-amber-950',
     };
@@ -201,6 +209,28 @@
     $mobileTabs = collect($groups)->except(['Administration', 'Website', 'Account'])->flatten(1)
         ->filter(fn ($i) => is_array($i) && isset($i[1]) && $i[3] !== '__none')->take(4)->values()->all();
     $mobileLabel = ['Appointments' => 'Bookings', 'My appointments' => 'Bookings', 'Triage queue' => 'Triage', 'Medicine inventory' => 'Stock', 'Medicine stock' => 'Stock', 'Self-assessment' => 'Self-check', 'Partner pharmacies' => 'Pharmacies', 'Pharmacy details' => 'Details', 'My patients' => 'Patients', 'Clinical notes' => 'Notes', 'Overview' => 'Home'];
+
+    // Admin & staff area: top bar with search, notifications and the account menu.
+    $adminArea = $authUser->canAccessAdmin();
+    $alerts = [];
+    if ($adminArea) {
+        foreach ($groups as $its) {
+            foreach ($its as $it) {
+                foreach (array_merge([$it], $it[6] ?? []) as $c) {
+                    if ($c[5] && $c[3] !== '__none') {
+                        $alerts[] = [$c[0], route($c[1], $c[2]), $c[5], $c[4], $badgeTone($c[1])];
+                    }
+                }
+            }
+        }
+    }
+    $roleLabel = match ($authUser->role) {
+        'admin' => 'Administrator',
+        'staff' => $authUser->accessRole?->name ?? 'Staff',
+        'doctor' => 'Clinician',
+        'pharmacy' => 'Partner pharmacy',
+        default => 'Patient',
+    };
 
     // One main action per area.
     $quickAction = match (true) {
@@ -221,7 +251,7 @@
         <link rel="icon" href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($favicon) }}">
     @endif
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=raleway:400,500,600,700|inter:400,500,600" rel="stylesheet">
+    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800" rel="stylesheet">
     <script>try { if (localStorage.getItem('pa.sidebar.mini') === '1') document.documentElement.classList.add('sidebar-mini'); } catch (e) {}</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -230,17 +260,18 @@
     <div class="fixed inset-0 z-30 hidden bg-slate-900/40 backdrop-blur-sm lg:hidden" data-sidebar-backdrop></div>
 
     <div class="flex min-h-screen">
-        <aside class="fixed inset-y-0 left-0 z-40 flex w-[min(18rem,86vw)] -translate-x-full flex-col lg:w-68 bg-brand-950 text-brand-100 shadow-xl shadow-brand-950/20 transition-[transform,width] duration-200 lg:translate-x-0" data-sidebar>
+        <aside class="fixed inset-y-0 left-0 z-40 flex w-[min(18rem,86vw)] -translate-x-full flex-col lg:w-68 {{ $adminArea ? 'bg-brand-900' : 'bg-brand-950' }} text-brand-100 shadow-xl shadow-brand-950/20 transition-[transform,width] duration-200 lg:translate-x-0" data-sidebar>
             {{-- Brand --}}
-            <div class="flex h-16 shrink-0 items-center justify-between gap-2 px-4" data-sidebar-head>
-                <a href="{{ route('home') }}" title="View website" class="min-w-0" data-mini-hide><x-logo light /></a>
+            <div @class(['flex shrink-0 items-center justify-between gap-2 px-4', 'h-16' => ! $adminArea, 'h-20 px-5' => $adminArea]) data-sidebar-head>
+                <a href="{{ route('home') }}" title="View website" @class(['min-w-0', 'origin-left scale-110' => $adminArea]) data-mini-hide><x-logo light /></a>
                 <button type="button" class="hidden rounded-lg p-1.5 text-brand-300 hover:bg-white/10 hover:text-white lg:block" data-sidebar-mini aria-label="Collapse menu" title="Collapse menu ( [ )">
                     <svg class="size-5 transition-transform" data-mini-chevron viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
                 </button>
                 <button type="button" class="rounded-lg p-1.5 text-brand-200 hover:bg-white/10 lg:hidden" data-sidebar-close aria-label="Close menu"><x-icon name="x" /></button>
             </div>
 
-            {{-- Area + quick action --}}
+            {{-- Area + quick action (admin uses the search in the top bar instead) --}}
+            @unless ($adminArea)
             <div class="space-y-2 px-3" data-mini-hide>
                 <div class="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-brand-300">
                     <span class="size-1.5 rounded-full bg-emerald-400"></span> {{ $areaLabel }}
@@ -258,6 +289,7 @@
                     <kbd class="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-white/15 px-1.5 text-[10px] text-brand-400 lg:block">Ctrl K</kbd>
                 </div>
             </div>
+            @endunless
 
             {{-- Navigation --}}
             <nav class="mt-3 flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 pb-6 [scrollbar-width:thin]" aria-label="Portal" data-nav>
@@ -273,10 +305,11 @@
                         $open = $hasActive || ! in_array($groupLabel, $foldedByDefault, true);
                         $groupBadges = collect($items)->pluck(5)->filter(fn ($b) => is_numeric($b))->sum();
                         $single = count($items) === 1 && $groupLabel === 'Overview';
+                        $groupId = $adminArea ? 'a-'.$groupId : $groupId;
                     @endphp
                     <div class="py-1" data-nav-group="{{ $groupId }}" data-default-open="{{ $open ? '1' : '0' }}" @if ($hasActive) data-has-active @endif>
                         @unless ($single)
-                            <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-400/90 hover:text-brand-200" aria-expanded="{{ $open ? 'true' : 'false' }}" data-nav-toggle data-mini-hide>
+                            <button type="button" @class(['flex w-full items-center gap-2 rounded-md px-3 font-semibold uppercase hover:text-brand-200', 'py-1.5 text-[11px] tracking-wider text-brand-400/90' => ! $adminArea, 'pb-1.5 pt-3 text-xs tracking-[0.12em] text-brand-200/60' => $adminArea]) aria-expanded="{{ $open ? 'true' : 'false' }}" data-nav-toggle data-mini-hide>
                                 <span class="flex-1 text-left">{{ $groupLabel }}</span>
                                 @if ($groupBadges)
                                     <span class="rounded-full bg-white/10 px-1.5 text-[10px] text-brand-200 {{ $open ? 'hidden' : '' }}" data-group-badge>{{ $groupBadges }}</span>
@@ -301,7 +334,8 @@
                 <p class="hidden px-3 py-6 text-center text-sm text-brand-400" data-nav-empty>No menu item matches.</p>
             </nav>
 
-            {{-- Account --}}
+            {{-- Account (admin: in the top bar) --}}
+            @unless ($adminArea)
             <div class="relative shrink-0 border-t border-white/10 p-3">
                 <button type="button" class="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/5" data-account-toggle aria-expanded="false">
                     <x-avatar :user="$authUser" size="size-9" text="text-xs" />
@@ -324,10 +358,72 @@
                     </form>
                 </div>
             </div>
+            @endunless
         </aside>
         <div class="pointer-events-none fixed z-50 hidden rounded-md bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-lg" data-nav-tooltip></div>
 
         <div class="flex min-w-0 flex-1 flex-col transition-[padding] duration-200 lg:pl-68" data-main>
+            @if ($adminArea)
+                <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur transition-shadow" data-portal-header>
+                    <div class="flex h-[4.5rem] items-center gap-3 px-4 sm:px-8">
+                        <button type="button" class="-ml-1 rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" data-sidebar-open aria-label="Open menu"><x-icon name="menu" class="size-6" /></button>
+                        <form method="GET" action="{{ route('admin.search') }}" class="relative min-w-0 flex-1 sm:max-w-xl" role="search">
+                            <x-icon name="search" class="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+                            <input type="search" name="q" value="{{ request()->routeIs('admin.search') ? request('q') : '' }}" placeholder="Search patients, appointments…" autocomplete="off" aria-label="Search patients and appointments"
+                                   class="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-16 text-[15px] text-slate-800 placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100" data-top-search>
+                            <kbd class="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-500 sm:block">Ctrl K</kbd>
+                        </form>
+
+                        <div class="ml-auto flex items-center gap-1 sm:gap-2">
+                            <a href="{{ route('home') }}" class="hidden rounded-xl p-2.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 md:block" title="View website" target="_blank"><x-icon name="external" class="size-5" /></a>
+
+                            {{-- Notifications: everything that has a badge in the menu --}}
+                            <div class="relative">
+                                <button type="button" class="relative rounded-xl p-2.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900" data-menu-toggle="alerts" aria-expanded="false" aria-label="Notifications">
+                                    <x-icon name="bell" class="size-[22px]" />
+                                    @if ($alerts)<span class="absolute right-2 top-2 size-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span>@endif
+                                </button>
+                                <div class="absolute right-0 top-full mt-2 hidden w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10" data-menu="alerts">
+                                    <p class="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">Needs attention</p>
+                                    @forelse ($alerts as [$aLabel, $aHref, $aCount, $aIcon, $aTone])
+                                        <a href="{{ $aHref }}" class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50">
+                                            <span class="grid size-8 place-items-center rounded-lg bg-slate-100 text-slate-600"><x-icon :name="$aIcon" class="size-4" /></span>
+                                            <span class="flex-1">{{ $aLabel }}</span>
+                                            <span class="min-w-6 rounded-full px-2 py-0.5 text-center text-xs font-semibold {{ $aTone }}">{{ $aCount }}</span>
+                                        </a>
+                                    @empty
+                                        <p class="px-4 py-8 text-center text-sm text-slate-500">You’re all caught up.</p>
+                                    @endforelse
+                                </div>
+                            </div>
+
+                            <span class="mx-1 hidden h-9 w-px bg-slate-200 sm:block"></span>
+
+                            {{-- Account --}}
+                            <div class="relative">
+                                <button type="button" class="flex items-center gap-3 rounded-xl py-1.5 pl-1.5 pr-2 text-left hover:bg-slate-100" data-menu-toggle="account" aria-expanded="false">
+                                    <x-avatar :user="$authUser" size="size-10" text="text-sm" />
+                                    <span class="hidden min-w-0 sm:block">
+                                        <span class="block max-w-[11rem] truncate text-[15px] font-semibold text-slate-900">{{ $authUser->display_name }}</span>
+                                        <span class="block max-w-[11rem] truncate text-xs text-slate-500">{{ $roleLabel }}</span>
+                                    </span>
+                                    <x-icon name="chevron-down" class="hidden size-4 text-slate-400 sm:block" />
+                                </button>
+                                <div class="absolute right-0 top-full mt-2 hidden w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 text-sm shadow-xl shadow-slate-900/10" data-menu="account">
+                                    <p class="truncate border-b border-slate-100 px-4 py-2.5 text-xs text-slate-500">{{ $authUser->email }}</p>
+                                    <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 px-4 py-2.5 text-slate-700 hover:bg-slate-50"><x-icon name="user" class="size-4" /> My profile</a>
+                                    <a href="{{ route('home') }}" target="_blank" class="flex items-center gap-3 px-4 py-2.5 text-slate-700 hover:bg-slate-50"><x-icon name="external" class="size-4" /> View website</a>
+                                    <button type="button" class="hidden w-full items-center gap-3 px-4 py-2.5 text-left text-slate-700 hover:bg-slate-50 lg:flex" data-sidebar-mini-proxy><x-icon name="layers" class="size-4" /> Collapse / expand menu</button>
+                                    <form method="POST" action="{{ route('logout') }}" class="border-t border-slate-100">
+                                        @csrf
+                                        <button class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-rose-700 hover:bg-rose-50"><x-icon name="logout" class="size-4" /> Log out</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+            @else
             <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur transition-shadow" data-portal-header>
                 <div class="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2.5 sm:px-8">
                     <div class="flex min-w-0 items-center gap-3">
@@ -356,8 +452,29 @@
                     </div>
                 </div>
             </header>
+            @endif
 
             <main class="flex-1 p-4 pb-24 sm:p-8 lg:pb-8">
+                @if ($adminArea)
+                    {{-- Page heading --}}
+                    <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+                        <div class="min-w-0">
+                            @if ($crumb && ! request()->routeIs('admin.dashboard'))
+                                <nav class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-400" aria-label="Breadcrumb">
+                                    <span>{{ $crumb[0] }}</span>
+                                    <x-icon name="chevron-right" class="size-3" />
+                                    <a href="{{ $crumb[2] }}" class="hover:text-brand-700">{{ $crumb[1] }}</a>
+                                    @if ($crumb[3])<x-icon name="chevron-right" class="size-3" /><span>{{ $crumb[3] }}</span>@endif
+                                </nav>
+                            @endif
+                            <h1 class="font-sans text-2xl font-bold tracking-[-0.025em] text-slate-900 sm:text-[2rem] sm:leading-tight">@yield('title', 'Dashboard')</h1>
+                            @hasSection('subtitle')
+                                <p class="mt-1.5 flex items-center gap-2 text-[15px] text-slate-500">@yield('subtitle')</p>
+                            @endif
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">@yield('actions')</div>
+                    </div>
+                @endif
                 @if ($authUser->isDoctor() && config('psychoafia.licenses.enabled') && ! request()->routeIs('doctor.license.*') && \App\Services\LicenseTracker::state($authUser) === 'expiring')
                     @php $licDays = \App\Services\LicenseTracker::daysLeft($authUser); @endphp
                     <a href="{{ route('doctor.license.edit') }}" class="mb-6 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100">

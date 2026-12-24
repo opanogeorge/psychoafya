@@ -2467,3 +2467,78 @@ document.addEventListener('keydown', (e) => {
     });
     if (location.hash === '#urgent-help') open();
 })();
+
+/* ---------- One minute pause: breathe in 4s · hold 2s · out 6s, for 60 seconds ---------- */
+(() => {
+    const box = document.querySelector('[data-pause]');
+    if (!box) return;
+    const orb = box.querySelector('[data-pause-orb]'), cue = box.querySelector('[data-pause-cue]'), clock = box.querySelector('[data-pause-time]');
+    const startBtn = box.querySelector('[data-pause-start]'), done = box.querySelector('[data-pause-done]');
+    const steps = [['Breathe in', 4, '92%'], ['Hold', 2, '92%'], ['Breathe out', 6, '40%']];
+    let running = false, left = 60, stepIdx = 0, stepLeft = 0, timer = null;
+    const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const setStep = () => {
+        const [label, secs, size] = steps[stepIdx];
+        stepLeft = secs;
+        cue.textContent = label;
+        orb.style.transitionDuration = `${secs}s`;
+        orb.style.width = orb.style.height = size;
+    };
+    const stop = (finished) => {
+        clearInterval(timer); running = false;
+        startBtn.textContent = finished ? 'Again' : 'Resume';
+        if (finished) {
+            cue.textContent = 'Done'; orb.style.transitionDuration = '2s'; orb.style.width = orb.style.height = '40%';
+            done.classList.remove('hidden'); left = 60;
+        }
+    };
+    const tick = () => {
+        left -= 1; stepLeft -= 1;
+        clock.textContent = fmt(Math.max(0, left));
+        if (left <= 0) return stop(true);
+        if (stepLeft <= 0) { stepIdx = (stepIdx + 1) % steps.length; setStep(); }
+    };
+    startBtn.addEventListener('click', () => {
+        if (running) return stop(false);
+        done.classList.add('hidden');
+        if (left === 60) { stepIdx = 0; clock.textContent = fmt(60); }
+        setStep();
+        running = true; startBtn.textContent = 'Pause';
+        timer = setInterval(tick, 1000);
+    });
+    box.querySelector('[data-pause-reset]').addEventListener('click', () => {
+        clearInterval(timer); running = false; left = 60; stepIdx = 0;
+        cue.textContent = 'Ready?'; clock.textContent = '1:00'; startBtn.textContent = 'Start';
+        orb.style.transitionDuration = '1s'; orb.style.width = orb.style.height = '40%';
+        done.classList.add('hidden');
+    });
+})();
+
+/* ---------- Admin top bar: notification & account drop-downs, Ctrl+K search ---------- */
+(() => {
+    const toggles = [...document.querySelectorAll('[data-menu-toggle]')];
+    const search = document.querySelector('[data-top-search]');
+    if (!toggles.length && !search) return;
+    const closeAll = (except) => toggles.forEach((b) => {
+        if (b === except) return;
+        document.querySelector(`[data-menu="${b.dataset.menuToggle}"]`)?.classList.add('hidden');
+        b.setAttribute('aria-expanded', 'false');
+    });
+    toggles.forEach((b) => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const menu = document.querySelector(`[data-menu="${b.dataset.menuToggle}"]`);
+        const open = menu.classList.contains('hidden');
+        closeAll(b);
+        menu.classList.toggle('hidden', !open);
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }));
+    document.addEventListener('click', (e) => { if (!e.target.closest('[data-menu]')) closeAll(); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAll();
+        if (search && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); search.focus(); search.select(); }
+    });
+    document.querySelector('[data-sidebar-mini-proxy]')?.addEventListener('click', () => document.querySelector('[data-sidebar] [data-sidebar-mini]')?.click());
+})();
+
+/* ---------- Selects that submit their form on change (dashboard period pickers) ---------- */
+document.querySelectorAll('select[data-autosubmit]').forEach((s) => s.addEventListener('change', () => s.form?.submit()));

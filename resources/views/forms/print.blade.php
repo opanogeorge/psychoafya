@@ -18,7 +18,7 @@
     <meta name="robots" content="noindex">
     <title>{{ $CF::types()[$type] }} – blank form</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=raleway:400,500,600,700|inter:400,500,600" rel="stylesheet">
+    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @page { size: A4; margin: 12mm; }

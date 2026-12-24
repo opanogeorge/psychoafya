@@ -786,3 +786,40 @@ The forms from *Psychiatrist and Psychologists clerkship* are now built-in forms
 * Accounts linked to Google can set a password under My profile without entering a current one.
 * **Settings → Booking & accounts → Sign in with Google:** the switch, Client ID, Client secret (stored encrypted), and the two options. The redirect URI to register in Google is shown there: `https://psychoafya.com/auth/google/callback`.
 * Migration `2026_11_17_000041_add_google_id_to_users`.
+
+## v29 – Website redesign (Figtree, new green, new home page)
+* **Font:** **Figtree** everywhere (website, portals, print pages, email header), replacing Raleway and Inter. On the website h1 is 800 weight and h2 700, with tight letter spacing.
+* **Colours:** a fresher brand green (`brand-700` #10664f, `brand-50` #ecf7f2, `brand-900` #0e3d33) across the whole system. The website page background is now white.
+* **Header:**
+  * logo · **Free screening · Services ▾ · Clinicians ▾ · How it works** · **Register** · **Book a visit**;
+  * *Services* has All services, Online consultations and Clinics near you; *Clinicians* has Psychiatrists, Psychologists, Counsellors and All clinicians;
+  * Log in is in the slim green top bar (next to *Urgent help*); About and Contact are in the phone menu and the footer.
+* **Home page:**
+  * **Hero:** a rounded mint panel with the eyebrow "Mental health care in Kenya", the headline "Mental health care at your own pace", the intro, **Free screening** and **Book a visit**, and the hero photo filling the right half;
+  * **Free Services:** three tinted cards with illustrations – Mental health screening (to `/screening`), **One minute pause** (new, `/pause`) and Message a clinician (to Contact) – plus "All screening tools";
+  * **How It Works** (`#how-it-works`): three numbered steps in one bordered card;
+  * **About {clinic}:** a mint panel with "Who provides care", "Your choices" and **Find a clinician**, with a picture or built-in illustration;
+  * Services, Telepsychiatry, Team, FAQ and the call to action stay below.
+* **One minute pause** (`/pause`): an animated breathing guide (in 4s · hold 2s · out 6s) with a 1:00 countdown, Start/Pause and Reset.
+* **Settings → Website content:** new *About section picture* upload. The hero texts default to the new wording; if they were saved in Settings before, edit them there.
+* No migration. Run `npm run build`.
+
+## v29.1 – Original menus restored
+* The website header and menus are back exactly as in v28. Only the **Figtree** font is new there.
+
+## v30 – Admin panel redesign
+Applies to the **admin & staff** area only. The clinician, pharmacy and patient portals are unchanged.
+* **Sidebar:** dark green with a larger logo. The menu is grouped as **Workspace** (Overview, Appointments, Patients, Clinicians, Messages, Payments), **Care tools** (Video consults, Clinic schedule, Prescriptions, Clerking forms, Medicine inventory), **Partners** (Pharmacies, Clinics & facilities), then Website and Administration (folded). The current page shows as a solid green pill. Same pages and permissions as before.
+* **Top bar:**
+  * **search** for patients and appointments (name, phone, email or booking reference; `Ctrl K`) on a new results page, `/admin/search`;
+  * a **bell** listing everything that needs attention (pending bookings, unread messages, clinicians to approve, low stock, applications);
+  * the **account menu** (name, role, My profile, View website, Collapse menu, Log out).
+* **Page heading:** a large title with the date or subtitle, and the page buttons on the right, on every admin page.
+* **Dashboard overview:**
+  * four cards with 14-day trend lines: Appointments today (vs yesterday), Total patients (+ this week), Active clinicians (+ this week), Revenue this week (vs last week, paid payments);
+  * a **Partner licences** banner: clinician and partner-pharmacy licences expired or due soon, with **Review licences**;
+  * **Appointment activity:** a line chart per day split by Psychiatry / Psychology / Counselling / Not assigned, over the last 7, 30 or 90 days;
+  * **Service mix:** a donut of bookings by service (7/30/90 days);
+  * **Today's appointments** table and **Awaiting confirmation**, plus quick chips for unassigned bookings and unread messages;
+  * the clinician-approval list and the setup checklist still show at the top when needed.
+* No migration. Run `npm run build`.

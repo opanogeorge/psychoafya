@@ -12,17 +12,20 @@
        data-nav-link data-label="{{ $label }}" data-search="{{ strtolower($label.' '.$groupLabel) }}" data-pin-id="{{ $pinId }}" data-icon="{{ $icon }}"
        @class([
            'relative flex items-center gap-3 rounded-lg pr-9 text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand-300',
-           'py-2 pl-3' => ! $child,
+           'py-2 pl-3' => ! $child && ! ($adminArea ?? false),
+           'py-2.5 pl-3.5 text-[15px]' => ! $child && ($adminArea ?? false),
            'py-1.5 pl-3 text-[13px]' => $child,
-           'bg-white/10 text-white shadow-inner shadow-black/10' => $active,
-           'text-brand-200 hover:bg-white/5 hover:text-white' => ! $active,
+           'bg-white/10 text-white shadow-inner shadow-black/10' => $active && ! ($adminArea ?? false),
+           'bg-brand-600 text-white shadow-sm shadow-black/20' => $active && ($adminArea ?? false),
+           'text-brand-200 hover:bg-white/5 hover:text-white' => ! $active && ! ($adminArea ?? false),
+           'text-white/80 hover:bg-white/5 hover:text-white' => ! $active && ($adminArea ?? false),
        ])
        @if ($active) aria-current="page" @endif>
-        @if ($active && ! $child)
+        @if ($active && ! $child && ! ($adminArea ?? false))
             <span class="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-brand-300"></span>
         @endif
         <span class="relative shrink-0">
-            <x-icon :name="$icon" class="{{ $child ? 'size-4' : 'size-[18px]' }} {{ $active ? 'text-white' : 'opacity-80 group-hover/link:opacity-100' }}" />
+            <x-icon :name="$icon" class="{{ $child ? 'size-4' : (($adminArea ?? false) ? 'size-5' : 'size-[18px]') }} {{ $active ? 'text-white' : 'opacity-80 group-hover/link:opacity-100' }}" />
             @if ($badge)
                 <span class="absolute -right-1.5 -top-1.5 hidden size-2.5 rounded-full ring-2 ring-brand-950 {{ \Illuminate\Support\Str::before($badgeTone($route), ' ') }}" data-mini-dot></span>
             @endif

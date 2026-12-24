@@ -32,6 +32,9 @@ Route::get('/services/{service}', [ServiceController::class, 'show'])->name('ser
 Route::get('/telepsychiatry', [PageController::class, 'telepsychiatry'])->name('telepsychiatry');
 Route::get('/team', [TeamController::class, 'index'])->name('team.index');
 
+// Free: one-minute breathing pause
+Route::view('/pause', 'pages.pause')->name('pause');
+
 // Our clinics – facilities near you; anyone can suggest one (listed after verification)
 Route::get('/clinics', [\App\Http\Controllers\ClinicController::class, 'index'])->name('clinics.index');
 Route::get('/clinics/add', [\App\Http\Controllers\ClinicController::class, 'create'])->name('clinics.create');
@@ -210,6 +213,7 @@ Route::middleware(['auth', 'role:doctor', 'licensed'])->prefix('doctor')->name('
 // (Admin → Roles & permissions). Each route below checks one permission.
 Route::middleware(['auth', 'role:admin,staff'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [Admin\DashboardController::class, 'index'])->middleware('can:dashboard.view')->name('dashboard');
+    Route::get('/search', Admin\SearchController::class)->name('search');
 
     // Appointments
     Route::get('/appointments', [Admin\AppointmentController::class, 'index'])->middleware('can:appointments.view')->name('appointments.index');

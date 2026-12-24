@@ -60,10 +60,11 @@ class SettingsRegistry
                     ],
                     'Home page' => [
                         'home.hero_eyebrow' => self::f('text', 'Small label above headline', 'nullable|string|max:80'),
-                        'home.hero_highlight' => self::f('text', 'Headline – highlighted ending', 'nullable|string|max:80', 'Shown in italic teal after the headline.'),
+                        'home.hero_highlight' => self::f('text', 'Headline – highlighted ending', 'nullable|string|max:80', 'Optional – shown in green after the headline.'),
                         'home.hero_title' => self::f('text', 'Headline', 'required|string|max:120', null, wide: true),
                         'home.hero_text' => self::f('textarea', 'Intro paragraph', 'nullable|string|max:600', null, wide: true),
-                        'home.hero_image' => self::f('image', 'Hero photo', 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096', 'Landscape photo, at least 1400px wide. A calm consultation or video session works well.', wide: true),
+                        'home.hero_image' => self::f('image', 'Hero photo', 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096', 'Shown on the right of the green hero panel, cropped to fill it. At least 1200px wide; a calm consultation works well.', wide: true),
+                        'home.about_image' => self::f('image', 'About section picture', 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096', 'Shown beside “About …” on the home page. A PNG with a transparent background looks best. Leave empty to use the built-in illustration.', wide: true),
                     ],
                     'About page' => [
                         'about.intro' => self::f('textarea', 'Intro', 'nullable|string|max:400', null, wide: true),

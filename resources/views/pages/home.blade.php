@@ -1,108 +1,105 @@
 @extends('layouts.app')
 
 @section('content')
+    @php
+        $heroImage = config('psychoafia.home.hero_image')
+            ? \Illuminate\Support\Facades\Storage::disk('public')->url(config('psychoafia.home.hero_image'))
+            : (file_exists(public_path('images/hero.jpg')) ? asset('images/hero.jpg') : null);
+        $screeningOn = config('psychoafia.screening.enabled') && config('psychoafia.screening.public', true);
+    @endphp
+
     {{-- HERO --}}
-    <section class="relative overflow-hidden bg-gradient-to-br from-brand-50 via-sand-50 to-white">
-        <div class="pointer-events-none absolute -right-40 -top-40 size-[36rem] rounded-full bg-brand-100/60 blur-3xl"></div>
-
-        <div class="container-site relative grid items-center gap-10 py-16 lg:grid-cols-[1.05fr_1fr] lg:py-16">
-            <div>
-                @if (config('psychoafia.home.hero_eyebrow'))
-                    <span class="eyebrow"><x-icon name="sparkles" class="size-4" /> {{ config('psychoafia.home.hero_eyebrow') }}</span>
-                @endif
-
-                <h1 class="mt-6 text-4xl leading-[1.08] font-medium tracking-tight sm:text-5xl lg:text-6xl">
-                    {{ config('psychoafia.home.hero_title') }}
-                    @if (config('psychoafia.home.hero_highlight'))
-                        <span class="italic text-brand-600">{{ config('psychoafia.home.hero_highlight') }}</span>
+    <section class="pt-4 pb-10 lg:pb-14">
+        <div class="container-site">
+            <div class="grid overflow-hidden rounded-[2rem] bg-brand-50 lg:grid-cols-2">
+                <div class="flex flex-col justify-center px-7 py-12 sm:px-12 lg:py-20 lg:pl-20 lg:pr-12">
+                    @if (config('psychoafia.home.hero_eyebrow'))
+                        <p class="text-sm font-bold uppercase tracking-[0.12em] text-brand-700">{{ config('psychoafia.home.hero_eyebrow') }}</p>
                     @endif
-                </h1>
-
-                @if (config('psychoafia.home.hero_text'))
-                    <p class="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">{{ config('psychoafia.home.hero_text') }}</p>
-                @endif
-
-                <div class="mt-9 flex flex-wrap gap-3">
-                    <a href="{{ route('appointments.create') }}" class="btn-primary px-6 py-3.5 text-base">
-                        Book an appointment <x-icon name="arrow-right" class="size-4" />
-                    </a>
-                    <a href="{{ route('services.index') }}" class="btn-secondary px-6 py-3.5 text-base">Explore services</a>
+                    <h1 class="mt-5 text-[2.6rem] leading-[1.06] sm:text-6xl lg:text-[4.1rem]">
+                        {{ config('psychoafia.home.hero_title') }}
+                        @if (config('psychoafia.home.hero_highlight'))<span class="text-brand-600">{{ config('psychoafia.home.hero_highlight') }}</span>@endif
+                    </h1>
+                    @if (config('psychoafia.home.hero_text'))
+                        <p class="mt-6 max-w-xl text-lg leading-relaxed text-slate-600 sm:text-xl">{{ config('psychoafia.home.hero_text') }}</p>
+                    @endif
+                    <div class="mt-9 flex flex-wrap gap-3">
+                        @if ($screeningOn)
+                            <a href="{{ route('screening.public') }}" class="btn-primary rounded-xl px-7 py-3.5 text-lg">Free screening</a>
+                            <a href="{{ route('appointments.create') }}" class="btn rounded-xl border border-slate-200 bg-white px-7 py-3.5 text-lg text-brand-950 hover:bg-slate-50">Book a visit</a>
+                        @else
+                            <a href="{{ route('appointments.create') }}" class="btn-primary rounded-xl px-7 py-3.5 text-lg">Book a visit</a>
+                            <a href="{{ route('team.index') }}" class="btn rounded-xl border border-slate-200 bg-white px-7 py-3.5 text-lg text-brand-950 hover:bg-slate-50">Find a clinician</a>
+                        @endif
+                    </div>
                 </div>
-
-                <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-600">
-                    <li class="flex items-center gap-2"><x-icon name="shield-check" class="size-4 text-brand-600" /> Strictly confidential</li>
-                    <li class="flex items-center gap-2"><x-icon name="video" class="size-4 text-brand-600" /> Video consultations</li>
-                    <li class="flex items-center gap-2"><x-icon name="users" class="size-4 text-brand-600" /> Psychiatrists &amp; psychologists</li>
-                </ul>
-            </div>
-
-            {{-- Hero visual: uses public/images/hero.jpg if present, otherwise an illustrated panel --}}
-            <div class="relative">
-                @php
-                    $heroImage = config('psychoafia.home.hero_image')
-                        ? \Illuminate\Support\Facades\Storage::disk('public')->url(config('psychoafia.home.hero_image'))
-                        : (file_exists(public_path('images/hero.jpg')) ? asset('images/hero.jpg') : null);
-                @endphp
-                @if ($heroImage)
-                    <img src="{{ $heroImage }}" alt="A clinician in a calm consultation with a client"
-                         class="aspect-[5/4] w-full rounded-[2rem] object-cover shadow-2xl shadow-brand-900/15" fetchpriority="high">
-                @else
-                    <div class="relative aspect-[5/4] w-full overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-700 via-brand-600 to-brand-800 shadow-2xl shadow-brand-900/20">
-                        <svg class="absolute inset-0 size-full opacity-30" viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                            <circle cx="320" cy="60" r="120" fill="#afd4cb" opacity=".25"/>
-                            <circle cx="60" cy="300" r="150" fill="#80b7aa" opacity=".25"/>
-                            <path d="M0 220 C 100 170, 180 270, 400 190 L400 320 L0 320Z" fill="#0b1d1b" opacity=".25"/>
-                        </svg>
-
-                        {{-- Mock video-session card --}}
-                        <div class="absolute inset-x-8 top-10 rounded-2xl bg-white/95 p-5 shadow-xl sm:inset-x-12">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-3">
-                                    <span class="grid size-10 place-items-center rounded-full bg-brand-100 font-serif text-brand-800">Dr</span>
-                                    <div>
-                                        <p class="text-sm font-semibold text-slate-900">Telepsychiatry session</p>
-                                        <p class="text-xs text-slate-500">Secure · Private · From home</p>
-                                    </div>
-                                </div>
-                                <span class="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-                                    <span class="size-1.5 rounded-full bg-emerald-500"></span> Live
-                                </span>
-                            </div>
-                            <div class="mt-4 grid grid-cols-3 gap-2">
-                                <div class="col-span-2 aspect-video rounded-xl bg-gradient-to-br from-brand-100 to-brand-200"></div>
-                                <div class="aspect-square rounded-xl bg-gradient-to-br from-sand-100 to-sand-200"></div>
-                            </div>
+                <div class="relative min-h-72 lg:min-h-[34rem]">
+                    @if ($heroImage)
+                        <img src="{{ $heroImage }}" alt="A clinician listening to a client in a calm consultation room" class="absolute inset-0 size-full object-cover" fetchpriority="high">
+                    @else
+                        <div class="absolute inset-0 bg-gradient-to-br from-brand-200 via-brand-100 to-sand-100">
+                            <svg class="absolute inset-0 size-full" viewBox="0 0 600 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                                <circle cx="460" cy="120" r="90" fill="#fff" opacity=".45"/>
+                                <path d="M0 420 C 140 360, 260 470, 600 380 L600 560 L0 560Z" fill="#10664f" opacity=".18"/>
+                                <g transform="translate(300 300)">
+                                    <circle r="120" fill="#fff" opacity=".6"/>
+                                    <path d="M-40 -10 C -40 -60, 40 -60, 40 -10 C 40 40, 0 60, 0 80 C 0 60, -40 40, -40 -10Z" fill="#16745b" opacity=".85"/>
+                                </g>
+                            </svg>
+                            <p class="absolute bottom-6 left-6 rounded-xl bg-white/80 px-3 py-2 text-xs text-slate-600">Add a hero photo in Settings → Website content</p>
                         </div>
-                    </div>
-                @endif
-
-                <div class="absolute -bottom-6 -left-4 flex items-center gap-3 rounded-2xl bg-white p-4 shadow-xl shadow-brand-900/10 sm:-left-8">
-                    <span class="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-700"><x-icon name="heart" /></span>
-                    <div>
-                        <p class="text-sm font-semibold text-slate-900">Holistic care</p>
-                        <p class="text-xs text-slate-500">Mind &amp; body wellbeing</p>
-                    </div>
+                    @endif
                 </div>
             </div>
         </div>
     </section>
 
-    {{-- FREE SCREENING --}}
-    @if (config('psychoafia.screening.enabled') && config('psychoafia.screening.public', true) && ($screeningTools = \App\Support\ScreeningTools::enabled()))
-        <section class="bg-white py-12 lg:py-14" id="screening">
-            <div class="container-site">
-                <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-                    <div class="max-w-2xl">
-                        <p class="text-sm font-semibold uppercase tracking-wider text-brand-600">Free screening</p>
-                        <h2 class="mt-2 text-3xl font-medium sm:text-4xl">How are you really doing? Check in – free</h2>
-                        <p class="mt-2 text-slate-600">Quick, confidential questionnaires used by clinicians. No account needed, and your answers aren’t saved.</p>
-                    </div>
-                    <a href="{{ route('screening.public') }}" class="btn-ghost -ml-5 md:ml-0">All screenings <x-icon name="arrow-right" class="size-4" /></a>
-                </div>
-                <div class="mt-8">@include('screening.cards', ['tools' => $screeningTools])</div>
+    {{-- FREE SERVICES --}}
+    <section class="pb-12 lg:pb-16" id="free">
+        <div class="container-site">
+            <div class="flex items-end justify-between gap-4">
+                <h2 class="text-3xl sm:text-[2.6rem]">Free Services</h2>
+                @if ($screeningOn)<a href="{{ route('screening.public') }}" class="inline-flex shrink-0 items-center gap-1.5 font-semibold text-brand-700 hover:underline">All screening tools <x-icon name="arrow-right" class="size-4" /></a>@endif
             </div>
-        </section>
-    @endif
+            <div class="mt-7 grid gap-5 md:grid-cols-3">
+                @foreach (array_values(array_filter([
+                    $screeningOn ? ['Mental health screening', 'Explore mood, anxiety and more', route('screening.public'), 'bg-[#e6f5ee]', 'screening'] : null,
+                    ['One minute pause', 'A calming breathing timer', route('pause'), 'bg-[#efedfb]', 'pause'],
+                    ['Message a clinician', 'Ask about services and availability', route('contact'), 'bg-[#fdf1e4]', 'message'],
+                ])) as [$title, $sub, $href, $bg, $art])
+                    <a href="{{ $href }}" class="group flex items-center gap-5 rounded-[1.4rem] {{ $bg }} p-6 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-slate-900/5 sm:p-8">
+                        <span class="shrink-0">@include('pages.partials.free-art', ['art' => $art])</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-xl font-bold tracking-tight text-brand-950">{{ $title }}</span>
+                            <span class="mt-1 block text-slate-600">{{ $sub }}</span>
+                        </span>
+                        <x-icon name="chevron-right" class="size-5 shrink-0 text-brand-950 transition group-hover:translate-x-1" />
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    {{-- HOW IT WORKS --}}
+    <section class="scroll-mt-28 pb-12 lg:pb-16" id="how-it-works">
+        <div class="container-site">
+            <h2 class="text-3xl sm:text-[2.6rem]">How It Works</h2>
+            <p class="mt-3 text-lg text-slate-600">You can browse without an account. A patient profile keeps your appointments, results and plans together.</p>
+            <ol class="mt-7 grid rounded-[1.6rem] border border-slate-200 bg-white md:grid-cols-3">
+                @foreach ([
+                    ['Choose a clinician', 'Compare profiles, practice locations and fees for the service you need – or let us match you.'],
+                    ['Choose how to meet', 'Pick an online visit or an in-person visit at a clinic near you, then choose a date and session.'],
+                    ['Confirm your visit', 'Check the format, location and fee before you send your request. We confirm by SMS and email.'],
+                ] as $i => [$title, $text])
+                    <li class="p-7 sm:p-10 {{ $i > 0 ? 'border-t border-slate-200 md:border-l md:border-t-0' : '' }}">
+                        <span class="grid size-11 place-items-center rounded-full bg-brand-100 font-semibold text-brand-800">{{ $i + 1 }}</span>
+                        <h3 class="mt-6 text-xl text-brand-950">{{ $title }}</h3>
+                        <p class="mt-3 text-lg leading-relaxed text-slate-600">{{ $text }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        </div>
+    </section>
 
     {{-- SERVICES --}}
     <section class="py-14 lg:py-16" id="services">
@@ -146,28 +143,42 @@
         </div>
     </section>
 
-    {{-- HOW IT WORKS --}}
-    <section class="bg-white py-14 lg:py-16">
+    {{-- ABOUT --}}
+    @php
+        $aboutImage = config('psychoafia.home.about_image')
+            ? \Illuminate\Support\Facades\Storage::disk('public')->url(config('psychoafia.home.about_image'))
+            : (file_exists(public_path('images/about.png')) ? asset('images/about.png') : null);
+    @endphp
+    <section class="pb-12 lg:pb-16">
         <div class="container-site">
-            <div class="mx-auto max-w-2xl text-center">
-                <p class="text-sm font-semibold uppercase tracking-wider text-brand-600">How it works</p>
-                <h2 class="mt-3 text-3xl font-medium sm:text-4xl">Getting help is simple</h2>
+            <div class="grid items-center gap-8 overflow-hidden rounded-[2rem] bg-brand-50 p-7 sm:p-12 lg:grid-cols-[1.1fr_1fr]">
+                <div>
+                    <h2 class="text-3xl sm:text-[2.6rem]">About {{ config('psychoafia.name') }}</h2>
+                    <p class="mt-4 max-w-xl text-xl leading-relaxed text-slate-600">{{ config('psychoafia.name') }} helps you find mental health professionals in Kenya – and get care in person or online.</p>
+                    <div class="mt-8 space-y-6">
+                        @foreach ([
+                            ['heart', 'Who provides care', 'Choose a psychiatrist, a clinical or counselling psychologist, a counsellor or a psychiatric clinical officer.'],
+                            ['calendar', 'Your choices', 'Compare fees and locations. Meet online or in person. Your records stay private and you decide who sees them.'],
+                        ] as [$icon, $title, $text])
+                            <div class="flex gap-4">
+                                <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-brand-700 shadow-sm"><x-icon :name="$icon" class="size-5" /></span>
+                                <div>
+                                    <h3 class="text-xl text-brand-950">{{ $title }}</h3>
+                                    <p class="mt-1.5 max-w-lg text-lg leading-relaxed text-slate-600">{{ $text }}</p>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <a href="{{ route('team.index') }}" class="btn-primary mt-8 rounded-xl px-6 py-3.5 text-base"><x-icon name="users" class="size-5" /> Find a clinician</a>
+                </div>
+                <div class="relative">
+                    @if ($aboutImage)
+                        <img src="{{ $aboutImage }}" alt="A patient in an online consultation with a clinician" loading="lazy" class="mx-auto max-h-[26rem] w-full object-contain">
+                    @else
+                        @include('pages.partials.about-art')
+                    @endif
+                </div>
             </div>
-
-            <ol class="mt-9 grid gap-8 md:grid-cols-3">
-                @foreach ([
-                    ['calendar', 'Request an appointment', 'Choose a service, a preferred day and whether you’d like to come in or meet by video.'],
-                    ['phone', 'We confirm with you', 'Our team calls or messages you to confirm the time and answer any questions.'],
-                    ['heart', 'Meet your clinician', 'Your psychiatrist or psychologist listens, assesses and agrees a care plan with you.'],
-                ] as $i => [$icon, $title, $text])
-                    <li class="relative rounded-2xl bg-sand-50 p-8">
-                        <span class="font-serif text-5xl text-brand-200">0{{ $i + 1 }}</span>
-                        <span class="absolute right-8 top-8 text-brand-600"><x-icon :name="$icon" class="size-6" /></span>
-                        <h3 class="mt-4 text-xl font-medium">{{ $title }}</h3>
-                        <p class="mt-2 leading-relaxed text-slate-600">{{ $text }}</p>
-                    </li>
-                @endforeach
-            </ol>
         </div>
     </section>
 
