@@ -13,6 +13,7 @@
                 ]],
                 ['Messages', 'admin.messages.index', [], 'admin.messages.*', 'message-circle', \App\Models\ContactMessage::unread()->count() ?: null],
                 ['Payments', 'admin.payments.index', [], 'admin.payments.*', 'wallet', null],
+                ...(config('psychoafia.donations.enabled', true) ? [['Donations', 'admin.donations.index', [], 'admin.donations.*', 'heart', null]] : []),
             ],
             'Care tools' => [
                 ...(config('psychoafia.telepsychiatry.enabled') ? [['Video consults', 'admin.appointments.index', ['mode' => 'telepsychiatry'], 'query:admin.appointments.index?mode=telepsychiatry', 'video', null]] : []),

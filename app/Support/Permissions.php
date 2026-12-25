@@ -42,6 +42,10 @@ class Permissions
                 'payments.view' => ['View payments', 'See payment status, M-Pesa receipts and the payments list.'],
                 'payments.manage' => ['Record & waive payments', 'Record cash received, re-send M-Pesa requests and waive charges.'],
             ],
+            'Donations' => [
+                'donations.view' => ['View donations', 'See gifts to the care fund, donors’ contact details and messages of hope.'],
+                'donations.manage' => ['Record donations', 'Record gifts received in cash or by bank, and export the list.'],
+            ],
             'Medicine inventory' => [
                 'inventory.view' => ['View inventory', 'See medicines, stock levels, batches and the stock log.'],
                 'inventory.manage' => ['Manage medicines & receive stock', 'Add/edit medicines, enter opening stock and record deliveries.'],

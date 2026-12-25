@@ -215,6 +215,22 @@ return [
     ],
 
     /* ---------------- Express (VIP / priority) service ---------------- */
+    // Donate: the care fund that sponsors therapy for people who cannot afford it.
+    'donations' => [
+        'enabled' => true,
+        'fund_name' => null,             // empty = "{clinic name} Care Fund"
+        'title' => 'Sponsor therapy for someone who cannot afford it',
+        'intro' => 'Many Kenyans reach out for help and stop at the cost. Your gift pays directly for therapy sessions with our verified clinicians – no commission is taken from donations.',
+        'session_cost' => 2500,          // KES – used for "sessions funded"
+        'amounts' => '500,1500,2500,5000,10000',
+        'default_amount' => 2500,
+        'min_amount' => 50,
+        'monthly' => true,               // offer "Monthly giving" (monthly SMS/email reminder)
+        'show_stats' => true,
+        'opening_total' => 0,            // money raised before going online (KES), added to "Raised so far"
+        'uses' => "Subsidised sessions for patients who cannot afford care.\nCrisis follow-up calls for people who reached out for help.\nGroup therapy and community workshops in under-served counties.\nTransport support for patients attending in person.",
+    ],
+
     'express' => [
         'enabled' => false,
         'name' => 'Express (VIP)',

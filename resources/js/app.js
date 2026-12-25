@@ -2638,3 +2638,69 @@ document.querySelectorAll('select[data-autosubmit]').forEach((s) => s.addEventLi
     dlg.addEventListener('close', () => setPlaying(false));
     reset();
 })();
+
+/* ---------- Donate: amount chips, impact line and button label ---------- */
+(() => {
+    const form = document.querySelector('[data-donate]');
+    if (!form) return;
+    const cfg = window.donateConfig || { cost: 2500, min: 50 };
+    const hidden = form.querySelector('[data-donate-amount]'), custom = form.querySelector('[data-donate-custom]');
+    const impact = form.querySelector('[data-donate-impact]'), label = form.querySelector('[data-donate-label]');
+    const fmt = (n) => Number(n).toLocaleString('en-KE');
+    const describe = (n) => {
+        if (!n) return '';
+        const k = n / cfg.cost;
+        if (k >= 1) { const w = Math.floor(k); return `Funds ${w} full therapy ${w === 1 ? 'session' : 'sessions'}.`; }
+        return k >= 0.5 ? 'Funds more than half a therapy session.' : 'Every shilling goes towards a therapy session.';
+    };
+    const update = () => {
+        const n = parseInt(hidden.value, 10) || 0;
+        impact.textContent = n && n < cfg.min ? `The smallest gift is KES ${fmt(cfg.min)}.` : describe(n);
+        const monthly = form.querySelector('[data-donate-frequency]:checked')?.value === 'monthly';
+        label.textContent = n ? `Donate KES ${fmt(n)}${monthly ? ' monthly' : ''}` : 'Donate';
+        form.querySelector('[data-donate-monthly-note]')?.classList.toggle('hidden', !monthly);
+    };
+    form.querySelectorAll('[data-donate-preset]').forEach((r) => r.addEventListener('change', () => { custom.value = ''; hidden.value = r.value; update(); }));
+    custom.addEventListener('input', () => {
+        const n = parseInt(custom.value, 10);
+        if (custom.value !== '') form.querySelectorAll('[data-donate-preset]').forEach((r) => { r.checked = false; });
+        hidden.value = Number.isFinite(n) && n > 0 ? n : '';
+        update();
+    });
+    form.querySelectorAll('[data-donate-frequency]').forEach((r) => r.addEventListener('change', update));
+    const anon = form.querySelector('[data-donate-anon]'), nameBox = form.querySelector('[data-donate-name]');
+    const syncAnon = () => { nameBox.classList.toggle('opacity-40', anon.checked); nameBox.querySelector('input').disabled = anon.checked; };
+    anon.addEventListener('change', syncAnon); syncAnon();
+    form.addEventListener('submit', (e) => {
+        const n = parseInt(hidden.value, 10) || 0;
+        if (n < cfg.min) { e.preventDefault(); custom.focus(); update(); return; }
+        const btn = form.querySelector('[data-donate-submit]'); btn.disabled = true; label.textContent = 'Sending the M-Pesa request…';
+    });
+    update();
+})();
+
+/* ---------- Donate: wait for the M-Pesa PIN ---------- */
+(() => {
+    const box = document.querySelector('[data-donation-status]');
+    if (!box || box.dataset.donationStatus !== 'pending') return;
+    const show = (state) => box.querySelectorAll('[data-state]').forEach((el) => el.classList.toggle('hidden', el.dataset.state !== state));
+    let tries = 0;
+    const poll = async () => {
+        tries++;
+        try {
+            const r = await fetch(box.dataset.donationUrl, { headers: { Accept: 'application/json' } });
+            const d = await r.json();
+            if (d.status === 'paid') { window.location.reload(); return; }
+            if (d.status === 'failed' || d.status === 'cancelled') {
+                if (d.message) box.querySelector('[data-failed-message]').textContent = d.message;
+                show('failed'); return;
+            }
+        } catch (e) { /* try again */ }
+        if (tries < 80) setTimeout(poll, tries < 10 ? 3000 : 6000);
+    };
+    setTimeout(poll, 4000);
+})();
+
+/* ---------- Generic dialogs: <button data-dialog-open="id"> / [data-dialog-close] ---------- */
+document.querySelectorAll('[data-dialog-open]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.dialogOpen)?.showModal()));
+document.querySelectorAll('dialog [data-dialog-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));

@@ -191,6 +191,31 @@ class SettingsRegistry
                 'test' => 'mpesa',
             ],
 
+            'donations' => [
+                'permission' => 'settings.payments',
+                'label' => 'Donations',
+                'icon' => 'heart',
+                'intro' => 'The Donate page: people sponsor therapy for someone who cannot afford it and give with M-Pesa (uses the M-Pesa details in Payments & M-Pesa).',
+                'sections' => [
+                    'Donate page' => [
+                        'donations.enabled' => self::f('toggle', 'Show the Donate page and menu', 'boolean'),
+                        'donations.fund_name' => self::f('text', 'Fund name', 'nullable|string|max:80', 'Leave empty for “'.config('psychoafia.name').' Care Fund”.'),
+                        'donations.title' => self::f('text', 'Headline', 'required|string|max:120', null, wide: true),
+                        'donations.intro' => self::f('textarea', 'Introduction', 'required|string|max:600', '“KES … funds one full session.” is added at the end.', wide: true),
+                        'donations.uses' => self::f('textarea', 'Where your money goes', 'nullable|string|max:1500', 'One item per line.', wide: true),
+                        'donations.show_stats' => self::f('toggle', 'Show “Raised so far”, sessions funded and donors', 'boolean'),
+                    ],
+                    'Amounts' => [
+                        'donations.session_cost' => self::f('number', 'Cost of one therapy session (KES)', 'required|integer|min:1|max:1000000', 'Used for “sessions funded” and “Funds 1 full therapy session”.'),
+                        'donations.amounts' => self::f('text', 'Amount buttons (KES)', 'required|string|max:80|regex:/^ *[0-9]+( *, *[0-9]+)* *$/', 'Separate with commas, e.g. 500,1500,2500,5000,10000.'),
+                        'donations.default_amount' => self::f('number', 'Amount selected at first (KES)', 'required|integer|min:1|max:250000'),
+                        'donations.min_amount' => self::f('number', 'Smallest gift (KES)', 'required|integer|min:1|max:100000'),
+                        'donations.monthly' => self::f('toggle', 'Offer monthly giving', 'boolean', 'Monthly givers get an SMS and email reminder each month with a link to give again. Nothing is taken automatically.'),
+                        'donations.opening_total' => self::f('number', 'Raised before going online (KES)', 'required|integer|min:0|max:100000000', 'Added to “Raised so far”.'),
+                    ],
+                ],
+            ],
+
             'express' => [
                 'permission' => 'settings.payments',
                 'label' => 'Express (VIP) service',

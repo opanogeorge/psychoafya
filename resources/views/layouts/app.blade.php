@@ -19,6 +19,7 @@
             ['label' => 'Add a facility', 'url' => route('clinics.create'), 'hint' => 'Listed after verification'],
         ]]] : []),
         ...(config('psychoafia.screening.enabled') && config('psychoafia.screening.public', true) ? [['label' => 'Free screening', 'route' => 'screening.public', 'active' => 'screening.public*']] : []),
+        ...(config('psychoafia.donations.enabled', true) ? [['label' => 'Donate', 'route' => 'donate.index', 'active' => 'donate.*']] : []),
         ['label' => 'About', 'route' => 'about', 'active' => 'about'],
         ['label' => 'Contact', 'route' => 'contact', 'active' => 'contact'],
     ];

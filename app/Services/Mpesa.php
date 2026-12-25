@@ -75,50 +75,8 @@ class Mpesa
      */
     public static function stkPush(Appointment $appointment, string $phone): Payment
     {
-        if (! self::configured()) {
-            throw new \RuntimeException('M-Pesa is not set up yet. Please choose cash or call the clinic.');
-        }
-
-        $msisdn = Sms::normalize($phone);
-        if (! $msisdn || ! preg_match('/^254(7|1)\d{8}$/', $msisdn)) {
-            throw new \RuntimeException('Please enter a valid Safaricom number, e.g. 0712 345 678.');
-        }
-
-        $m = config('psychoafia.mpesa');
         $amount = (int) ceil((float) $appointment->amount_due);   // M-Pesa only accepts whole shillings
-        $timestamp = now()->format('YmdHis');
-        $isTill = ($m['type'] ?? 'paybill') === 'till';
-
-        $payload = [
-            'BusinessShortCode' => $m['shortcode'],
-            'Password' => base64_encode($m['shortcode'].$m['passkey'].$timestamp),
-            'Timestamp' => $timestamp,
-            'TransactionType' => $isTill ? 'CustomerBuyGoodsOnline' : 'CustomerPayBillOnline',
-            'Amount' => $amount,
-            'PartyA' => $msisdn,
-            'PartyB' => $isTill ? $m['till_number'] : $m['shortcode'],
-            'PhoneNumber' => $msisdn,
-            'CallBackURL' => self::callbackUrl(),
-            'AccountReference' => mb_substr($m['account_reference'] ?: 'PSYCHOAFIA', 0, 12),
-            'TransactionDesc' => mb_substr('Appt '.$appointment->reference, 0, 13),
-        ];
-
-        $response = Http::withToken(self::token())->acceptJson()->timeout(30)
-            ->post(self::baseUrl().'/mpesa/stkpush/v1/processrequest', $payload);
-
-        if ($response->status() === 401) {
-            self::forgetToken();
-            $response = Http::withToken(self::token())->acceptJson()->timeout(30)
-                ->post(self::baseUrl().'/mpesa/stkpush/v1/processrequest', $payload);
-        }
-
-        $body = $response->json() ?? [];
-
-        if (! $response->successful() || ($body['ResponseCode'] ?? null) !== '0') {
-            // Never log the request payload: it contains the password.
-            Log::warning('STK push rejected', ['reference' => $appointment->reference, 'response' => $body]);
-            throw new \RuntimeException('M-Pesa could not send the payment request: '.($body['errorMessage'] ?? $body['ResponseDescription'] ?? 'HTTP '.$response->status()));
-        }
+        [$msisdn, $body] = self::push($phone, $amount, 'Appt '.$appointment->reference, $appointment->reference);
 
         // Any earlier unfinished attempts are superseded.
         $appointment->payments()->where('status', 'pending')->where('method', 'mpesa')->update(['status' => 'cancelled']);
@@ -135,13 +93,65 @@ class Mpesa
         ]);
     }
 
-    /** Ask Daraja for the result if the callback hasn't arrived (e.g. local testing without a tunnel). */
-    public static function query(Payment $payment): void
+    /**
+     * Send an STK push for any amount. Returns [msisdn, Daraja response] or throws with a readable message.
+     * Used for appointment payments and for donations.
+     */
+    public static function push(string $phone, int $amount, string $description, string $logRef, ?string $accountReference = null): array
     {
-        if ($payment->status !== 'pending' || ! $payment->checkout_request_id || ! self::configured()) {
-            return;
+        if (! self::configured()) {
+            throw new \RuntimeException('M-Pesa is not set up yet. Please choose cash or call the clinic.');
         }
 
+        $msisdn = Sms::normalize($phone);
+        if (! $msisdn || ! preg_match('/^254(7|1)\d{8}$/', $msisdn)) {
+            throw new \RuntimeException('Please enter a valid Safaricom number, e.g. 0712 345 678.');
+        }
+
+        $m = config('psychoafia.mpesa');
+        $timestamp = now()->format('YmdHis');
+        $isTill = ($m['type'] ?? 'paybill') === 'till';
+
+        $payload = [
+            'BusinessShortCode' => $m['shortcode'],
+            'Password' => base64_encode($m['shortcode'].$m['passkey'].$timestamp),
+            'Timestamp' => $timestamp,
+            'TransactionType' => $isTill ? 'CustomerBuyGoodsOnline' : 'CustomerPayBillOnline',
+            'Amount' => $amount,
+            'PartyA' => $msisdn,
+            'PartyB' => $isTill ? $m['till_number'] : $m['shortcode'],
+            'PhoneNumber' => $msisdn,
+            'CallBackURL' => self::callbackUrl(),
+            'AccountReference' => mb_substr($accountReference ?: ($m['account_reference'] ?: 'PSYCHOAFIA'), 0, 12),
+            'TransactionDesc' => mb_substr($description, 0, 13),
+        ];
+
+        $response = Http::withToken(self::token())->acceptJson()->timeout(30)
+            ->post(self::baseUrl().'/mpesa/stkpush/v1/processrequest', $payload);
+
+        if ($response->status() === 401) {
+            self::forgetToken();
+            $response = Http::withToken(self::token())->acceptJson()->timeout(30)
+                ->post(self::baseUrl().'/mpesa/stkpush/v1/processrequest', $payload);
+        }
+
+        $body = $response->json() ?? [];
+
+        if (! $response->successful() || ($body['ResponseCode'] ?? null) !== '0') {
+            // Never log the request payload: it contains the password.
+            Log::warning('STK push rejected', ['reference' => $logRef, 'response' => $body]);
+            throw new \RuntimeException('M-Pesa could not send the payment request: '.($body['errorMessage'] ?? $body['ResponseDescription'] ?? 'HTTP '.$response->status()));
+        }
+
+        return [$msisdn, $body];
+    }
+
+    /** Ask Daraja for the result of an STK push. Returns the response, or null while it is still being processed. */
+    public static function queryCheckout(string $checkoutRequestId): ?array
+    {
+        if (! self::configured()) {
+            return null;
+        }
         $m = config('psychoafia.mpesa');
         $timestamp = now()->format('YmdHis');
 
@@ -151,17 +161,26 @@ class Mpesa
                     'BusinessShortCode' => $m['shortcode'],
                     'Password' => base64_encode($m['shortcode'].$m['passkey'].$timestamp),
                     'Timestamp' => $timestamp,
-                    'CheckoutRequestID' => $payment->checkout_request_id,
+                    'CheckoutRequestID' => $checkoutRequestId,
                 ]);
         } catch (\Throwable $e) {
+            return null;
+        }
+        $body = $response->json() ?? [];
+
+        return isset($body['ResultCode']) ? $body : null;
+    }
+
+    /** Ask Daraja for the result if the callback hasn't arrived (e.g. local testing without a tunnel). */
+    public static function query(Payment $payment): void
+    {
+        if ($payment->status !== 'pending' || ! $payment->checkout_request_id) {
             return;
         }
 
-        $body = $response->json() ?? [];
-
-        // Still being processed – try again later.
-        if (! isset($body['ResultCode'])) {
-            return;
+        $body = self::queryCheckout($payment->checkout_request_id);
+        if ($body === null) {
+            return; // still being processed – try again later
         }
 
         if ((string) $body['ResultCode'] === '0') {
@@ -181,7 +200,16 @@ class Mpesa
         }
 
         $payment = Payment::where('checkout_request_id', $stk['CheckoutRequestID'])->first();
-        if (! $payment || $payment->status === 'paid') {
+
+        // Not an appointment payment? It may be a donation.
+        if (! $payment) {
+            if ($donation = \App\Models\Donation::where('checkout_request_id', $stk['CheckoutRequestID'])->first()) {
+                Donations::handleCallback($donation, $stk, $data);
+            }
+
+            return;
+        }
+        if ($payment->status === 'paid') {
             return; // unknown or already handled (Safaricom can send duplicates)
         }
 

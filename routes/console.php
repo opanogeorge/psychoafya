@@ -15,5 +15,8 @@ Schedule::command('psychoafia:follow-up-reminders')->dailyAt('08:00')->withoutOv
 // Clinician practising-licence reminders (before expiry and on expiry).
 Schedule::command('psychoafia:licence-reminders')->dailyAt('07:30')->withoutOverlapping();
 
+// Monthly givers: reminder to give again.
+Schedule::call(fn () => \App\Services\Donations::sendMonthlyReminders())->name('donation-reminders')->dailyAt('09:15')->withoutOverlapping();
+
 // Patients not seen N hours after their booked time are offered another consultant.
 Schedule::command('psychoafia:referral-offers')->everyTenMinutes()->withoutOverlapping();

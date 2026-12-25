@@ -32,6 +32,12 @@ Route::get('/services/{service}', [ServiceController::class, 'show'])->name('ser
 Route::get('/telepsychiatry', [PageController::class, 'telepsychiatry'])->name('telepsychiatry');
 Route::get('/team', [TeamController::class, 'index'])->name('team.index');
 
+// Donate: sponsor therapy through the care fund (M-Pesa)
+Route::get('/donate', [\App\Http\Controllers\DonationController::class, 'index'])->name('donate.index');
+Route::post('/donate', [\App\Http\Controllers\DonationController::class, 'store'])->middleware('throttle:6,1')->name('donate.store');
+Route::get('/donate/{donation}', [\App\Http\Controllers\DonationController::class, 'show'])->name('donate.show');
+Route::get('/donate/{donation}/status', [\App\Http\Controllers\DonationController::class, 'status'])->middleware('throttle:40,1')->name('donate.status');
+
 // Free: one-minute breathing pause
 Route::view('/pause', 'pages.pause')->name('pause');
 
@@ -214,6 +220,9 @@ Route::middleware(['auth', 'role:doctor', 'licensed'])->prefix('doctor')->name('
 Route::middleware(['auth', 'role:admin,staff'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [Admin\DashboardController::class, 'index'])->middleware('can:dashboard.view')->name('dashboard');
     Route::get('/search', Admin\SearchController::class)->name('search');
+    Route::get('/donations', [Admin\DonationController::class, 'index'])->middleware('can:donations.view')->name('donations.index');
+    Route::get('/donations/export', [Admin\DonationController::class, 'export'])->middleware('can:donations.manage')->name('donations.export');
+    Route::post('/donations', [Admin\DonationController::class, 'store'])->middleware('can:donations.manage')->name('donations.store');
 
     // Appointments
     Route::get('/appointments', [Admin\AppointmentController::class, 'index'])->middleware('can:appointments.view')->name('appointments.index');

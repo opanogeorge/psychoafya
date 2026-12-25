@@ -24,6 +24,7 @@ class DashboardController extends Controller
         \App\Services\TreatmentPlan::runDailyFallback();
         \App\Services\LicenseTracker::runDailyFallback();
         \App\Services\ReferralOffers::runFallback();
+        \App\Services\Donations::runDailyFallback();
 
         $range = array_key_exists((int) $request->query('range'), self::RANGES) ? (int) $request->query('range') : 7;
         $mixRange = array_key_exists((int) $request->query('mix'), self::RANGES) ? (int) $request->query('mix') : 7;

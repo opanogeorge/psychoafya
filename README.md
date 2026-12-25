@@ -834,3 +834,29 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
 * Respects "reduce motion" settings (no automatic movement).
 * Settings → Website content: **Show the "4D view"** (on/off) and **4D view – room name** (default "Counselling room"). It only appears when a hero photo is uploaded.
 * No migration. Run `npm run build`.
+
+## v32 – Donate
+* **Website menu:** new **Donate** item (between Free screening and About).
+* **Donate page** (`/donate`):
+  * intro: "The {clinic} Care Fund", the headline, the intro text ending "KES 2,500 funds one full session.";
+  * **Raised so far · Sessions funded · Donors** (live totals);
+  * a **Where your money goes** card;
+  * **Donate with M-Pesa** form:
+    * amount buttons (KES 500 / 1,500 / 2,500 / 5,000 / 10,000) or another amount, with a live line such as "Funds 1 full therapy session.";
+    * **One-off gift / Monthly giving**;
+    * M-Pesa number, name, email for the receipt, message of hope;
+    * **Give anonymously** (the name is not saved);
+    * a "Donate KES …" button that sends the M-Pesa PIN prompt.
+* **After giving:** a "Check your phone" page that updates by itself, then **Thank you** (or why it failed, with Try again). The receipt goes by **email and SMS**.
+* **Monthly giving:** M-Pesa can't take money automatically, so monthly givers get an SMS and email reminder each month with a link to give again (daily at 09:15 via the scheduler, or when an admin opens the dashboard).
+* **Admin → Workspace → Donations:**
+  * totals (raised, this month, sessions funded, donors and monthly givers);
+  * filters (search, status, frequency, method, dates);
+  * the gifts list with receipts, messages and statuses;
+  * **Export CSV**;
+  * **Record a gift** for cash, bank or direct-to-till gifts.
+* **Settings → Donations:**
+  * on/off, fund name, headline, intro, "where your money goes" (one per line), show totals;
+  * session cost, amount buttons, default amount, smallest gift, monthly giving on/off, amount raised before going online.
+* **Permissions:** `donations.view`, `donations.manage`. Uses the existing M-Pesa (Daraja) settings and callback URL; donation STK pushes use the account reference "DONATION".
+* **Migration:** `000042_create_donations`. Run `php artisan migrate` (deploy.sh does it on the server) and `npm run build`.
