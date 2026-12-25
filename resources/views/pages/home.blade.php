@@ -35,7 +35,20 @@
                 </div>
                 <div class="relative min-h-72 lg:min-h-[34rem]">
                     @if ($heroImage)
-                        <img src="{{ $heroImage }}" alt="A clinician listening to a client in a calm consultation room" class="absolute inset-0 size-full object-cover" fetchpriority="high">
+                        <div class="absolute inset-0 overflow-hidden">
+                            <img src="{{ $heroImage }}" alt="A clinician listening to a client in a calm consultation room" class="hero-drift absolute inset-0 size-full object-cover" fetchpriority="high" data-hero-photo>
+                        </div>
+                        @if (config('psychoafia.home.hero_view', true))
+                            <div class="absolute bottom-6 right-6 flex items-center rounded-full bg-brand-950/85 text-sm font-semibold text-white shadow-lg backdrop-blur">
+                                <button type="button" class="flex items-center gap-2 rounded-l-full py-2.5 pl-5 pr-4 hover:bg-white/10" data-room-open>
+                                    <x-icon name="expand" class="size-4" /> 4D view
+                                </button>
+                                <span class="h-5 w-px bg-white/25"></span>
+                                <button type="button" class="rounded-r-full py-2.5 pl-3.5 pr-4 hover:bg-white/10" data-hero-pause aria-label="Pause the moving photo">
+                                    <x-icon name="pause" class="size-4" data-icon-pause /><x-icon name="play" class="hidden size-4" data-icon-play />
+                                </button>
+                            </div>
+                        @endif
                     @else
                         <div class="absolute inset-0 bg-gradient-to-br from-brand-200 via-brand-100 to-sand-100">
                             <svg class="absolute inset-0 size-full" viewBox="0 0 600 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -269,4 +282,7 @@
     </section>
 
     @include('partials.cta')
+    @if ($heroImage && config('psychoafia.home.hero_view', true))
+        @include('pages.partials.room-view', ['image' => $heroImage, 'title' => config('psychoafia.home.hero_view_title') ?: 'Counselling room'])
+    @endif
 @endsection

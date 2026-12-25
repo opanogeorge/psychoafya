@@ -64,6 +64,8 @@ class SettingsRegistry
                         'home.hero_title' => self::f('text', 'Headline', 'required|string|max:120', null, wide: true),
                         'home.hero_text' => self::f('textarea', 'Intro paragraph', 'nullable|string|max:600', null, wide: true),
                         'home.hero_image' => self::f('image', 'Hero photo', 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096', 'Shown on the right of the green hero panel, cropped to fill it. At least 1200px wide; a calm consultation works well.', wide: true),
+                        'home.hero_view' => self::f('toggle', 'Show the “4D view” on the hero photo', 'boolean', 'Adds a 4D view button: a slow moving view of the room with viewpoint and time-of-day sliders.'),
+                        'home.hero_view_title' => self::f('text', '4D view – room name', 'nullable|string|max:60', 'Shown as the pop-up title, e.g. “Counselling room”.'),
                         'home.about_image' => self::f('image', 'About section picture', 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096', 'Shown beside “About …” on the home page. A PNG with a transparent background looks best. Leave empty to use the built-in illustration.', wide: true),
                     ],
                     'About page' => [

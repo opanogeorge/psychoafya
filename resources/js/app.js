@@ -2542,3 +2542,99 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- Selects that submit their form on change (dashboard period pickers) ---------- */
 document.querySelectorAll('select[data-autosubmit]').forEach((s) => s.addEventListener('change', () => s.form?.submit()));
+
+/* ---------- Hero photo pause + "4D view" room dialog ---------- */
+(() => {
+    const swap = (btn, paused) => {
+        btn.querySelector('[data-icon-pause]')?.classList.toggle('hidden', paused);
+        btn.querySelector('[data-icon-play]')?.classList.toggle('hidden', !paused);
+        btn.setAttribute('aria-label', paused ? 'Play' : 'Pause');
+    };
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Hero: pause the slow drift.
+    const photo = document.querySelector('[data-hero-photo]');
+    const heroBtn = document.querySelector('[data-hero-pause]');
+    heroBtn?.addEventListener('click', () => {
+        const paused = !photo.classList.contains('is-paused');
+        photo.classList.toggle('is-paused', paused);
+        swap(heroBtn, paused);
+    });
+
+    const dlg = document.querySelector('[data-room]');
+    if (!dlg) return;
+    const img = dlg.querySelector('[data-room-img]'), tint = dlg.querySelector('[data-room-tint]'), shade = dlg.querySelector('[data-room-shade]');
+    const view = dlg.querySelector('[data-room-view]'), time = dlg.querySelector('[data-room-time]'), clock = dlg.querySelector('[data-room-clock]');
+    const playBtn = dlg.querySelector('[data-room-play]');
+    let playing = !reduce, raf = null, t0 = null, dir = 1;
+
+    const fill = (r) => r.style.setProperty('--fill', ((r.value - r.min) / (r.max - r.min) * 100) + '%');
+    const lerp = (a, b, k) => a + (b - a) * k;
+
+    // Viewpoint: walk across the room (pan, a little turn and zoom).
+    const applyView = () => {
+        const k = view.value / 100;                // 0 = left of the room, 1 = right
+        const x = lerp(7, -7, k), rot = lerp(-2.5, 2.5, k), z = 1.2 + Math.sin(k * Math.PI) * 0.04;
+        img.style.transform = `perspective(1200px) translateX(${x}%) rotateY(${rot}deg) scale(${z})`;
+        fill(view);
+    };
+
+    // Time of day: 6am cool dawn → noon neutral → golden evening → 8pm dusk.
+    const applyTime = () => {
+        const m = Number(time.value), h = Math.floor(m / 60), min = m % 60;
+        clock.textContent = `${((h + 11) % 12) + 1}:${String(min).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+        const day = Math.sin(((m - 360) / 840) * Math.PI);          // 0 at 6am & 8pm, 1 at 1pm
+        const evening = Math.max(0, (m - 900) / 300);                 // 3pm → 8pm
+        const morning = Math.max(0, (600 - m) / 240);                 // 6am → 10am
+        const bright = lerp(0.62, 1.04, day), sat = lerp(0.75, 1.05, day);
+        img.style.filter = `brightness(${bright.toFixed(3)}) saturate(${sat.toFixed(3)}) sepia(${(evening * 0.35).toFixed(3)}) hue-rotate(${(-morning * 8).toFixed(1)}deg)`;
+        tint.style.background = evening > 0
+            ? `linear-gradient(110deg, rgba(255,170,80,${(evening * 0.55).toFixed(3)}), rgba(255,120,60,${(evening * 0.2).toFixed(3)}) 70%)`
+            : `linear-gradient(110deg, rgba(150,190,255,${(morning * 0.45).toFixed(3)}), transparent 70%)`;
+        shade.style.background = `rgba(15,23,42,${(Math.max(0, 1 - day * 1.6) * 0.35).toFixed(3)})`;
+        fill(time);
+    };
+
+    // Auto camera: drift slowly back and forth across the room.
+    const step = (ts) => {
+        if (!playing) return;
+        if (t0 !== null) {
+            let v = Number(view.value) + dir * (ts - t0) * 0.004;
+            if (v >= 100) { v = 100; dir = -1; } else if (v <= 0) { v = 0; dir = 1; }
+            view.value = v; applyView();
+        }
+        t0 = ts; raf = requestAnimationFrame(step);
+    };
+    const setPlaying = (on) => {
+        playing = on; t0 = null; cancelAnimationFrame(raf);
+        dlg.classList.toggle('is-paused', !on);
+        swap(playBtn, !on);
+        if (on) raf = requestAnimationFrame(step);
+    };
+    const reset = () => { view.value = 10; time.value = 720; dir = 1; applyView(); applyTime(); };
+
+    view.addEventListener('input', () => { setPlaying(false); applyView(); });
+    time.addEventListener('input', applyTime);
+    playBtn.addEventListener('click', () => setPlaying(!playing));
+    dlg.querySelector('[data-room-reset]').addEventListener('click', () => { reset(); setPlaying(!reduce); });
+
+    // Drag across the photo to move the viewpoint.
+    const stage = dlg.querySelector('[data-room-stage]');
+    let dragX = null;
+    stage.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; dragX = e.clientX; stage.setPointerCapture(e.pointerId); setPlaying(false); });
+    stage.addEventListener('pointermove', (e) => {
+        if (dragX === null) return;
+        view.value = Math.min(100, Math.max(0, Number(view.value) - (e.clientX - dragX) / stage.clientWidth * 100));
+        dragX = e.clientX; applyView();
+    });
+    ['pointerup', 'pointercancel'].forEach((ev) => stage.addEventListener(ev, () => { dragX = null; }));
+    stage.style.cursor = 'grab';
+
+    document.querySelectorAll('[data-room-open]').forEach((b) => b.addEventListener('click', () => {
+        reset(); dlg.showModal(); setPlaying(!reduce);
+    }));
+    dlg.querySelector('[data-room-close]').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => setPlaying(false));
+    reset();
+})();

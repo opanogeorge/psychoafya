@@ -47,6 +47,8 @@ return [
         'hero_text' => 'Find a psychiatrist, psychologist or psychiatric clinical officer. Meet online or visit a clinic near you.',
         'about_image' => null,
         'hero_image' => null,
+        'hero_view' => true,
+        'hero_view_title' => 'Counselling room',
     ],
 
     'about' => [

@@ -823,3 +823,14 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
   * **Today's appointments** table and **Awaiting confirmation**, plus quick chips for unassigned bookings and unread messages;
   * the clinician-approval list and the setup checklist still show at the top when needed.
 * No migration. Run `npm run build`.
+
+## v31 – "4D view" on the hero photo
+* The hero photo drifts slowly. A dark pill in its corner has **4D view** and a pause/play button.
+* **4D view** opens a pop-up, "{room name} · 4D view":
+  * the camera moves slowly across the room, with pause/play;
+  * **Viewpoint** slider (or drag across the photo) to move left/right;
+  * **Time of day** slider (6:00 am – 8:00 pm): cool morning light, bright noon, golden evening, dim dusk;
+  * **Reset**; floating dust in the light.
+* Respects "reduce motion" settings (no automatic movement).
+* Settings → Website content: **Show the "4D view"** (on/off) and **4D view – room name** (default "Counselling room"). It only appears when a hero photo is uploaded.
+* No migration. Run `npm run build`.

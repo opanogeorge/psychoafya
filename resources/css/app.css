@@ -159,3 +159,15 @@ body.site { background: #fff; }
 body.site h1 { font-weight: 800; letter-spacing: -0.035em; color: var(--color-brand-900); }
 body.site h2 { font-weight: 700; letter-spacing: -0.03em; color: var(--color-brand-900); }
 body.site h3 { font-weight: 600; letter-spacing: -0.015em; }
+
+/* ---------- Hero photo: slow drift, and the 4D room view ---------- */
+@keyframes hero-drift { 0% { transform: scale(1.04) translate(0, 0); } 50% { transform: scale(1.1) translate(-1.5%, -1%); } 100% { transform: scale(1.04) translate(0, 0); } }
+.hero-drift { animation: hero-drift 26s ease-in-out infinite; transform-origin: 60% 40%; }
+.hero-drift.is-paused { animation-play-state: paused; }
+@keyframes room-dust { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .9; } 80% { opacity: .6; } 100% { transform: translate(-28px, -46px); opacity: 0; } }
+.room-dust { animation: room-dust 10s linear infinite; filter: blur(.5px); box-shadow: 0 0 6px rgba(255, 255, 255, .8); }
+[data-room].is-paused .room-dust { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .hero-drift, .room-dust { animation: none; } }
+.room-range { appearance: none; height: 10px; border-radius: 999px; background: linear-gradient(to right, #10664f 0 var(--fill, 50%), #e5e7eb var(--fill, 50%) 100%); box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .12); cursor: pointer; }
+.room-range::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border-radius: 999px; background: #10664f; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, .35); }
+.room-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 999px; background: #10664f; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, .35); }
