@@ -8,6 +8,12 @@ use Illuminate\Support\Facades\Cache;
 /** The care fund: totals, M-Pesa gifts, receipts and monthly reminders. */
 class Donations
 {
+    /** Card / bank through Pesapal on the Donate page. */
+    public static function cardEnabled(): bool
+    {
+        return (bool) config('psychoafia.donations.card', true) && Pesapal::configured();
+    }
+
     public static function enabled(): bool
     {
         return (bool) config('psychoafia.donations.enabled', true);
@@ -93,6 +99,11 @@ class Donations
     /** The status page polls this while the donor enters their PIN. */
     public static function refresh(Donation $d): void
     {
+        if ($d->method === 'card') {
+            Pesapal::refreshDonation($d);
+
+            return;
+        }
         if ($d->status !== 'pending' || ! $d->checkout_request_id || $d->created_at->gt(now()->subSeconds(20))) {
             return;
         }
@@ -170,7 +181,7 @@ class Donations
             Notifier::email(
                 $d->email,
                 "Thank you for your gift to the {$fund}",
-                "{$hello}\n\nThank you for your gift of {$amount} to the {$fund}. ".self::impact((int) $d->amount)."\n\nM-Pesa receipt: ".($d->mpesa_receipt ?: $d->reference).$monthly,
+                "{$hello}\n\nThank you for your gift of {$amount} to the {$fund}. ".self::impact((int) $d->amount)."\n\n".($d->method === 'card' ? 'Payment confirmation' : 'M-Pesa receipt').': '.($d->mpesa_receipt ?: $d->reference).$monthly,
                 'donation_receipt',
                 null,
                 route('donate.index'),

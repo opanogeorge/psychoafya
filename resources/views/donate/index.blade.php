@@ -9,6 +9,8 @@
         $isPreset = in_array($oldAmount, $amounts, true);
         $freq = old('frequency', $monthly ? 'monthly' : 'once');
         $monthlyOn = config('psychoafia.donations.monthly', true);
+        $payWith = old('pay_with', $mpesaReady || ! $cardReady ? 'mpesa' : 'card');
+        $anyReady = $mpesaReady || $cardReady;
     @endphp
 
     {{-- Intro --}}
@@ -55,10 +57,10 @@
     <section class="py-14 lg:py-20" id="give">
         <div class="container-site">
             <div class="mx-auto max-w-3xl rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
-                <h2 class="text-3xl sm:text-4xl">Donate with M-Pesa</h2>
-                <p class="mt-2 text-lg text-slate-600">We send a payment prompt to your phone – approve it with your M-Pesa PIN.</p>
+                <h2 class="text-3xl sm:text-4xl">{{ $cardReady ? 'Make your gift' : 'Donate with M-Pesa' }}</h2>
+                <p class="mt-2 text-lg text-slate-600">{{ $cardReady ? 'Give with M-Pesa, or by card or bank.' : 'We send a payment prompt to your phone – approve it with your M-Pesa PIN.' }}</p>
 
-                @unless ($mpesaReady)
+                @unless ($anyReady)
                     <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                         Online giving is not open yet. To give now, please <a href="{{ route('contact') }}" class="font-semibold underline">contact us</a>.
                     </div>
@@ -102,10 +104,34 @@
                         <input type="hidden" name="frequency" value="once">
                     @endif
 
+                    {{-- Pay with --}}
+                    @if ($cardReady)
+                        <fieldset>
+                            <legend class="mb-3 text-[17px] font-medium text-brand-950">Pay with</legend>
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                @foreach (array_filter(['mpesa' => $mpesaReady ? ['M-Pesa', 'smartphone', 'A prompt on your phone – enter your PIN.'] : null, 'card' => [$cardLabel, 'credit-card', 'Visa, Mastercard or bank, on Pesapal’s secure page.']]) as $value => [$label, $icon, $hint])
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="pay_with" value="{{ $value }}" class="peer sr-only" @checked($payWith === $value) data-donate-pay>
+                                        <span class="flex h-full items-start gap-3 rounded-2xl border border-slate-200 px-5 py-4 transition hover:border-brand-300 peer-checked:border-brand-900 peer-checked:bg-brand-50 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-100">
+                                            <x-icon :name="$icon" class="mt-0.5 size-5 shrink-0 text-brand-800" />
+                                            <span>
+                                                <span class="block text-[17px] font-medium text-brand-950">{{ $label }}</span>
+                                                <span class="block text-sm text-slate-500">{{ $hint }}</span>
+                                            </span>
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('pay_with') <p class="field-error">{{ $message }}</p> @enderror
+                        </fieldset>
+                    @else
+                        <input type="hidden" name="pay_with" value="mpesa">
+                    @endif
+
                     {{-- Details --}}
                     <div class="grid gap-5 sm:grid-cols-2">
                         <div>
-                            <label for="d-phone" class="label">M-Pesa number</label>
+                            <label for="d-phone" class="label"><span data-pay-show="mpesa">M-Pesa number</span><span data-pay-show="card" class="hidden">Phone number (optional)</span></label>
                             <input id="d-phone" name="phone" type="tel" inputmode="tel" value="{{ old('phone', auth()->user()?->phone) }}" placeholder="0712 345 678" required autocomplete="tel"
                                    class="input rounded-full px-5 py-3 text-[17px] @error('phone') input-error @enderror">
                             @error('phone') <p class="field-error">{{ $message }}</p> @enderror
@@ -116,7 +142,7 @@
                         </div>
                     </div>
                     <div>
-                        <label for="d-email" class="label">Email for your receipt (optional)</label>
+                        <label for="d-email" class="label">Email for your receipt <span data-pay-show="mpesa">(optional)</span></label>
                         <input id="d-email" name="email" type="email" value="{{ old('email', auth()->user()?->email) }}" placeholder="you@example.com" autocomplete="email"
                                class="input rounded-full px-5 py-3 text-[17px] @error('email') input-error @enderror">
                         @error('email') <p class="field-error">{{ $message }}</p> @enderror
@@ -135,10 +161,13 @@
                         <span class="relative h-7 w-12 shrink-0 rounded-full bg-slate-200 transition after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-brand-700 peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-100"></span>
                     </label>
 
-                    <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-full bg-brand-950 px-6 py-4 text-lg font-semibold text-white shadow-lg shadow-brand-900/20 transition hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-50" @disabled(! $mpesaReady) data-donate-submit>
+                    <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-full bg-brand-950 px-6 py-4 text-lg font-semibold text-white shadow-lg shadow-brand-900/20 transition hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-50" @disabled(! $anyReady) data-donate-submit>
                         <x-icon name="heart" class="size-5" /> <span data-donate-label>Donate KES {{ number_format($oldAmount) }}</span>
                     </button>
-                    <p class="text-center text-xs text-slate-500">Payments go straight to {{ config('psychoafia.name') }} through Safaricom M-Pesa. We never see your PIN.</p>
+                    <p class="text-center text-xs text-slate-500">
+                        <span data-pay-show="mpesa">Payments go straight to {{ config('psychoafia.name') }} through Safaricom M-Pesa. We never see your PIN.</span>
+                        <span data-pay-show="card" class="hidden">You’ll pay on Pesapal’s secure page and come straight back here. We never see your card details.</span>
+                    </p>
                 </form>
             </div>
         </div>

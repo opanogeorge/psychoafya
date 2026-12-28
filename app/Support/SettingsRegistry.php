@@ -11,7 +11,7 @@ namespace App\Support;
 class SettingsRegistry
 {
     /** Values stored encrypted in the database. */
-    public const SECRETS = ['email.password', 'sms.api_key', 'zoom.client_secret', 'mpesa.passkey', 'mpesa.consumer_secret', 'ai.api_key', 'google.client_secret'];
+    public const SECRETS = ['email.password', 'sms.api_key', 'zoom.client_secret', 'mpesa.passkey', 'mpesa.consumer_secret', 'pesapal.consumer_secret', 'ai.api_key', 'google.client_secret'];
 
     public static function tabs(): array
     {
@@ -164,16 +164,17 @@ class SettingsRegistry
 
             'payments' => [
                 'permission' => 'settings.payments',
-                'label' => 'Payments & M-Pesa',
+                'label' => 'Payments, M-Pesa & card',
                 'icon' => 'wallet',
-                'intro' => 'Collect service charges when patients book: M-Pesa (STK push to their phone) or cash at the clinic. Set each service’s charge, or mark it exempt, in Services.',
+                'intro' => 'Collect service charges when patients book: M-Pesa (STK push to their phone), card or bank through Pesapal, or cash at the clinic. Set each service’s charge, or mark it exempt, in Services.',
                 'sections' => [
                     'Payments' => [
                         'payments.enabled' => self::f('toggle', 'Collect payment for appointments', 'boolean', 'When off, nobody is asked to pay online.'),
                         'payments.require_at_booking' => self::f('toggle', 'Ask for payment when the appointment is created', 'boolean', 'Patients go straight to the payment step after the booking form.'),
                         'payments.mpesa' => self::f('toggle', 'Offer M-Pesa', 'boolean'),
+                        'payments.card' => self::f('toggle', 'Offer card or bank (Pesapal)', 'boolean', 'Visa, Mastercard and bank payments on Pesapal’s secure page. Needs the Pesapal keys below.'),
                         'payments.cash' => self::f('toggle', 'Offer cash (pay at the clinic)', 'boolean'),
-                        'payments.default_method' => self::f('select', 'Default payment method', 'required|in:mpesa,cash', 'Pre-selected on the payment page. If only one method is on, that one is used.', ['mpesa' => 'M-Pesa', 'cash' => 'Cash at the clinic']),
+                        'payments.default_method' => self::f('select', 'Default payment method', 'required|in:mpesa,card,cash', 'Pre-selected on the payment page. If only one method is on, that one is used.', ['mpesa' => 'M-Pesa', 'card' => 'Card or bank', 'cash' => 'Cash at the clinic']),
                         'payments.guest_cash' => self::f('toggle', 'Guests (no account) may choose cash', 'boolean', 'Turn off to require M-Pesa from people who book without an account.'),
                     ],
                     'M-Pesa Daraja (M-Pesa Express)' => [
@@ -187,6 +188,13 @@ class SettingsRegistry
                         'mpesa.passkey' => self::f('secret', 'Lipa na M-Pesa passkey', 'nullable|string|max:200'),
                         'mpesa.callback_base_url' => self::f('url', 'Public website address for callbacks', 'nullable|url|max:255', 'Leave blank to use your site address. Safaricom must reach it over HTTPS – when testing on XAMPP use a tunnel such as ngrok and paste its https:// address here.', wide: true),
                     ],
+                    'Card & bank (Pesapal)' => [
+                        'pesapal.environment' => self::f('select', 'Environment', 'required|in:sandbox,live', 'Use Sandbox with Pesapal’s demo keys until your merchant account is approved.', ['sandbox' => 'Sandbox (testing)', 'live' => 'Live (real money)']),
+                        'pesapal.consumer_key' => self::f('text', 'Consumer key', 'nullable|string|max:150', null, wide: true),
+                        'pesapal.consumer_secret' => self::f('secret', 'Consumer secret', 'nullable|string|max:150'),
+                        'pesapal.label' => self::f('text', 'Name shown to patients and donors', 'required|string|max:40', 'e.g. “Card or bank”.'),
+                        'pesapal.callback_base_url' => self::f('url', 'Public website address for notifications', 'nullable|url|max:255', 'Leave blank to use the M-Pesa callback address or your site address.', wide: true),
+                    ],
                 ],
                 'test' => 'mpesa',
             ],
@@ -195,7 +203,7 @@ class SettingsRegistry
                 'permission' => 'settings.payments',
                 'label' => 'Donations',
                 'icon' => 'heart',
-                'intro' => 'The Donate page: people sponsor therapy for someone who cannot afford it and give with M-Pesa (uses the M-Pesa details in Payments & M-Pesa).',
+                'intro' => 'The Donate page: people sponsor therapy for someone who cannot afford it and give with M-Pesa or card/bank (uses the details in Payments, M-Pesa & card).',
                 'sections' => [
                     'Donate page' => [
                         'donations.enabled' => self::f('toggle', 'Show the Donate page and menu', 'boolean'),
@@ -210,6 +218,7 @@ class SettingsRegistry
                         'donations.amounts' => self::f('text', 'Amount buttons (KES)', 'required|string|max:80|regex:/^ *[0-9]+( *, *[0-9]+)* *$/', 'Separate with commas, e.g. 500,1500,2500,5000,10000.'),
                         'donations.default_amount' => self::f('number', 'Amount selected at first (KES)', 'required|integer|min:1|max:250000'),
                         'donations.min_amount' => self::f('number', 'Smallest gift (KES)', 'required|integer|min:1|max:100000'),
+                        'donations.card' => self::f('toggle', 'Offer card or bank (Pesapal)', 'boolean', 'Shown when the Pesapal keys are saved in Payments, M-Pesa & card.'),
                         'donations.monthly' => self::f('toggle', 'Offer monthly giving', 'boolean', 'Monthly givers get an SMS and email reminder each month with a link to give again. Nothing is taken automatically.'),
                         'donations.opening_total' => self::f('number', 'Raised before going online (KES)', 'required|integer|min:0|max:100000000', 'Added to “Raised so far”.'),
                     ],

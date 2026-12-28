@@ -28,6 +28,8 @@ class DonationController extends Controller
             'monthly' => $request->boolean('monthly'),
             'sessionCost' => Donations::sessionCost(),
             'mpesaReady' => Mpesa::configured(),
+            'cardReady' => Donations::cardEnabled(),
+            'cardLabel' => \App\Services\Pesapal::label(),
         ]);
     }
 
@@ -39,7 +41,8 @@ class DonationController extends Controller
         $data = $request->validate([
             'amount' => ['required', 'integer', 'min:'.$min, 'max:250000'],
             'frequency' => ['required', 'in:once,monthly'],
-            'phone' => ['required', 'string', 'max:20'],
+            'pay_with' => ['required', 'in:mpesa,card'],
+            'phone' => ['required_if:pay_with,mpesa', 'nullable', 'string', 'max:20'],
             'name' => ['nullable', 'string', 'max:120'],
             'email' => ['nullable', 'email', 'max:150'],
             'message' => ['nullable', 'string', 'max:500'],
@@ -47,10 +50,30 @@ class DonationController extends Controller
         ], [
             'amount.min' => 'The smallest gift is KES '.number_format($min).'.',
             'amount.max' => 'For gifts above KES 250,000 please contact us.',
+            'phone.required_if' => 'Enter the M-Pesa number that should receive the payment prompt.',
         ]);
+        if ($data['pay_with'] === 'card') {
+            abort_unless(Donations::cardEnabled(), 422, 'Card and bank payments are not available right now.');
+            if (blank($data['email'] ?? null) && blank($data['phone'] ?? null)) {
+                return back()->withInput()->withErrors(['email' => 'Enter your email (or phone number) so we can send your receipt.']);
+            }
+        }
         $data['anonymous'] = $request->boolean('anonymous');
         if (! config('psychoafia.donations.monthly', true)) {
             $data['frequency'] = 'once';
+        }
+
+        if ($data['pay_with'] === 'card') {
+            try {
+                [$donation, $url] = \App\Services\Pesapal::startDonation($data);
+            } catch (\Throwable $e) {
+                report($e);
+
+                return back()->withInput()->withErrors(['pay_with' => $e instanceof \RuntimeException ? $e->getMessage() : 'We could not open the card payment page. Please try again or use M-Pesa.']);
+            }
+            $request->session()->push('donations.mine', $donation->reference);
+
+            return redirect()->away($url);
         }
 
         try {
@@ -82,7 +105,9 @@ class DonationController extends Controller
 
         return response()->json([
             'status' => $donation->status,
-            'message' => $donation->status === 'failed' ? Mpesa::explain($donation->result_code, $donation->result_desc) : null,
+            'message' => $donation->status === 'failed'
+                ? ($donation->method === 'card' ? ($donation->result_desc ?: 'The card or bank payment was not completed.') : Mpesa::explain($donation->result_code, $donation->result_desc))
+                : null,
         ]);
     }
 

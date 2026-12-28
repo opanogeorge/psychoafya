@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 
 class Donation extends Model
 {
-    public const METHODS = ['mpesa' => 'M-Pesa', 'cash' => 'Cash', 'bank' => 'Bank transfer', 'other' => 'Other'];
+    public const METHODS = ['mpesa' => 'M-Pesa', 'card' => 'Card / bank (online)', 'cash' => 'Cash', 'bank' => 'Bank transfer', 'other' => 'Other'];
 
     public const STATUSES = ['pending' => 'Waiting for PIN', 'paid' => 'Received', 'failed' => 'Not completed', 'cancelled' => 'Cancelled'];
 

@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Safaricom posts payment results here without a CSRF token.
-        $middleware->validateCsrfTokens(except: ['payments/mpesa/callback/*']);
+        $middleware->validateCsrfTokens(except: ['payments/mpesa/callback/*', 'payments/pesapal/ipn/*']);
 
         // Audit trail: who opened a patient's record, and when.
         $middleware->appendToGroup('web', \App\Http\Middleware\AuditRecordAccess::class);

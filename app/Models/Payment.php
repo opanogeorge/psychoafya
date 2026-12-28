@@ -32,6 +32,13 @@ class Payment extends Model
         return $this->belongsTo(User::class, 'recorded_by');
     }
 
+    public const METHODS = ['mpesa' => 'M-Pesa', 'card' => 'Card / bank', 'cash' => 'Cash'];
+
+    public function getMethodLabelAttribute(): string
+    {
+        return self::METHODS[$this->method] ?? ucfirst((string) $this->method);
+    }
+
     public function getAmountLabelAttribute(): string
     {
         return config('psychoafia.currency', 'KES').' '.number_format((float) $this->amount);

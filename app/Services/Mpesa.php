@@ -245,7 +245,7 @@ class Mpesa
 
         $appointment->forceFill([
             'payment_status' => 'paid',
-            'payment_method' => 'mpesa',
+            'payment_method' => $payment->method === 'card' ? 'card' : 'mpesa',
             'paid_at' => $appointment->paid_at ?? now(),
         ])->save();
 

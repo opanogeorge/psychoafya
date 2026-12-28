@@ -860,3 +860,18 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
   * session cost, amount buttons, default amount, smallest gift, monthly giving on/off, amount raised before going online.
 * **Permissions:** `donations.view`, `donations.manage`. Uses the existing M-Pesa (Daraja) settings and callback URL; donation STK pushes use the account reference "DONATION".
 * **Migration:** `000042_create_donations`. Run `php artisan migrate` (deploy.sh does it on the server) and `npm run build`.
+
+## v33 – Card & bank payments (Pesapal)
+* **Pesapal API 3.0** (hosted payment page: Visa, Mastercard and bank payments). No extra packages.
+* **Donate page:** new **Pay with: M-Pesa / Card or bank** choice.
+  * Card/bank opens Pesapal's secure page, then returns to "Confirming your gift" → **Thank you** (receipt by email/SMS).
+  * Email *or* phone is needed for card gifts.
+* **Appointment payments:** a third option, **Card or bank**, beside M-Pesa and Cash. Pesapal → back to the waiting page → paid → the booking is sent to the clinic, exactly like M-Pesa. Express bookings that require online payment accept card too.
+* **Confirmation:** each payment is confirmed twice – when the customer returns from Pesapal, and by Pesapal's notification (IPN) to `/payments/pesapal/ipn/{secret}`. The IPN is registered automatically and is CSRF-exempt. Pending card payments are re-checked while the page is open and given up after 2 hours.
+* **Settings → Payments, M-Pesa & card:**
+  * **Offer card or bank (Pesapal)**; default method can now be Card;
+  * a new **Card & bank (Pesapal)** section: environment (sandbox/live), consumer key, consumer secret (stored encrypted), name shown to customers, notification address;
+  * **Test Pesapal** button.
+* **Settings → Donations:** **Offer card or bank (Pesapal)**.
+* **Admin:** payments and donations show the method "Card / bank". The Payments filter has Card / bank. The Pesapal confirmation code is kept in the receipt column.
+* No migration. Run `npm run build`.

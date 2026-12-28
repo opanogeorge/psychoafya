@@ -47,7 +47,7 @@ class DonationController extends Controller
     {
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:1', 'max:100000000'],
-            'method' => ['required', Rule::in(array_keys(Donation::METHODS))],
+            'method' => ['required', Rule::in(array_keys(\Illuminate\Support\Arr::except(Donation::METHODS, ['card'])))],
             'name' => ['nullable', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:150'],

@@ -32,6 +32,10 @@ Route::get('/services/{service}', [ServiceController::class, 'show'])->name('ser
 Route::get('/telepsychiatry', [PageController::class, 'telepsychiatry'])->name('telepsychiatry');
 Route::get('/team', [TeamController::class, 'index'])->name('team.index');
 
+// Card & bank payments (Pesapal): the customer comes back here, and Pesapal sends notifications here.
+Route::get('/payments/pesapal/return', [\App\Http\Controllers\PesapalController::class, 'return'])->name('pesapal.return');
+Route::match(['get', 'post'], '/payments/pesapal/ipn/{token}', [\App\Http\Controllers\PesapalController::class, 'ipn'])->name('pesapal.ipn');
+
 // Donate: sponsor therapy through the care fund (M-Pesa)
 Route::get('/donate', [\App\Http\Controllers\DonationController::class, 'index'])->name('donate.index');
 Route::post('/donate', [\App\Http\Controllers\DonationController::class, 'store'])->middleware('throttle:6,1')->name('donate.store');
@@ -368,6 +372,7 @@ Route::middleware(['auth', 'role:admin,staff'])->prefix('admin')->name('admin.')
         Route::post('/settings/test-zoom', [Admin\SettingController::class, 'testZoom'])->middleware('throttle:6,1')->name('settings.test-zoom');
     });
     Route::post('/settings/test-ai', [Admin\SettingController::class, 'testAi'])->middleware(['can:settings.manage', 'throttle:6,1'])->name('settings.test-ai');
+    Route::post('/settings/test-pesapal', [Admin\SettingController::class, 'testPesapal'])->middleware(['can:settings.payments', 'throttle:6,1'])->name('settings.test-pesapal');
     Route::post('/settings/test-mpesa', [Admin\SettingController::class, 'testMpesa'])->middleware(['can:settings.payments', 'throttle:6,1'])->name('settings.test-mpesa');
     Route::get('/settings/{tab?}', [Admin\SettingController::class, 'edit'])->whereAlpha('tab')->name('settings.edit');
     Route::put('/settings/{tab}', [Admin\SettingController::class, 'update'])->whereAlpha('tab')->name('settings.update');

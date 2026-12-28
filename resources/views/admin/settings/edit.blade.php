@@ -127,6 +127,35 @@
                 </div>
             @endif
 
+            @if (($definition['test'] ?? null) === 'mpesa')
+                <div class="card space-y-4 border-dashed p-6 text-sm text-slate-600">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <p class="font-semibold text-slate-900">Test the Pesapal connection (card & bank)</p>
+                            <p class="mt-1">Save first. This signs in to Pesapal and registers the notification address.</p>
+                        </div>
+                        <form method="POST" action="{{ route('admin.settings.test-pesapal') }}">
+                            @csrf
+                            <button class="btn-secondary" data-loading-text="Connecting…"><x-icon name="credit-card" class="size-4" /> Test Pesapal</button>
+                        </form>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 p-4">
+                        <p class="font-medium text-slate-800">Notification (IPN) address Pesapal will call</p>
+                        <p class="mt-1 break-all font-mono text-xs text-slate-600">{{ \App\Services\Pesapal::ipnUrl() }}</p>
+                        <p class="mt-2 text-xs">Registered with Pesapal automatically. It must be reachable over HTTPS. If it can’t be reached (e.g. on XAMPP), payments are still confirmed when the customer returns from Pesapal.</p>
+                    </div>
+                    <details class="rounded-xl bg-slate-50 p-4">
+                        <summary class="cursor-pointer font-medium text-slate-800">How to get Pesapal keys</summary>
+                        <ol class="mt-3 list-decimal space-y-1.5 pl-5">
+                            <li>Open a business (merchant) account at <strong>pesapal.com</strong> and complete their verification.</li>
+                            <li>Pesapal emails your <strong>Consumer Key</strong> and <strong>Consumer Secret</strong>. Paste them above and choose <strong>Live</strong>.</li>
+                            <li>For testing, use Sandbox with Pesapal’s demo keys from <strong>developer.pesapal.com</strong>.</li>
+                            <li>Turn on <strong>Offer card or bank (Pesapal)</strong> above, and in Settings → Donations.</li>
+                        </ol>
+                    </details>
+                </div>
+            @endif
+
             @if (($definition['test'] ?? null) === 'ai')
                 <form method="POST" action="{{ route('admin.settings.test-ai') }}" class="card flex flex-wrap items-center justify-between gap-4 border-dashed p-6 text-sm text-slate-600">
                     @csrf

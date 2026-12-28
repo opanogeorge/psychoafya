@@ -1,6 +1,6 @@
 @extends(($portal ?? false) ? 'layouts.portal' : 'layouts.app')
 
-@section('title', 'Complete payment on your phone')
+@section('title', ($card ?? false) ? 'Confirming your payment' : 'Complete payment on your phone')
 
 @push('head')
     <meta name="robots" content="noindex">
@@ -14,11 +14,17 @@
                 <div data-state="waiting">
                     <span class="relative mx-auto grid size-20 place-items-center">
                         <span class="absolute inset-0 animate-ping rounded-full bg-emerald-200 opacity-60"></span>
-                        <span class="relative grid size-20 place-items-center rounded-full bg-emerald-600 text-white"><x-icon name="smartphone" class="size-9" /></span>
+                        <span class="relative grid size-20 place-items-center rounded-full bg-emerald-600 text-white"><x-icon :name="($card ?? false) ? 'credit-card' : 'smartphone'" class="size-9" /></span>
                     </span>
-                    <h1 class="mt-7 text-3xl font-medium">Check your phone</h1>
-                    <p class="mt-3 text-slate-600">We’ve sent an M-Pesa request for <strong class="text-slate-900">{{ $appointment->amount_label }}</strong> to <strong class="text-slate-900">{{ substr($payment->phone, 0, 6) }}•••{{ substr($payment->phone, -3) }}</strong>. Enter your M-Pesa PIN to pay.</p>
-                    <p class="mt-6 text-sm text-slate-500" data-message>Waiting for you to enter your M-Pesa PIN…</p>
+                    @if ($card ?? false)
+                        <h1 class="mt-7 text-3xl font-medium">Confirming your payment</h1>
+                        <p class="mt-3 text-slate-600">We’re checking your card or bank payment of <strong class="text-slate-900">{{ $appointment->amount_label }}</strong> with Pesapal.</p>
+                        <p class="mt-6 text-sm text-slate-500" data-message>Waiting for the bank to confirm your payment…</p>
+                    @else
+                        <h1 class="mt-7 text-3xl font-medium">Check your phone</h1>
+                        <p class="mt-3 text-slate-600">We’ve sent an M-Pesa request for <strong class="text-slate-900">{{ $appointment->amount_label }}</strong> to <strong class="text-slate-900">{{ substr($payment->phone, 0, 6) }}•••{{ substr($payment->phone, -3) }}</strong>. Enter your M-Pesa PIN to pay.</p>
+                        <p class="mt-6 text-sm text-slate-500" data-message>Waiting for you to enter your M-Pesa PIN…</p>
+                    @endif
                     <div class="mx-auto mt-4 h-1.5 w-40 overflow-hidden rounded-full bg-slate-100"><div class="h-full w-1/3 animate-pulse rounded-full bg-emerald-500"></div></div>
                 </div>
 
@@ -37,7 +43,11 @@
                 </div>
 
                 <div data-state="slow" class="mt-8 hidden border-t border-slate-100 pt-6 text-sm text-slate-600">
-                    <p>Didn’t get the prompt? Make sure your phone is on, unlocked and has network, then <a href="{{ $retryUrl }}" class="font-semibold text-brand-700 underline">send it again</a>.</p>
+                    @if ($card ?? false)
+                        <p>Still waiting? If the payment didn’t go through, <a href="{{ $retryUrl }}" class="font-semibold text-brand-700 underline">try again</a>.</p>
+                    @else
+                        <p>Didn’t get the prompt? Make sure your phone is on, unlocked and has network, then <a href="{{ $retryUrl }}" class="font-semibold text-brand-700 underline">send it again</a>.</p>
+                    @endif
                     <p class="mt-2">Already paid? Keep this page open, as it may take a minute to update.</p>
                 </div>
 

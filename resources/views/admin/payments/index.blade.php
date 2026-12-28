@@ -30,6 +30,7 @@
         <select name="method" class="input">
             <option value="">All methods</option>
             <option value="mpesa" @selected(request('method') === 'mpesa')>M-Pesa</option>
+            <option value="card" @selected(request('method') === 'card')>Card / bank</option>
             <option value="cash" @selected(request('method') === 'cash')>Cash</option>
         </select>
         <select name="status" class="input">
@@ -67,7 +68,7 @@
                                     <p class="text-slate-700">{{ $p->appointment->full_name }}</p>
                                 @endif
                             </td>
-                            <td class="px-5 py-4 text-slate-700">{{ $p->method === 'mpesa' ? 'M-Pesa' : 'Cash' }}<p class="text-xs text-slate-400">{{ $p->phone }}</p></td>
+                            <td class="px-5 py-4 text-slate-700">{{ $p->method_label }}<p class="text-xs text-slate-400">{{ $p->phone }}</p></td>
                             <td class="whitespace-nowrap px-5 py-4 font-semibold text-slate-900">{{ $p->amount_label }}</td>
                             <td class="px-5 py-4 text-slate-600">
                                 @if ($p->mpesa_receipt) <span class="font-mono">{{ $p->mpesa_receipt }}</span> @endif

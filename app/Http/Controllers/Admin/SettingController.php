@@ -190,6 +190,19 @@ class SettingController extends Controller
             .(config('psychoafia.telepsychiatry.provider') !== 'zoom' ? ' Set “How are video links created?” to Zoom to turn on automatic meetings.' : ''));
     }
 
+    public function testPesapal()
+    {
+        if (! \App\Services\Pesapal::configured()) {
+            return back()->with('test_error', 'Enter and save the Pesapal consumer key and secret first.');
+        }
+
+        try {
+            return back()->with('status', \App\Services\Pesapal::test());
+        } catch (\Throwable $e) {
+            return back()->with('test_error', $e->getMessage());
+        }
+    }
+
     public function testMpesa()
     {
         if (blank(config('psychoafia.mpesa.consumer_key')) || blank(config('psychoafia.mpesa.consumer_secret'))) {

@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\Payment;
 use App\Services\BookingFlow;
 use App\Services\Mpesa;
+use App\Services\Pesapal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
@@ -31,6 +32,7 @@ class PaymentController extends Controller
             'defaultMethod' => old('method', BookingFlow::defaultMethod($appointment)),
             'lastFailure' => $appointment->payments()->where('status', 'failed')->first(),
             'mpesaReady' => Mpesa::configured(),
+            'cardLabel' => Pesapal::label(),
         ]);
     }
 
@@ -54,6 +56,16 @@ class PaymentController extends Controller
             return redirect(BookingFlow::doneUrl($appointment))
                 ->with('appointment_id', $appointment->id)
                 ->with('status', "Booking {$appointment->reference} received. Please pay {$appointment->amount_label} in cash at the clinic.");
+        }
+
+        if ($data['method'] === 'card') {
+            try {
+                return redirect()->away(Pesapal::startAppointment($appointment, $this->portal($request)));
+            } catch (\Throwable $e) {
+                report($e);
+
+                return back()->withInput()->withErrors(['method' => $e instanceof \RuntimeException ? $e->getMessage() : 'We could not open the card payment page. Please try again or choose M-Pesa.']);
+            }
         }
 
         try {
@@ -84,6 +96,7 @@ class PaymentController extends Controller
             'portal' => $this->portal($request),
             'appointment' => $appointment,
             'payment' => $payment,
+            'card' => $payment->method === 'card',
             'statusUrl' => BookingFlow::statusUrl($appointment, $payment),
             'retryUrl' => $this->portal($request)
                 ? route('patient.appointments.pay', $appointment->reference)
@@ -99,19 +112,23 @@ class PaymentController extends Controller
         abort_unless((int) $payment->appointment_id === (int) $appointment->id, 404);
 
         // If Safaricom's callback hasn't arrived after ~25 seconds, ask Daraja directly.
-        if ($payment->status === 'pending' && $payment->created_at->diffInSeconds(now()) > 25) {
+        if ($payment->method === 'card' && $payment->status !== 'paid') {
+            Pesapal::refreshPayment($payment);
+            $payment->refresh();
+        } elseif ($payment->status === 'pending' && $payment->created_at->diffInSeconds(now()) > 25) {
             Mpesa::query($payment);
             $payment->refresh();
         }
+        $card = $payment->method === 'card';
 
         return response()->json([
             'status' => $payment->status,
             'receipt' => $payment->mpesa_receipt,
             'message' => match ($payment->status) {
-                'paid' => 'Payment received'.($payment->mpesa_receipt ? " – M-Pesa receipt {$payment->mpesa_receipt}" : '').'.',
-                'failed' => Mpesa::explain($payment->result_code, $payment->result_desc),
+                'paid' => 'Payment received'.($payment->mpesa_receipt ? ($card ? " – confirmation {$payment->mpesa_receipt}" : " – M-Pesa receipt {$payment->mpesa_receipt}") : '').'.',
+                'failed' => $card ? ($payment->result_desc ?: 'The card or bank payment was not completed.') : Mpesa::explain($payment->result_code, $payment->result_desc),
                 'cancelled' => 'This payment request was replaced by a newer one.',
-                default => 'Waiting for you to enter your M-Pesa PIN…',
+                default => $card ? 'Waiting for the bank to confirm your payment…' : 'Waiting for you to enter your M-Pesa PIN…',
             },
         ]);
     }

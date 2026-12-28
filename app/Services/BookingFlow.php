@@ -59,7 +59,10 @@ class BookingFlow
         if (! empty($p['mpesa'])) {
             $methods['mpesa'] = 'M-Pesa';
         }
-        $expressOnlineOnly = $appointment->is_express && config('psychoafia.express.require_online_payment') && ! empty($p['mpesa']);
+        if (! empty($p['card']) && Pesapal::configured()) {
+            $methods['card'] = Pesapal::label();
+        }
+        $expressOnlineOnly = $appointment->is_express && config('psychoafia.express.require_online_payment') && (! empty($p['mpesa']) || isset($methods['card']));
 
         if (! empty($p['cash']) && ! $expressOnlineOnly && ($appointment->user_id || ! empty($p['guest_cash']))) {
             $methods['cash'] = 'Cash at the clinic';

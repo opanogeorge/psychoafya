@@ -17,7 +17,7 @@
                         @foreach ($appointment->payments as $p)
                             <li class="flex items-center justify-between gap-3 px-3 py-2.5">
                                 <span>
-                                    <span class="font-medium text-slate-800">{{ $p->method === 'mpesa' ? 'M-Pesa' : 'Cash' }} · {{ $p->amount_label }}</span>
+                                    <span class="font-medium text-slate-800">{{ $p->method_label }} · {{ $p->amount_label }}</span>
                                     <span class="block text-xs text-slate-500">{{ $p->created_at->format('j M, g:i a') }}{{ $p->mpesa_receipt ? ' · '.$p->mpesa_receipt : '' }}{{ $p->status === 'failed' ? ' · '.\App\Services\Mpesa::explain($p->result_code, $p->result_desc) : '' }}</span>
                                 </span>
                                 <span class="text-xs font-semibold {{ ['paid' => 'text-emerald-700', 'pending' => 'text-amber-700', 'failed' => 'text-rose-600'][$p->status] ?? 'text-slate-400' }}">{{ ucfirst($p->status === 'cancelled' ? 'replaced' : $p->status) }}</span>

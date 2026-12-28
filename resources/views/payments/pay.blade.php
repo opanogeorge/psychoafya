@@ -38,10 +38,14 @@
                                 <input type="radio" name="method" value="{{ $key }}" class="mt-1 accent-brand-700" data-pay-method @checked($defaultMethod === $key)>
                                 <span>
                                     <span class="flex items-center gap-2 font-semibold text-slate-900">
-                                        <x-icon :name="$key === 'mpesa' ? 'smartphone' : 'banknote'" class="size-5 text-brand-600" /> {{ $label }}
+                                        <x-icon :name="match ($key) { 'mpesa' => 'smartphone', 'card' => 'credit-card', default => 'banknote' }" class="size-5 text-brand-600" /> {{ $label }}
                                     </span>
                                     <span class="mt-1 block text-sm text-slate-500">
-                                        {{ $key === 'mpesa' ? 'Pay now. You’ll get a prompt on your phone to enter your M-Pesa PIN.' : 'Pay at reception on the day of your appointment.' }}
+                                        {{ match ($key) {
+                                            'mpesa' => 'Pay now. You’ll get a prompt on your phone to enter your M-Pesa PIN.',
+                                            'card' => 'Visa, Mastercard or bank. You pay on Pesapal’s secure page and come straight back.',
+                                            default => 'Pay at reception on the day of your appointment.',
+                                        } }}
                                     </span>
                                 </span>
                             </label>
@@ -61,10 +65,10 @@
                     @endisset
 
                     <button class="btn-primary w-full py-4 text-base" data-loading-text="Please wait…" data-pay-button
-                            data-label-mpesa="Pay {{ $appointment->amount_label }} with M-Pesa" data-label-cash="Confirm – I’ll pay at the clinic">
-                        {{ $defaultMethod === 'mpesa' ? 'Pay '.$appointment->amount_label.' with M-Pesa' : 'Confirm – I’ll pay at the clinic' }}
+                            data-label-mpesa="Pay {{ $appointment->amount_label }} with M-Pesa" data-label-card="Pay {{ $appointment->amount_label }} by card or bank" data-label-cash="Confirm – I’ll pay at the clinic">
+                        {{ match ($defaultMethod) { 'mpesa' => 'Pay '.$appointment->amount_label.' with M-Pesa', 'card' => 'Pay '.$appointment->amount_label.' by card or bank', default => 'Confirm – I’ll pay at the clinic' } }}
                     </button>
-                    <p class="flex items-center justify-center gap-2 text-xs text-slate-500"><x-icon name="lock" class="size-3.5" /> M-Pesa payments are processed by Safaricom. We never see your PIN.</p>
+                    <p class="flex items-center justify-center gap-2 text-xs text-slate-500"><x-icon name="lock" class="size-3.5" /> M-Pesa payments are processed by Safaricom{{ isset($methods['card']) ? ', card and bank payments by Pesapal' : '' }}. We never see your PIN or card details.</p>
                 </form>
 
                 <aside class="space-y-5 lg:sticky lg:top-28 lg:self-start">

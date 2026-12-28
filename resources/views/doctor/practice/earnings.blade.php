@@ -38,7 +38,7 @@
                     <li class="flex flex-wrap items-center gap-x-6 gap-y-2 py-4">
                         <div class="min-w-0 flex-1">
                             <p class="font-semibold text-slate-900">{{ $a?->full_name ?? '—' }}</p>
-                            <p class="text-sm text-slate-500">{{ $pay->paid_at?->format('j M Y') }} · {{ $a?->service?->name }}{{ $pay->method ? ' · '.($pay->method === 'mpesa' ? 'M-Pesa' : ucfirst($pay->method)) : '' }}</p>
+                            <p class="text-sm text-slate-500">{{ $pay->paid_at?->format('j M Y') }} · {{ $a?->service?->name }}{{ $pay->method ? ' · '.$pay->method_label : '' }}</p>
                         </div>
                         <div class="text-right">
                             <p class="font-semibold text-slate-900">KSh {{ number_format($pay->amount * $share / 100) }}</p>

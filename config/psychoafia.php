@@ -210,11 +210,21 @@ return [
         'require_at_booking' => true,  // ask for payment straight after the booking form
         'mpesa' => true,               // offer M-Pesa (STK push)
         'cash' => true,                // offer "pay cash at the clinic"
-        'default_method' => 'mpesa',   // mpesa | cash – pre-selected on the payment page
+        'card' => false,               // offer card / bank through Pesapal
+        'default_method' => 'mpesa',   // mpesa | card | cash – pre-selected on the payment page
         'guest_cash' => true,          // guests (no account) may choose cash
     ],
 
-    /* ---------------- Express (VIP / priority) service ---------------- */
+    /* ---------------- Card & bank payments (Pesapal API 3.0) ---------------- */
+    'pesapal' => [
+        'environment' => 'sandbox',    // sandbox | live
+        'consumer_key' => null,
+        'consumer_secret' => null,     // stored encrypted
+        'currency' => 'KES',
+        'label' => 'Card or bank',
+        'callback_base_url' => null,   // public https address for notifications; blank = M-Pesa callback address / APP_URL
+    ],
+
     // Donate: the care fund that sponsors therapy for people who cannot afford it.
     'donations' => [
         'enabled' => true,
@@ -227,10 +237,12 @@ return [
         'min_amount' => 50,
         'monthly' => true,               // offer "Monthly giving" (monthly SMS/email reminder)
         'show_stats' => true,
+        'card' => true,                  // offer card / bank (Pesapal) on the Donate page when Pesapal is set up
         'opening_total' => 0,            // money raised before going online (KES), added to "Raised so far"
         'uses' => "Subsidised sessions for patients who cannot afford care.\nCrisis follow-up calls for people who reached out for help.\nGroup therapy and community workshops in under-served counties.\nTransport support for patients attending in person.",
     ],
 
+    /* ---------------- Express (VIP / priority) service ---------------- */
     'express' => [
         'enabled' => false,
         'name' => 'Express (VIP)',

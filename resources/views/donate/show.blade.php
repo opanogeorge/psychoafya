@@ -11,11 +11,17 @@
                 {{-- waiting --}}
                 <div @class(['hidden' => $donation->status !== 'pending']) data-state="pending">
                     <div class="mx-auto grid size-20 place-items-center rounded-full bg-brand-50">
-                        <x-icon name="smartphone" class="size-9 animate-pulse text-brand-700" />
+                        <x-icon :name="$donation->method === 'card' ? 'credit-card' : 'smartphone'" class="size-9 animate-pulse text-brand-700" />
                     </div>
+                    @if ($donation->method === 'card')
+                        <h1 class="mt-6 text-3xl">Confirming your gift</h1>
+                        <p class="mt-3 text-lg text-slate-600">We’re checking your card or bank payment of <strong>KES {{ number_format((float) $donation->amount) }}</strong> with Pesapal.</p>
+                        <p class="mt-6 text-sm text-slate-500">This page updates by itself. If you closed the payment page without paying, <a href="{{ route('donate.index', ['amount' => (int) $donation->amount]) }}#give" class="font-semibold text-brand-700 underline">start again</a>.</p>
+                    @else
                     <h1 class="mt-6 text-3xl">Check your phone</h1>
                     <p class="mt-3 text-lg text-slate-600">We sent an M-Pesa request for <strong>KES {{ number_format((float) $donation->amount) }}</strong> to <strong>{{ substr($donation->phone, 0, 6) }}•••{{ substr($donation->phone, -3) }}</strong>. Enter your M-Pesa PIN to complete your gift.</p>
                     <p class="mt-6 text-sm text-slate-500">This page updates by itself.</p>
+                    @endif
                 </div>
 
                 {{-- thank you --}}

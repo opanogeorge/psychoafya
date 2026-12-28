@@ -418,7 +418,7 @@ if (payForm) {
         if (!event.target.matches('[data-pay-method]')) return;
         const mpesa = event.target.value === 'mpesa';
         mpesaFields?.classList.toggle('hidden', !mpesa);
-        if (button) button.textContent = mpesa ? button.dataset.labelMpesa : button.dataset.labelCash;
+        if (button) button.textContent = button.dataset[`label${event.target.value.charAt(0).toUpperCase()}${event.target.value.slice(1)}`] || button.dataset.labelCash;
     });
 }
 
@@ -2668,13 +2668,23 @@ document.querySelectorAll('select[data-autosubmit]').forEach((s) => s.addEventLi
         update();
     });
     form.querySelectorAll('[data-donate-frequency]').forEach((r) => r.addEventListener('change', update));
+    // Pay with: M-Pesa or card/bank – swap the wording.
+    const syncPay = () => {
+        const pay = form.querySelector('[data-donate-pay]:checked')?.value || form.querySelector('input[name="pay_with"]')?.value || 'mpesa';
+        form.querySelectorAll('[data-pay-show]').forEach((el) => el.classList.toggle('hidden', el.dataset.payShow !== pay));
+        const phone = form.querySelector('#d-phone');
+        if (phone) phone.placeholder = pay === 'card' ? 'Optional' : '0712 345 678';
+    };
+    form.querySelectorAll('[data-donate-pay]').forEach((r) => r.addEventListener('change', syncPay));
+    syncPay();
     const anon = form.querySelector('[data-donate-anon]'), nameBox = form.querySelector('[data-donate-name]');
     const syncAnon = () => { nameBox.classList.toggle('opacity-40', anon.checked); nameBox.querySelector('input').disabled = anon.checked; };
     anon.addEventListener('change', syncAnon); syncAnon();
     form.addEventListener('submit', (e) => {
         const n = parseInt(hidden.value, 10) || 0;
         if (n < cfg.min) { e.preventDefault(); custom.focus(); update(); return; }
-        const btn = form.querySelector('[data-donate-submit]'); btn.disabled = true; label.textContent = 'Sending the M-Pesa request…';
+        const card = form.querySelector('[data-donate-pay]:checked')?.value === 'card';
+        const btn = form.querySelector('[data-donate-submit]'); btn.disabled = true; label.textContent = card ? 'Opening the secure payment page…' : 'Sending the M-Pesa request…';
     });
     update();
 })();

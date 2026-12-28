@@ -123,7 +123,7 @@
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div><label class="label" for="r-amount">Amount (KES)</label><input id="r-amount" type="number" name="amount" min="1" step="1" required class="input" value="{{ old('amount') }}"></div>
                     <div><label class="label" for="r-method">Method</label>
-                        <select id="r-method" name="method" class="input">@foreach (\App\Models\Donation::METHODS as $k => $v)<option value="{{ $k }}" @selected(old('method', 'cash') === $k)>{{ $v }}</option>@endforeach</select></div>
+                        <select id="r-method" name="method" class="input">@foreach (\Illuminate\Support\Arr::except(\App\Models\Donation::METHODS, ['card']) as $k => $v)<option value="{{ $k }}" @selected(old('method', 'cash') === $k)>{{ $v }}</option>@endforeach</select></div>
                     <div><label class="label" for="r-date">Date received</label><input id="r-date" type="date" name="paid_at" max="{{ today()->toDateString() }}" value="{{ old('paid_at', today()->toDateString()) }}" required class="input"></div>
                     <div><label class="label" for="r-receipt">Receipt / bank ref. (optional)</label><input id="r-receipt" name="mpesa_receipt" value="{{ old('mpesa_receipt') }}" class="input"></div>
                     <div><label class="label" for="r-name">Donor name (optional)</label><input id="r-name" name="name" value="{{ old('name') }}" class="input"></div>
