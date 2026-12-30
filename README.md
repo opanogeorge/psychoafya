@@ -875,3 +875,11 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
 * **Settings → Donations:** **Offer card or bank (Pesapal)**.
 * **Admin:** payments and donations show the method "Card / bank". The Payments filter has Card / bank. The Pesapal confirmation code is kept in the receipt column.
 * No migration. Run `npm run build`.
+
+## v34 – Zoom set-up check
+* **Test Zoom** now does a full check:
+  * signs in and looks up the default host, and says whether that Zoom user is licensed (free Basic users are cut off after 40 minutes);
+  * creates, reads and deletes a short test meeting;
+  * if a step fails, the message names the missing scope.
+* The set-up steps list the exact scopes: `meeting:write:meeting:admin`, `meeting:read:meeting:admin`, `meeting:update:meeting:admin`, `meeting:delete:meeting:admin`, `user:read:user:admin`.
+* No migration, no CSS/JS change.

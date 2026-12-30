@@ -183,10 +183,10 @@ class SettingController extends Controller
         try {
             $host = Zoom::test();
         } catch (\Throwable $e) {
-            return back()->with('test_error', $e->getMessage().' – check the credentials, that the app is activated, and that it has the meeting and user scopes.');
+            return back()->with('test_error', $e->getMessage().' Check the credentials, that the app is activated, and that it has all five scopes listed below.');
         }
 
-        return back()->with('status', "Zoom is connected. Meetings will be hosted by {$host}."
+        return back()->with('status', $host
             .(config('psychoafia.telepsychiatry.provider') !== 'zoom' ? ' Set “How are video links created?” to Zoom to turn on automatic meetings.' : ''));
     }
 

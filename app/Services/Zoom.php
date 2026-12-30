@@ -10,8 +10,8 @@ use Illuminate\Support\Str;
 /**
  * Zoom meetings for video appointments, using a Server-to-Server OAuth app
  * (Zoom App Marketplace → Develop → Build App → Server-to-Server OAuth).
- * Scopes needed: meeting:write:meeting:admin, meeting:update:meeting:admin,
- * meeting:delete:meeting:admin, user:read:user:admin (or the older meeting:write:admin, user:read:admin).
+ * Scopes needed: meeting:write:meeting:admin, meeting:read:meeting:admin, meeting:update:meeting:admin,
+ * meeting:delete:meeting:admin, user:read:user:admin (or the older meeting:write:admin, meeting:read:admin, user:read:admin).
  */
 class Zoom
 {
@@ -59,14 +59,40 @@ class Zoom
         Cache::forget('zoom.token.'.md5(($z['account_id'] ?? '').($z['client_id'] ?? '')));
     }
 
-    /** Check the credentials and host user. Returns the host's name/email on success. */
+    /**
+     * Full check: sign in, look up the host, then create, read and delete a short test meeting
+     * so a missing scope shows up now rather than on a patient's first video booking.
+     */
     public static function test(): string
     {
         self::forgetToken();
         $host = config('psychoafia.zoom.host_user');
-        $response = self::request('get', '/users/'.rawurlencode($host));
 
-        return trim(($response['first_name'] ?? '').' '.($response['last_name'] ?? '')).' <'.($response['email'] ?? $host).'>';
+        $step = 'sign in';
+        try {
+            self::token();
+            $step = 'look up the host user (scope user:read:user:admin)';
+            $user = self::request('get', '/users/'.rawurlencode($host));
+            $step = 'create a meeting (scope meeting:write:meeting:admin)';
+            $meeting = self::request('post', '/users/'.rawurlencode($host).'/meetings', [
+                'topic' => config('psychoafia.name').' – connection test (safe to delete)',
+                'type' => 2,
+                'start_time' => now()->addDay()->format('Y-m-d\TH:i:s'),
+                'timezone' => config('psychoafia.timezone', config('app.timezone')),
+                'duration' => 5,
+            ]);
+            $step = 'read the meeting (scope meeting:read:meeting:admin)';
+            self::request('get', '/meetings/'.$meeting['id']);
+            $step = 'delete the test meeting (scope meeting:delete:meeting:admin)';
+            self::request('delete', '/meetings/'.$meeting['id']);
+        } catch (\Throwable $e) {
+            throw new \RuntimeException('Zoom could not '.$step.'. '.$e->getMessage());
+        }
+
+        $name = trim(($user['first_name'] ?? '').' '.($user['last_name'] ?? ''));
+        $licensed = (int) ($user['type'] ?? 1) >= 2 ? 'licensed' : 'BASIC (free) – meetings stop after 40 minutes';
+
+        return 'Zoom is working. Host: '.$name.' <'.($user['email'] ?? $host).'>, '.$licensed.'. A test meeting was created and deleted.';
     }
 
     /**

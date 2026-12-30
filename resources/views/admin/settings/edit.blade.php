@@ -172,7 +172,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-4">
                         <div>
                             <p class="font-semibold text-slate-900">Test your Zoom connection</p>
-                            <p class="mt-1">Save first. This signs in to Zoom and looks up the default host.</p>
+                            <p class="mt-1">Save first. This signs in to Zoom, looks up the default host, and creates and deletes a test meeting.</p>
                         </div>
                         <form method="POST" action="{{ route('admin.settings.test-zoom') }}">
                             @csrf
@@ -185,7 +185,7 @@
                             <li>Sign in at <strong>marketplace.zoom.us</strong> with your Zoom account (a paid plan is recommended for meetings longer than 40 minutes).</li>
                             <li>Choose <strong>Develop → Build App → Server-to-Server OAuth</strong> and give it a name.</li>
                             <li>Copy the <strong>Account ID</strong>, <strong>Client ID</strong> and <strong>Client secret</strong> into the fields above.</li>
-                            <li>Under <strong>Scopes</strong>, add the meeting scopes (create, update, delete and read meetings) and the user read scope.</li>
+                            <li>Under <strong>Scopes</strong>, add: <code>meeting:write:meeting:admin</code>, <code>meeting:read:meeting:admin</code>, <code>meeting:update:meeting:admin</code>, <code>meeting:delete:meeting:admin</code> and <code>user:read:user:admin</code>.</li>
                             <li><strong>Activate</strong> the app, then enter the email of the Zoom user who should host meetings.</li>
                             <li>Set “How are video links created?” to <strong>Automatically with Zoom</strong>, save, then press Test Zoom.</li>
                         </ol>
