@@ -36,6 +36,10 @@ Route::get('/team', [TeamController::class, 'index'])->name('team.index');
 Route::get('/payments/pesapal/return', [\App\Http\Controllers\PesapalController::class, 'return'])->name('pesapal.return');
 Route::match(['get', 'post'], '/payments/pesapal/ipn/{token}', [\App\Http\Controllers\PesapalController::class, 'ipn'])->name('pesapal.ipn');
 
+// Suggestions & complaints
+Route::get('/feedback', [\App\Http\Controllers\FeedbackController::class, 'create'])->name('feedback.create');
+Route::post('/feedback', [\App\Http\Controllers\FeedbackController::class, 'store'])->middleware('throttle:5,1')->name('feedback.store');
+
 // Donate: sponsor therapy through the care fund (M-Pesa)
 Route::get('/donate', [\App\Http\Controllers\DonationController::class, 'index'])->name('donate.index');
 Route::post('/donate', [\App\Http\Controllers\DonationController::class, 'store'])->middleware('throttle:6,1')->name('donate.store');
@@ -228,6 +232,9 @@ Route::middleware(['auth', 'role:doctor', 'licensed'])->prefix('doctor')->name('
 Route::middleware(['auth', 'role:admin,staff'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [Admin\DashboardController::class, 'index'])->middleware('can:dashboard.view')->name('dashboard');
     Route::get('/search', Admin\SearchController::class)->name('search');
+    Route::get('/feedback', [Admin\FeedbackController::class, 'index'])->middleware('can:feedback.view')->name('feedback.index');
+    Route::get('/feedback/{feedback}', [Admin\FeedbackController::class, 'show'])->middleware('can:feedback.view')->name('feedback.show');
+    Route::put('/feedback/{feedback}', [Admin\FeedbackController::class, 'update'])->middleware('can:feedback.manage')->name('feedback.update');
     Route::get('/donations', [Admin\DonationController::class, 'index'])->middleware('can:donations.view')->name('donations.index');
     Route::get('/donations/export', [Admin\DonationController::class, 'export'])->middleware('can:donations.manage')->name('donations.export');
     Route::post('/donations', [Admin\DonationController::class, 'store'])->middleware('can:donations.manage')->name('donations.store');

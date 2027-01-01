@@ -242,6 +242,7 @@
                     @if (config('psychoafia.pharmacies.enabled') && config('psychoafia.pharmacies.applications_open'))
                         <a href="{{ route('pharmacies.apply') }}" class="hover:text-white">Partner pharmacies</a>
                     @endif
+                    <a href="{{ route('feedback.create') }}" class="hover:text-white">Suggestions &amp; complaints</a>
                     <a href="{{ route('login') }}" class="hover:text-white">Log in</a>
                 </p>
             </div>

@@ -14,6 +14,7 @@
                     ['Clinician workload', 'admin.workload.index', [], 'admin.workload.*', 'activity', null],
                 ]],
                 ['Messages', 'admin.messages.index', [], 'admin.messages.*', 'message-circle', \App\Models\ContactMessage::unread()->count() ?: null],
+                ['Suggestions & complaints', 'admin.feedback.index', [], 'admin.feedback.*', 'clipboard-check', \App\Models\Feedback::where('status', 'new')->count() ?: null],
                 ['Payments', 'admin.payments.index', [], 'admin.payments.*', 'wallet', null],
                 ...(config('psychoafia.donations.enabled', true) ? [['Donations', 'admin.donations.index', [], 'admin.donations.*', 'heart', null]] : []),
             ],
@@ -201,6 +202,7 @@
         'admin.triage.index', 'admin.inventory.index', 'doctor.license.edit', 'pharmacy.details.edit' => 'bg-rose-500 text-white',
         'pharmacy.prescriptions.index' => 'bg-emerald-400 text-emerald-950',
         'admin.messages.index' => 'bg-emerald-300 text-emerald-950',
+        'admin.feedback.index' => 'bg-rose-400 text-rose-950',
         'doctor.queue.index' => 'bg-emerald-400 text-emerald-950',
         default => 'bg-amber-400 text-amber-950',
     };

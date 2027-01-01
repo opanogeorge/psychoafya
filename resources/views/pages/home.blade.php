@@ -281,6 +281,13 @@
         </div>
     </section>
 
+    {{-- ================= SUGGESTIONS & COMPLAINTS ================= --}}
+    <section class="border-t border-slate-200/70 bg-slate-50/70 py-16 lg:py-24" id="feedback">
+        <div class="container-site">
+            @include('pages.partials.feedback-form')
+        </div>
+    </section>
+
     @include('partials.cta')
     @if ($heroImage && config('psychoafia.home.hero_view', true))
         @include('pages.partials.room-view', ['image' => $heroImage, 'title' => config('psychoafia.home.hero_view_title') ?: 'Counselling room'])

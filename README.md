@@ -913,3 +913,17 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
 * `npm install @zoom/meetingsdk` clashed with React 19 (used by `@laravel/multiplex`).
 * The room now loads Zoom's SDK and its own React 18 from `https://source.zoom.us/{version}/…` only when someone presses Start/Join. Nothing to install.
 * The version is `zoom.sdk_version` in config/psychoafia.php (default 6.2.0).
+
+## v37 – Suggestions & complaints
+* **Home page:** a new **Suggestions & complaints** section at the bottom (above the final call to action).
+  * Choose **Suggestion / Complaint / Compliment** and what it's about (booking, clinician, payments, video, clinic, website, other), then write the message.
+  * Send **anonymously** (no contact details kept), or leave a name, email and phone and tick **I would like a reply**.
+  * An emergency notice points to 999 / 112 / 1199.
+  * The sender gets a reference (e.g. FB-7KQ2MX).
+* Also at **/feedback**, with a **Suggestions & complaints** link in the footer.
+* **Staff alert:** by email to the notification address. Complaints also go by SMS when staff SMS is set up.
+* **Admin → Workspace → Suggestions & complaints** (badge = new):
+  * counts (new, open complaints, this month), filters and search;
+  * each item has a status (New / In progress / Resolved), an internal note, and a **reply** sent by email and/or SMS, recorded with the date.
+* **Permissions:** `feedback.view`, `feedback.manage`. Spam protection: hidden honeypot field, and 5 submissions a minute per visitor.
+* **Migration:** `000043_create_feedback`. Run `php artisan migrate` and `npm run build`.

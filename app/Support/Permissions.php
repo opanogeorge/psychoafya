@@ -42,6 +42,10 @@ class Permissions
                 'payments.view' => ['View payments', 'See payment status, M-Pesa receipts and the payments list.'],
                 'payments.manage' => ['Record & waive payments', 'Record cash received, re-send M-Pesa requests and waive charges.'],
             ],
+            'Suggestions & complaints' => [
+                'feedback.view' => ['Read suggestions & complaints', 'Feedback sent from the website, including contact details when given.'],
+                'feedback.manage' => ['Handle suggestions & complaints', 'Change the status, add notes and send replies.'],
+            ],
             'Donations' => [
                 'donations.view' => ['View donations', 'See gifts to the care fund, donors’ contact details and messages of hope.'],
                 'donations.manage' => ['Record donations', 'Record gifts received in cash or by bank, and export the list.'],

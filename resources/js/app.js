@@ -2844,3 +2844,14 @@ if (document.querySelector('[data-embedded]')) {
         document.querySelector('[data-room-grid]')?.classList.toggle('lg:grid-cols-[minmax(0,1.15fr)_minmax(26rem,1fr)]');
     });
 })();
+
+/* ---------- Suggestions & complaints: anonymous hides the contact fields ---------- */
+document.querySelectorAll('[data-feedback-form]').forEach((form) => {
+    const anon = form.querySelector('[data-fb-anon]'), contact = form.querySelector('[data-fb-contact]');
+    const sync = () => {
+        contact.classList.toggle('hidden', anon.checked);
+        contact.querySelectorAll('input').forEach((i) => { i.disabled = anon.checked; });
+    };
+    anon.addEventListener('change', sync);
+    sync();
+});
