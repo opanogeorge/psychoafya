@@ -36,9 +36,16 @@
                             <span class="rounded-full bg-white px-3 py-1 text-slate-500 ring-1 ring-slate-200">Reg. {{ $profile->registration_number }}</span>
                         @endif
                     </div>
-                    <a href="{{ route('appointments.create', ['doctor' => $doctor->id]) }}" class="btn-primary mt-8 px-6 py-3.5 text-base">
-                        Book with {{ $doctor->display_name }} <x-icon name="arrow-right" class="size-4" />
-                    </a>
+                    @if ($doctor->isBookable())
+                        <a href="{{ route('appointments.create', ['doctor' => $doctor->id]) }}" class="btn-primary mt-8 px-6 py-3.5 text-base">
+                            Book with {{ $doctor->display_name }} <x-icon name="arrow-right" class="size-4" />
+                        </a>
+                    @else
+                        <div class="mt-8 max-w-md rounded-2xl bg-slate-100 p-4 text-sm text-slate-600">
+                            <p class="font-semibold text-slate-800">Not taking bookings at the moment</p>
+                            <p class="mt-1">You can still <a href="{{ route('appointments.create') }}" class="font-semibold text-brand-700 underline">book with another clinician</a> – choose “Any available clinician”.</p>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -65,7 +72,7 @@
                         @foreach ($doctor->services->where('is_active', true) as $service)
                             <li>
                                 @php $fee = $service->chargeAtBooking($doctor->id); $fmt = $service->pivot->visit_format ?? 'both'; @endphp
-                                <a href="{{ route('appointments.create', ['service' => $service->slug, 'doctor' => $doctor->id]) }}" class="flex items-center gap-3 rounded-lg p-2 text-slate-700 hover:bg-brand-50 hover:text-brand-800">
+                                <a href="{{ $doctor->isBookable() ? route('appointments.create', ['service' => $service->slug, 'doctor' => $doctor->id]) : route('appointments.create', ['service' => $service->slug]) }}" class="flex items-center gap-3 rounded-lg p-2 text-slate-700 hover:bg-brand-50 hover:text-brand-800">
                                     <x-icon :name="$service->icon" class="size-5 shrink-0 text-brand-600" />
                                     <span class="min-w-0 flex-1">{{ $service->name }}<span class="block text-xs text-slate-500">{{ \App\Services\DoctorFees::FORMATS[$fmt] ?? '' }}</span></span>
                                     <span class="shrink-0 text-sm font-semibold text-slate-900">{{ $service->payment_exempt ? 'Free' : ($fee ? 'KSh '.number_format($fee) : '') }}</span>
@@ -76,7 +83,11 @@
                     @if ($availText = \App\Services\DoctorAvailability::summary(\App\Services\DoctorAvailability::for($doctor->id)))
                         <p class="mt-4 flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600"><x-icon name="clock" class="mt-0.5 size-3.5 shrink-0" /> {{ $availText }}</p>
                     @endif
-                    <a href="{{ route('appointments.create', ['doctor' => $doctor->id]) }}" class="btn-primary mt-4 w-full">Book with {{ $doctor->display_name }}</a>
+                    @if ($doctor->isBookable())
+                        <a href="{{ route('appointments.create', ['doctor' => $doctor->id]) }}" class="btn-primary mt-4 w-full">Book with {{ $doctor->display_name }}</a>
+                    @else
+                        <p class="mt-4 rounded-lg bg-slate-50 p-3 text-center text-xs text-slate-500">Not taking bookings at the moment.</p>
+                    @endif
                 </aside>
             @endif
         </div>

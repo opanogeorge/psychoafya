@@ -172,7 +172,6 @@ class User extends Authenticatable
         return $query->where('role', $role);
     }
 
-    /** Approved doctors shown publicly on the website. */
     /** Doctors whose practising licence is current (or every doctor, if licences aren't tracked). */
     public function scopeLicensed(Builder $query): Builder
     {
@@ -195,17 +194,27 @@ class User extends Authenticatable
         return $this->hasMany(DoctorLicense::class)->latest('id');
     }
 
+    /**
+     * Approved doctors shown publicly on the website (team, home, about pages).
+     * Shown even when their licence has lapsed – use ->licensed() as well wherever they could be booked or assigned.
+     */
     public function scopePublicDoctors(Builder $query): Builder
     {
         return $query->where('role', 'doctor')
             ->where('status', 'active')
-            ->licensed()
             ->whereHas('doctorProfile', fn ($q) => $q->where('is_public', true))
             ->with('doctorProfile')
             ->join('doctor_profiles', 'doctor_profiles.user_id', '=', 'users.id')
             ->orderBy('doctor_profiles.sort_order')
             ->orderBy('users.name')
             ->select('users.*');
+    }
+
+    /** Can be booked or given work: active, and licence current (when licences are tracked). */
+    public function isBookable(): bool
+    {
+        return $this->isDoctor() && $this->isActive()
+            && (! config('psychoafia.licenses.enabled') || ! \App\Services\LicenseTracker::blocks($this->loadMissing('doctorProfile')));
     }
 
     /* ---------- Display helpers ---------- */

@@ -24,7 +24,8 @@ class AppointmentController extends Controller
         $selected = $services->firstWhere('slug', $request->query('service'))?->id;
 
         // Approved, public doctors with the services they offer (used to filter the doctor list).
-        $doctors = User::publicDoctors()->with('services:id')->get();
+        // Only clinicians with a current licence can be chosen (everyone still shows on the Our team pages).
+        $doctors = User::publicDoctors()->licensed()->with('services:id')->get();
         $selectedDoctor = $doctors->firstWhere('id', (int) $request->query('doctor'))?->id;
 
         // Logged-in patients get their details filled in for them.

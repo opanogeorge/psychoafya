@@ -148,7 +148,12 @@ class AppointmentController extends Controller
         $this->authorizeAccess($request, $appointment, mustBeAssigned: true);
 
         $data = $request->validate([
-            'to_doctor_id' => ['required', Rule::exists('users', 'id')->where('role', 'doctor')->where('status', 'active'), Rule::notIn([$request->user()->id])],
+            'to_doctor_id' => ['required', Rule::exists('users', 'id')->where('role', 'doctor')->where('status', 'active'), Rule::notIn([$request->user()->id]),
+                function ($attr, $value, $fail) {
+                    if (! \App\Models\User::whereKey($value)->licensed()->exists()) {
+                        $fail('That clinician’s practising licence is not current, so patients can’t be transferred to them.');
+                    }
+                }],
             'reason' => ['required', 'string', 'max:255'],
         ], [
             'to_doctor_id.required' => 'Choose the clinician to transfer to.',
