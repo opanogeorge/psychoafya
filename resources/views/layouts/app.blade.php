@@ -65,6 +65,18 @@
             </button>
             <span class="hidden text-brand-100 sm:inline">In danger now? Call <a href="tel:999" class="font-semibold text-white underline decoration-brand-400 underline-offset-2">999</a> or <a href="tel:112" class="font-semibold text-white underline decoration-brand-400 underline-offset-2">112</a></span>
             <span class="ml-auto hidden items-center gap-1.5 text-brand-200 md:inline-flex"><x-icon name="shield-check" class="size-3.5" /> Private &amp; confidential</span>
+            {{-- Account links on phones and tablets (the desktop header has its own) --}}
+            <span class="ml-auto flex items-center gap-3 font-semibold md:ml-4 lg:hidden">
+                @auth
+                    <a href="{{ route('dashboard') }}" class="text-white underline-offset-2 hover:underline">My account</a>
+                @else
+                    <a href="{{ route('login') }}" class="text-white underline-offset-2 hover:underline">Log in</a>
+                    @if ($site['registration']['patients_open'])
+                        <span class="text-brand-400" aria-hidden="true">·</span>
+                        <a href="{{ route('register') }}" class="text-white underline-offset-2 hover:underline">Create account</a>
+                    @endif
+                @endauth
+            </span>
         </div>
     </div>
     @include('partials.urgent-help')
@@ -127,6 +139,11 @@
                     <a href="{{ route('login') }}" class="btn-ghost hidden lg:inline-flex">Log in</a>
                 @endauth
                 <a href="{{ route('appointments.create') }}" class="btn-primary hidden sm:inline-flex">Book appointment</a>
+                @auth
+                    <a href="{{ route('dashboard') }}" class="lg:hidden" aria-label="My account"><x-avatar :user="auth()->user()" size="size-9" text="text-xs" /></a>
+                @else
+                    <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-50 lg:hidden"><x-icon name="user" class="size-4" /> Log in</a>
+                @endauth
                 <button type="button" class="btn-ghost px-3 lg:hidden" data-toggle="mobile-nav" aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
                     <x-icon name="menu" class="size-6" />
                 </button>
@@ -135,6 +152,14 @@
 
         <nav id="mobile-nav" class="hidden border-t border-slate-200 bg-white lg:hidden" aria-label="Mobile">
             <div class="container-site flex flex-col gap-1 py-4">
+                @guest
+                    <div class="mb-3 grid grid-cols-2 gap-2">
+                        <a href="{{ route('login') }}" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 font-semibold text-brand-900 hover:bg-slate-50"><x-icon name="user" class="size-4" /> Log in</a>
+                        @if ($site['registration']['patients_open'])
+                            <a href="{{ route('register') }}" class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-3 font-semibold text-white hover:bg-brand-800"><x-icon name="user-plus" class="size-4" /> Create account</a>
+                        @endif
+                    </div>
+                @endguest
                 @foreach ($nav as $item)
                     <a href="{{ route($item['route']) }}" class="rounded-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-brand-50">{{ $item['label'] }}</a>
                     @foreach ($item['children'] ?? [] as $child)
@@ -143,11 +168,6 @@
                 @endforeach
                 @auth
                     <a href="{{ route('dashboard') }}" class="rounded-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-brand-50">My account</a>
-                @else
-                    <a href="{{ route('login') }}" class="rounded-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-brand-50">Log in</a>
-                    @if ($site['registration']['patients_open'])
-                        <a href="{{ route('register') }}" class="rounded-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-brand-50">Create patient account</a>
-                    @endif
                 @endauth
                 <a href="{{ route('appointments.create') }}" class="btn-primary mt-2">Book appointment</a>
             </div>

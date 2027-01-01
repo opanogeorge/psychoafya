@@ -883,3 +883,9 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
   * if a step fails, the message names the missing scope.
 * The set-up steps list the exact scopes: `meeting:write:meeting:admin`, `meeting:read:meeting:admin`, `meeting:update:meeting:admin`, `meeting:delete:meeting:admin`, `user:read:user:admin`.
 * No migration, no CSS/JS change.
+
+## v35 – Log in / Create account visible on phones
+* **Top dark bar** (phones and tablets): **Log in · Create account** on the right, next to *Urgent help*. Signed-in users see **My account**.
+* **Header:** a **Log in** button beside the ☰ menu (or the user's avatar when signed in).
+* **☰ menu:** **Log in** and **Create account** buttons at the top.
+* Desktop is unchanged. Run `npm run build` (new button styles).
