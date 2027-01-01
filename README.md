@@ -947,3 +947,8 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
 * **New:** a clinician can't transfer a patient to a colleague whose licence isn't current.
 * `User::publicDoctors()` no longer filters on licence. Use `->licensed()` too wherever a clinician could be booked or given work. `User::isBookable()` is the helper for views.
 * No migration. Run `npm run build` (new note styles).
+
+## v38.1 – Same-day booking of long sessions
+* Online booking used a session's **start** time for the minimum-notice rule. So a 6pm–11pm Evening session closed at 4pm, even though it runs until 11pm.
+* Now a session stays bookable while there's still time left in it after the notice period: the **end time minus one slot** (30 min) must be at least the notice hours away. With 2 hours' notice, Evening 6pm–11pm can be booked until about 8:30pm.
+* Applies to the calendar and the server-side check (Express uses its own notice hours). No build or migration needed.

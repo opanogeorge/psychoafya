@@ -166,7 +166,7 @@ class ClinicSchedule
                 'sessions' => $sessions->map(function (ClinicSession $s) use ($date, $dayCounts, $dayFull, $earliest, $earliestExpress) {
                     $booked = $dayCounts[$s->key] ?? 0;
                     $left = $s->capacity === null ? null : max(0, $s->capacity - $booked);
-                    $starts = Carbon::parse($date->toDateString().' '.$s->start_time);
+                    $latest = self::latestStart($date, $s);
 
                     return [
                         'key' => $s->key,
@@ -180,8 +180,9 @@ class ClinicSchedule
                         'doctorNames' => $s->doctors->map(fn ($d) => $d->display_name)->all(),
                         'left' => $left,
                         'full' => $dayFull || ($left !== null && $left <= 0),
-                        'past' => $starts->lt($earliest),
-                        'pastExpress' => $starts->lt($earliestExpress),
+                        // Bookable while there's still time left in the session after the notice period.
+                        'past' => $latest->lt($earliest),
+                        'pastExpress' => $latest->lt($earliestExpress),
                     ];
                 })->values()->all(),
             ];
@@ -194,6 +195,26 @@ class ClinicSchedule
         }
 
         return $days;
+    }
+
+    /**
+     * The last moment a visit can still start in this session: the end time minus one slot
+     * (so a 6pm–11pm session can be booked until about 10:30pm, not only before 6pm).
+     */
+    public static function latestStart(\Carbon\CarbonInterface $date, $session): Carbon
+    {
+        $start = Carbon::parse($date->toDateString().' '.$session->start_time);
+        if (blank($session->end_time)) {
+            return $start;
+        }
+        $end = Carbon::parse($date->toDateString().' '.$session->end_time);
+        if ($end->lte($start)) {
+            return $start; // unusual (overnight) sessions: keep the old rule
+        }
+        $slot = max(15, (int) config('psychoafia.schedule.slot_minutes', 30));
+        $latest = $end->copy()->subMinutes($slot);
+
+        return $latest->lt($start) ? $start : $latest;
     }
 
     /**
@@ -239,7 +260,7 @@ class ClinicSchedule
         $express = $express && config('psychoafia.express.enabled');
         $noticeHours = $express ? config('psychoafia.express.min_notice_hours', 0) : config('psychoafia.schedule.min_notice_hours', 0);
         $earliest = now()->addHours((int) $noticeHours);
-        if (Carbon::parse($day->toDateString().' '.$session->start_time)->lt($earliest)) {
+        if (self::latestStart($day, $session)->lt($earliest)) {
             return $fail('That session is too soon to book online. Please choose a later time, or call us.');
         }
 
