@@ -2825,8 +2825,18 @@ if (document.querySelector('[data-embedded]')) {
             bar.classList.add('flex');
         } catch (e) {
             console.error(e);
-            const reason = e?.reason || e?.message || 'Unknown error';
-            showError(`Could not ${isHost ? 'start' : 'join'} the video: ${reason}. You can use the Zoom app link below.`);
+            const reason = String(e?.reason || e?.message || 'Unknown error');
+            let msg = `Could not ${isHost ? 'start' : 'join'} the video: ${reason.replace(/\.+$/, '')}. You can use the Zoom app link below.`;
+            if (/other meetings in progress/i.test(reason)) {
+                msg = isHost
+                    ? 'Your Zoom host account is already running another meeting (one host can only run one meeting at a time). End it in the Zoom app or at zoom.us → Meetings, then press Try again. To run sessions at the same time, give each clinician their own Zoom user (Clinicians → Edit → Zoom host email).'
+                    : 'Your clinician is finishing another session. Please wait a minute and press Try again.';
+            } else if (/not started|host has not joined|waiting for the host/i.test(reason)) {
+                msg = 'Your clinician hasn’t started the session yet. Please wait a moment and press Try again.';
+            } else if (/signature/i.test(reason)) {
+                msg = 'Zoom rejected the connection key. Check the Meeting SDK Client ID and secret in Settings → Telepsychiatry & Zoom.';
+            }
+            showError(msg);
         }
     });
 

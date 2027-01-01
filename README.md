@@ -963,3 +963,7 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
 * The clinician is told by email and SMS, and their licence page shows "You can keep working until …" with a prompt to upload the renewal.
 * **Clinicians list:** a purple pill "Allowed to work until …". The panel shows who gave the allowance, when, and why (changes are also in the Audit trail).
 * **Migration:** `000044_add_license_grace_to_doctor_profiles`. Run `php artisan migrate` and `npm run build`.
+
+## v39.1 – Clearer consultation-room errors
+* "Already has other meetings in progress" now explains that one Zoom host can run one meeting at a time: end the other meeting, or give each clinician their own Zoom user.
+* Friendlier messages also for "host hasn't started" (patient side) and signature problems. Run `npm run build`.
