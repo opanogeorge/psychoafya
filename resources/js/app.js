@@ -2745,6 +2745,25 @@ if (document.querySelector('[data-embedded]')) {
     const isHost = room.dataset.role === 'host';
     let client = null;
 
+    // Zoom's SDK comes from Zoom's CDN (it needs its own React 18, separate from this site's build).
+    const loadScript = (src) => new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src; s.async = false;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error(`could not load ${src}`));
+        document.head.appendChild(s);
+    });
+    const loadZoomSdk = async (v) => {
+        if (window.ZoomMtgEmbedded) return window.ZoomMtgEmbedded;
+        const base = `https://source.zoom.us/${v}/lib/vendor`;
+        for (const lib of ['react', 'react-dom', 'redux', 'redux-thunk', 'react-redux', 'lodash']) {
+            await loadScript(`${base}/${lib}.min.js`);
+        }
+        await loadScript(`https://source.zoom.us/zoom-meeting-embedded-${v}.min.js`);
+        if (!window.ZoomMtgEmbedded) throw new Error('the Zoom video library did not load');
+        return window.ZoomMtgEmbedded;
+    };
+
     if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 800) {
         $('[data-room-mobile]')?.classList.remove('hidden');
     }
@@ -2774,7 +2793,7 @@ if (document.querySelector('[data-embedded]')) {
             const cfg = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(cfg.message || 'The video room could not be opened.');
 
-            const { default: ZoomMtgEmbedded } = await import('@zoom/meetingsdk/embedded');
+            const ZoomMtgEmbedded = await loadZoomSdk(room.dataset.sdkVersion || '6.2.0');
             client = ZoomMtgEmbedded.createClient();
             await client.init({
                 zoomAppRoot: rootEl,

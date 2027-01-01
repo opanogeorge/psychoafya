@@ -1,6 +1,6 @@
 {{-- The Zoom video area. Needs: $joinUrl, $fallbackUrl, $role ('host'|'patient') --}}
 <div class="relative flex h-full min-h-[24rem] flex-col overflow-hidden rounded-2xl bg-slate-900 text-white"
-     data-zoom-room data-join-url="{{ $joinUrl }}" data-role="{{ $role }}">
+     data-zoom-room data-join-url="{{ $joinUrl }}" data-role="{{ $role }}" data-sdk-version="{{ config('psychoafia.zoom.sdk_version', '6.2.0') }}">
     {{-- Before joining --}}
     <div class="absolute inset-0 z-10 grid place-items-center p-6 text-center" data-room-lobby>
         <div class="max-w-sm">

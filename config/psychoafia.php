@@ -204,6 +204,7 @@ return [
         'auto_recording' => 'none',        // none | cloud | local  (recording needs patient consent)
         // In-system consultation room (Zoom Meeting SDK – a "General app" with Meeting SDK switched on)
         'embed' => true,
+        'sdk_version' => '6.2.0',          // Zoom Meeting SDK for Web, loaded from source.zoom.us
         'sdk_client_id' => null,
         'sdk_client_secret' => null,       // stored encrypted
     ],

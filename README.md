@@ -897,7 +897,7 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
   * Saving the clerking (and prescribing) stays inside the right-hand panel.
   * **Layout** button toggles side by side / stacked; **Start in Zoom app** stays as a backup.
 * **Patients:** **Join now** opens the video inside their portal, with no Zoom app needed. "or open in the Zoom app" stays as a backup. Opens 15 minutes before the start (same rule as before).
-* **Technology:** Zoom **Meeting SDK for Web (Component View)** v6.2.0, loaded only on the room pages.
+* **Technology:** Zoom **Meeting SDK for Web (Component View)** v6.2.0, loaded from Zoom's CDN only on the room pages.
   * The server signs a short-lived SDK JWT (role 1 host, 0 patient).
   * The host also gets a ZAK from Zoom to start the meeting.
   * Join details come from `POST …/room/join` (owner or assigned clinician only, no-store).
@@ -907,4 +907,9 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
   1. A **General app** with **Meeting SDK** switched on (Development keys are fine for meetings on your own account).
   2. Add **`user:read:zak:admin`** to the Server-to-Server app.
   3. Add your site addresses to the General app's **domain allow list**.
-* **Install:** `npm install` (adds `@zoom/meetingsdk`, `react`, `react-dom`), then `npm run build`. No migration.
+* **Install:** nothing to install – the SDK is loaded from Zoom's CDN (`source.zoom.us`) on the room pages only (see v36.1). Run `npm run build`. No migration.
+
+## v36.1 – Zoom SDK from Zoom's CDN
+* `npm install @zoom/meetingsdk` clashed with React 19 (used by `@laravel/multiplex`).
+* The room now loads Zoom's SDK and its own React 18 from `https://source.zoom.us/{version}/…` only when someone presses Start/Join. Nothing to install.
+* The version is `zoom.sdk_version` in config/psychoafia.php (default 6.2.0).
