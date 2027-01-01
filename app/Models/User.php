@@ -179,9 +179,10 @@ class User extends Authenticatable
             return $query;
         }
 
-        return $query->whereHas('doctorProfile', fn ($q) => $q
-            ->where('license_status', 'verified')
-            ->whereDate('license_expires_on', '>=', today()));
+        return $query->whereHas('doctorProfile', fn ($q) => $q->where(fn ($w) => $w
+            ->where(fn ($v) => $v->where('license_status', 'verified')->whereDate('license_expires_on', '>=', today()))
+            // renewal allowance given by an admin (ends automatically after the date)
+            ->orWhereDate('license_grace_until', '>=', today())));
     }
 
     public function latestLicense(): \Illuminate\Database\Eloquent\Relations\HasOne

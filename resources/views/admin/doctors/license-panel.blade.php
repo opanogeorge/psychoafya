@@ -8,6 +8,8 @@
     $cur = $p?->license_status === 'verified' ? $p->currentLicense : null;
     $waiting = $licenses->firstWhere('status', 'unverified');
     $canReview = auth()->user()->can('doctors.approve');
+    $graceUntil = \App\Services\LicenseTracker::graceUntil($doctor);
+    $needsLicence = in_array($lState, ['missing', 'rejected', 'expired', 'pending'], true);
 @endphp
 <section class="card mt-6 max-w-4xl p-6" id="licence">
     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -29,6 +31,47 @@
             <span><span class="block font-medium">Licence</span><span class="text-xs">{{ in_array($lState, ['valid', 'expiring'], true) ? 'Verified – valid until '.$p->license_expires_on->format('j M Y') : $lLabel }}</span></span>
         </div>
     </div>
+
+    {{-- Renewal allowance: keep working while renewing (ends automatically) --}}
+    @if ($graceUntil)
+        <div class="mt-5 rounded-2xl border-2 border-violet-200 bg-violet-50/60 p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h3 class="flex items-center gap-2 font-medium text-violet-900"><x-icon name="clock" class="size-4" /> Allowed to work until {{ $graceUntil->format('l j F Y') }}</h3>
+                    <p class="mt-1 text-sm text-violet-900/80">
+                        {{ $needsLicence ? 'Their licence is '.strtolower($lLabel).', but they can see patients and be booked while they renew.' : 'Their licence is valid again – the allowance is no longer needed.' }}
+                        From {{ $graceUntil->copy()->addDay()->format('j M Y') }} the usual automatic block applies again unless a renewed licence is verified.
+                    </p>
+                    <p class="mt-2 text-xs text-slate-500">Reason: {{ $p->license_grace_reason }} · given by {{ $p->graceGrantedBy?->name ?? '—' }} on {{ $p->license_grace_at?->format('j M Y, g:i a') }}</p>
+                </div>
+                @if ($canReview)
+                    <form method="POST" action="{{ route('admin.doctors.license.grace.end', $doctor) }}" data-confirm="End the allowance now? If the licence is still not valid, they will be blocked immediately.">
+                        @csrf @method('DELETE')
+                        <button class="btn-secondary btn-sm">End now</button>
+                    </form>
+                @endif
+            </div>
+        </div>
+    @elseif ($needsLicence && $canReview && $doctor->status === 'active')
+        <details class="mt-5 rounded-2xl border border-violet-200 bg-violet-50/40 p-5" @if ($errors->has('grace_until') || $errors->has('grace_reason')) open @endif>
+            <summary class="cursor-pointer font-medium text-violet-900">Allow to keep working while renewing</summary>
+            <p class="mt-2 text-sm text-slate-600">The block is automatic. Use this when the clinician has applied for renewal and you’re satisfied they may keep practising. They’ll be able to see patients and be booked until the date you choose (at most {{ \App\Services\LicenseTracker::maxGraceDays() }} days), then the block returns by itself.</p>
+            <form method="POST" action="{{ route('admin.doctors.license.grace', $doctor) }}" class="mt-4 grid gap-4 sm:grid-cols-[12rem_1fr_auto] sm:items-end">
+                @csrf
+                <div>
+                    <label class="label" for="grace_until">Allow until</label>
+                    <input id="grace_until" type="date" name="grace_until" min="{{ today()->toDateString() }}" max="{{ today()->addDays(\App\Services\LicenseTracker::maxGraceDays())->toDateString() }}" value="{{ old('grace_until', today()->addDays(14)->toDateString()) }}" required class="input @error('grace_until') input-error @enderror">
+                </div>
+                <div>
+                    <label class="label" for="grace_reason">Reason</label>
+                    <input id="grace_reason" name="grace_reason" maxlength="255" value="{{ old('grace_reason') }}" required placeholder="e.g. Renewal submitted to KMPDC, receipt seen" class="input @error('grace_reason') input-error @enderror">
+                </div>
+                <button class="btn-primary">Allow</button>
+            </form>
+            @error('grace_until') <p class="field-error">{{ $message }}</p> @enderror
+            @error('grace_reason') <p class="field-error">{{ $message }}</p> @enderror
+        </details>
+    @endif
 
     {{-- Upload awaiting verification --}}
     @if ($waiting)

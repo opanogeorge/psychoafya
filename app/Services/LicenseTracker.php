@@ -91,7 +91,59 @@ class LicenseTracker
     /** Must this clinician upload / wait for verification before using the clinical panel? */
     public static function blocks(User $doctor): bool
     {
-        return self::enabled() && $doctor->isDoctor() && in_array(self::state($doctor), ['missing', 'rejected', 'expired', 'pending'], true);
+        return self::enabled() && $doctor->isDoctor()
+            && in_array(self::state($doctor), ['missing', 'rejected', 'expired', 'pending'], true)
+            && ! self::graceUntil($doctor);
+    }
+
+    /* ---------------- Renewal allowance ---------------- */
+
+    /** Longest allowance an admin may give (days). */
+    public static function maxGraceDays(): int
+    {
+        return max(1, (int) config('psychoafia.licenses.max_grace_days', 60));
+    }
+
+    /** The date a renewal allowance runs to, if one is active today (it ends automatically after this date). */
+    public static function graceUntil(User $doctor): ?\Illuminate\Support\Carbon
+    {
+        $until = $doctor->doctorProfile?->license_grace_until;
+
+        return $until && $until->gte(today()) ? $until : null;
+    }
+
+    /** Let a clinician keep working until $until while they renew. */
+    public static function grantGrace(User $doctor, \Carbon\CarbonInterface $until, string $reason, User $by): void
+    {
+        $doctor->doctorProfile->forceFill([
+            'license_grace_until' => $until->toDateString(),
+            'license_grace_reason' => $reason,
+            'license_grace_by' => $by->id,
+            'license_grace_at' => now(),
+        ])->save();
+
+        $clinic = config('psychoafia.name');
+        $date = $until->format('l j F Y');
+        rescue(function () use ($doctor, $clinic, $date) {
+            if ($doctor->email) {
+                Notifier::email($doctor->email, 'You can keep working while you renew your licence',
+                    "Hello {$doctor->display_name},\n\n{$clinic} has allowed you to keep working until {$date} while your practising licence is being renewed.\n\nPlease upload your renewed licence before then. After {$date} your clinical panel will close automatically until a valid licence is verified.",
+                    'license_grace', null, route('doctor.license.edit'), 'Upload renewed licence');
+            }
+            if ($doctor->phone && Sms::enabled()) {
+                Notifier::sms($doctor->phone, "{$clinic}: you may keep working until {$date} while your licence is renewed. Upload the renewed licence before then to avoid being blocked.", 'license_grace');
+            }
+        }, null, true);
+    }
+
+    public static function endGrace(User $doctor): void
+    {
+        $doctor->doctorProfile->forceFill([
+            'license_grace_until' => null,
+            'license_grace_reason' => null,
+            'license_grace_by' => null,
+            'license_grace_at' => null,
+        ])->save();
     }
 
     public static function daysLeft(User $doctor): ?int

@@ -17,7 +17,16 @@
     @endphp
 
     <div class="mx-auto max-w-4xl space-y-6">
-        @if ($blocked && $reason)
+        @php $graceUntil = \App\Services\LicenseTracker::graceUntil(auth()->user()); @endphp
+        @if ($graceUntil && in_array($state, ['missing', 'rejected', 'expired', 'pending'], true))
+            <div class="flex items-start gap-4 rounded-2xl border border-violet-200 bg-violet-50 p-5 text-violet-900">
+                <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-100"><x-icon name="clock" class="size-5" /></span>
+                <div>
+                    <p class="text-lg font-semibold">You can keep working until {{ $graceUntil->format('l j F Y') }}</p>
+                    <p class="mt-1 text-sm">The clinic has allowed you to continue while your licence is renewed ({{ $reason[0] ?? 'licence not yet valid' }}). Upload your renewed licence below before then – after {{ $graceUntil->format('j M') }} your clinical panel closes automatically until a valid licence is verified.</p>
+                </div>
+            </div>
+        @elseif ($blocked && $reason)
             <div @class(['flex items-start gap-4 rounded-2xl border p-5', 'border-sky-200 bg-sky-50 text-sky-900' => $state === 'pending', 'border-rose-200 bg-rose-50 text-rose-900' => $state !== 'pending'])>
                 <span @class(['grid size-11 shrink-0 place-items-center rounded-xl', 'bg-sky-100' => $state === 'pending', 'bg-rose-100' => $state !== 'pending'])><x-icon name="{{ $state === 'pending' ? 'clock' : 'lock' }}" class="size-5" /></span>
                 <div>

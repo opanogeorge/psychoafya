@@ -153,6 +153,7 @@ return [
         'warn_days' => 30,              // show a "renew soon" banner this many days before expiry
         'reminder_days' => '30,14,7,1', // email/SMS the doctor on these days before expiry (and on expiry)
         'max_upload_kb' => 5120,
+        'max_grace_days' => 60,         // longest "keep working while renewing" allowance an admin can give
         'ai_read' => true,              // let the AI read the licence number and dates from the uploaded copy (needs Self-assessment & AI set up)
     ],
 

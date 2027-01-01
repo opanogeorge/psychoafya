@@ -251,6 +251,8 @@ Route::middleware(['auth', 'role:admin,staff'])->prefix('admin')->name('admin.')
     Route::get('/doctors/{doctor}/licences/{license}/file', [Admin\DoctorLicenseController::class, 'file'])->middleware('can:doctors.view')->name('doctors.license.file');
     Route::post('/doctors/{doctor}/licences', [Admin\DoctorLicenseController::class, 'store'])->middleware('can:doctors.manage')->name('doctors.license.store');
     Route::patch('/doctors/{doctor}/licences/{license}', [Admin\DoctorLicenseController::class, 'review'])->middleware('can:doctors.approve')->name('doctors.license.review');
+    Route::post('/doctors/{doctor}/licence-allowance', [Admin\DoctorLicenseController::class, 'grace'])->middleware('can:doctors.approve')->name('doctors.license.grace');
+    Route::delete('/doctors/{doctor}/licence-allowance', [Admin\DoctorLicenseController::class, 'endGrace'])->middleware('can:doctors.approve')->name('doctors.license.grace.end');
 
     // Medicine inventory: catalogue, opening stock, deliveries, adjustments and the stock log
     Route::middleware('can:inventory.view')->prefix('inventory')->name('inventory.')->group(function () {

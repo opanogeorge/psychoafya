@@ -73,6 +73,9 @@
                                         $lRenewal = \App\Services\LicenseTracker::renewalPending($doctor);
                                     @endphp
                                     <a href="{{ route('admin.doctors.edit', $doctor) }}#licence" class="mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset {{ $lClass }}">{{ $lLabel }}{{ in_array($lState, ['valid', 'expiring', 'expired'], true) && $doctor->doctorProfile?->license_expires_on ? ' · '.$doctor->doctorProfile->license_expires_on->format('j M Y') : '' }}</a>
+                                    @if ($gUntil = \App\Services\LicenseTracker::graceUntil($doctor))
+                                        <span class="mt-1 inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700 ring-1 ring-inset ring-violet-600/20">Allowed to work until {{ $gUntil->format('j M') }}</span>
+                                    @endif
                                     @if ($lRenewal)<a href="{{ route('admin.doctors.edit', $doctor) }}#licence" class="mt-1 inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 ring-1 ring-inset ring-sky-600/20">Renewal to verify</a>@endif
                                 @endif
                             </td>

@@ -952,3 +952,14 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
 * Online booking used a session's **start** time for the minimum-notice rule. So a 6pm–11pm Evening session closed at 4pm, even though it runs until 11pm.
 * Now a session stays bookable while there's still time left in it after the notice period: the **end time minus one slot** (30 min) must be at least the notice hours away. With 2 hours' notice, Evening 6pm–11pm can be booked until about 8:30pm.
 * Applies to the calendar and the server-side check (Express uses its own notice hours). No build or migration needed.
+
+## v39 – Renewal allowance (keep working while the licence is renewed)
+* Blocking a clinician whose licence has expired (or is missing, rejected or awaiting verification) is still automatic.
+* **Admin → Clinicians → (clinician) → Practising licence → "Allow to keep working while renewing":**
+  * choose an end date (at most 60 days; `licenses.max_grace_days`) and a reason, e.g. "Renewal submitted to KMPDC, receipt seen";
+  * needs the *Approve & suspend doctors* permission.
+* **Until that date the clinician works normally:** clinical panel open, bookable, assignable, can receive transfers and appears in the clinic schedule.
+* **The day after the date, the block returns by itself**, unless a renewed licence has been verified meanwhile. **End now** stops it early.
+* The clinician is told by email and SMS, and their licence page shows "You can keep working until …" with a prompt to upload the renewal.
+* **Clinicians list:** a purple pill "Allowed to work until …". The panel shows who gave the allowance, when, and why (changes are also in the Audit trail).
+* **Migration:** `000044_add_license_grace_to_doctor_profiles`. Run `php artisan migrate` and `npm run build`.
