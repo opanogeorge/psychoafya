@@ -931,3 +931,8 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
 ## v37.1 – Donate in the footer; heading colour fix
 * **Donate** is no longer in the main menu. It's in the footer links (with a heart); the page is still at `/donate`.
 * **Fix:** headings on dark banners (e.g. "Taking the first step is often the hardest…") were dark green on green. The default heading colour now yields to classes such as `text-white`. Run `npm run build`.
+
+## v37.2 – Announcement link fix
+* The announcement bar's link was saved as `www.` (incomplete) and led to "site can't be reached".
+* The link is now forgiving: `/book`, `book`, `www.site.com` (gets `https://`), `https://…`, `tel:` and `mailto:` work. Anything unusable, or empty, goes to the booking page.
+* The settings help text explains what to enter. No build or migration needed.

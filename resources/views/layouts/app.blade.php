@@ -86,8 +86,19 @@
             <div class="container-site flex flex-wrap items-center justify-center gap-x-3 gap-y-1 py-2.5 text-center text-sm">
                 <x-icon name="sparkles" class="size-4 text-brand-600" />
                 <span>{{ $site['announcement']['text'] }}</span>
-                @if (filled($site['announcement']['link_url'] ?? null))
-                    <a href="{{ $site['announcement']['link_url'] }}" class="inline-flex items-center gap-1 font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-900">
+                @php
+                    // Forgiving link: "/book", "book", "www.site.com", "https://…", "tel:…". Anything unusable → the booking page.
+                    $annLink = trim((string) ($site['announcement']['link_url'] ?? ''));
+                    $annHref = match (true) {
+                        $annLink === '' => route('appointments.create'),
+                        (bool) preg_match('#^(https?://|mailto:|tel:)#i', $annLink) => $annLink,
+                        (bool) preg_match('#^www\.[a-z0-9-]+\.[a-z]{2,}#i', $annLink) => 'https://'.$annLink,
+                        (bool) preg_match('#^/?[a-z0-9][a-z0-9/_\-\#?=&]*$#i', $annLink) && ! str_starts_with(strtolower($annLink), 'www') => url('/'.ltrim($annLink, '/')),
+                        default => route('appointments.create'),
+                    };
+                @endphp
+                @if (filled($site['announcement']['link_text'] ?? null) || filled($site['announcement']['link_url'] ?? null))
+                    <a href="{{ $annHref }}" class="inline-flex items-center gap-1 font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-900">
                         {{ $site['announcement']['link_text'] ?: 'Learn more' }} <x-icon name="arrow-right" class="size-3.5" />
                     </a>
                 @endif

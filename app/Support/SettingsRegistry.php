@@ -56,7 +56,7 @@ class SettingsRegistry
                         'announcement.enabled' => self::f('toggle', 'Show announcement bar', 'boolean', 'A slim banner above the menu on every page.'),
                         'announcement.text' => self::f('text', 'Message', 'nullable|string|max:160', null, wide: true),
                         'announcement.link_text' => self::f('text', 'Link text', 'nullable|string|max:40'),
-                        'announcement.link_url' => self::f('text', 'Link address', 'nullable|string|max:255', 'e.g. /book or https://…'),
+                        'announcement.link_url' => self::f('text', 'Link address', 'nullable|string|max:255', 'A page on this site such as /book or /telepsychiatry, or a full address starting with https://. Leave empty to link to the booking page.'),
                     ],
                     'Home page' => [
                         'home.hero_eyebrow' => self::f('text', 'Small label above headline', 'nullable|string|max:80'),
