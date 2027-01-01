@@ -927,3 +927,7 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
   * each item has a status (New / In progress / Resolved), an internal note, and a **reply** sent by email and/or SMS, recorded with the date.
 * **Permissions:** `feedback.view`, `feedback.manage`. Spam protection: hidden honeypot field, and 5 submissions a minute per visitor.
 * **Migration:** `000043_create_feedback`. Run `php artisan migrate` and `npm run build`.
+
+## v37.1 – Donate in the footer; heading colour fix
+* **Donate** is no longer in the main menu. It's in the footer links (with a heart); the page is still at `/donate`.
+* **Fix:** headings on dark banners (e.g. "Taking the first step is often the hardest…") were dark green on green. The default heading colour now yields to classes such as `text-white`. Run `npm run build`.

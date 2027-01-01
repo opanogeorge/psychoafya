@@ -19,7 +19,6 @@
             ['label' => 'Add a facility', 'url' => route('clinics.create'), 'hint' => 'Listed after verification'],
         ]]] : []),
         ...(config('psychoafia.screening.enabled') && config('psychoafia.screening.public', true) ? [['label' => 'Free screening', 'route' => 'screening.public', 'active' => 'screening.public*']] : []),
-        ...(config('psychoafia.donations.enabled', true) ? [['label' => 'Donate', 'route' => 'donate.index', 'active' => 'donate.*']] : []),
         ['label' => 'About', 'route' => 'about', 'active' => 'about'],
         ['label' => 'Contact', 'route' => 'contact', 'active' => 'contact'],
     ];
@@ -241,6 +240,9 @@
                     @endif
                     @if (config('psychoafia.pharmacies.enabled') && config('psychoafia.pharmacies.applications_open'))
                         <a href="{{ route('pharmacies.apply') }}" class="hover:text-white">Partner pharmacies</a>
+                    @endif
+                    @if (config('psychoafia.donations.enabled', true))
+                        <a href="{{ route('donate.index') }}" class="inline-flex items-center gap-1 font-semibold text-white hover:underline"><x-icon name="heart" class="size-3.5" /> Donate</a>
                     @endif
                     <a href="{{ route('feedback.create') }}" class="hover:text-white">Suggestions &amp; complaints</a>
                     <a href="{{ route('login') }}" class="hover:text-white">Log in</a>

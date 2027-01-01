@@ -156,8 +156,12 @@ dialog.confirm-dialog[open] { animation: dialog-in 160ms ease-out; }
 
 /* Public website: bold, tight headings and a white page (redesign). Unlayered, so it wins over font-medium etc. */
 body.site { background: #fff; }
-body.site h1 { font-weight: 800; letter-spacing: -0.035em; color: var(--color-brand-900); }
-body.site h2 { font-weight: 700; letter-spacing: -0.03em; color: var(--color-brand-900); }
+body.site h1 { font-weight: 800; letter-spacing: -0.035em; }
+body.site h2 { font-weight: 700; letter-spacing: -0.03em; }
+/* Heading colour is only a default: classes such as text-white (e.g. on dark banners) win. */
+@layer base {
+    body.site h1, body.site h2 { color: var(--color-brand-900); }
+}
 body.site h3 { font-weight: 600; letter-spacing: -0.015em; }
 
 /* ---------- Hero photo: slow drift, and the 4D room view ---------- */
