@@ -182,6 +182,62 @@ class Zoom
         return $appointment->meeting_start_url ?: $appointment->meeting_join_url;
     }
 
+    /* ---------------- In-system consultation room (Meeting SDK, Component View) ---------------- */
+
+    /** The room can be used: Zoom meetings are automatic and the Meeting SDK keys are saved. */
+    public static function roomEnabled(): bool
+    {
+        $z = config('psychoafia.zoom');
+
+        return self::enabled() && (bool) ($z['embed'] ?? true)
+            && filled($z['sdk_client_id'] ?? null) && filled($z['sdk_client_secret'] ?? null);
+    }
+
+    /** Meeting SDK JWT (HS256, signed with the Meeting SDK app's client secret). role 1 = host, 0 = participant. */
+    public static function sdkSignature(string $meetingNumber, int $role): string
+    {
+        $z = config('psychoafia.zoom');
+        $iat = time() - 30;
+        $exp = $iat + 60 * 60 * 2;
+        $b64 = fn (string $v) => rtrim(strtr(base64_encode($v), '+/', '-_'), '=');
+
+        $header = $b64(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
+        $payload = $b64(json_encode([
+            'appKey' => $z['sdk_client_id'],
+            'sdkKey' => $z['sdk_client_id'],
+            'mn' => ctype_digit($meetingNumber) ? (int) $meetingNumber : $meetingNumber,
+            'role' => $role,
+            'iat' => $iat,
+            'exp' => $exp,
+            'tokenExp' => $exp,
+            'video_webrtc_mode' => 1,
+        ]));
+
+        return $header.'.'.$payload.'.'.$b64(hash_hmac('sha256', $header.'.'.$payload, (string) $z['sdk_client_secret'], true));
+    }
+
+    /**
+     * The host's Zoom Access Key, needed to START the meeting inside the page.
+     * Scope on the Server-to-Server app: user:read:zak:admin.
+     */
+    public static function hostZak(Appointment $appointment): string
+    {
+        $host = null;
+        try {
+            $host = self::request('get', '/meetings/'.$appointment->meeting_id)['host_email'] ?? null;
+        } catch (\Throwable $e) {
+            report($e);
+        }
+        $host = $host ?: ($appointment->doctor?->doctorProfile?->zoom_user ?: config('psychoafia.zoom.host_user'));
+
+        $token = self::request('get', '/users/'.rawurlencode($host).'/token', ['type' => 'zak'])['token'] ?? null;
+        if (blank($token)) {
+            throw new \RuntimeException('Zoom did not return a host key. Add the scope user:read:zak:admin to the Server-to-Server app.');
+        }
+
+        return $token;
+    }
+
     /** Delete the Zoom meeting when an appointment is cancelled. */
     public static function deleteMeeting(Appointment $appointment): void
     {

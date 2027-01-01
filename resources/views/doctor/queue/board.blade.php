@@ -16,7 +16,11 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     @if ($c->isRemote() && $c->hasMeeting())
-                        <a href="{{ route('doctor.appointments.start', $c) }}" target="_blank" class="btn-primary btn-sm"><x-icon name="video" class="size-4" /> Start Zoom</a>
+                        @if ($c->meeting_provider === 'zoom' && $c->status === 'confirmed' && \App\Services\Zoom::roomEnabled())
+                            <a href="{{ route('doctor.appointments.room', $c) }}" class="btn-primary btn-sm"><x-icon name="video" class="size-4" /> Start consultation</a>
+                        @else
+                            <a href="{{ route('doctor.appointments.start', $c) }}" target="_blank" class="btn-primary btn-sm"><x-icon name="video" class="size-4" /> Start Zoom</a>
+                        @endif
                     @endif
                     <a href="{{ route('doctor.clerking.edit', $c) }}" class="btn-secondary btn-sm"><x-icon name="file-text" class="size-4" /> Clerking</a>
                     <form method="POST" action="{{ route('doctor.queue.call', $c) }}">@csrf<button class="btn-secondary btn-sm" title="Send the call again">Call again</button></form>

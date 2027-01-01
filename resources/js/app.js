@@ -2714,3 +2714,114 @@ document.querySelectorAll('select[data-autosubmit]').forEach((s) => s.addEventLi
 /* ---------- Generic dialogs: <button data-dialog-open="id"> / [data-dialog-close] ---------- */
 document.querySelectorAll('[data-dialog-open]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.dialogOpen)?.showModal()));
 document.querySelectorAll('dialog [data-dialog-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
+/* ---------- Embedded pages (clerking inside the consultation room): stay embedded ---------- */
+if (document.querySelector('[data-embedded]')) {
+    document.querySelectorAll('form').forEach((f) => {
+        if (!f.querySelector('input[name="embed"]')) {
+            const i = document.createElement('input');
+            i.type = 'hidden'; i.name = 'embed'; i.value = '1';
+            f.appendChild(i);
+        }
+    });
+    document.querySelectorAll('a[href]').forEach((a) => {
+        try {
+            const u = new URL(a.href, location.href);
+            if (u.origin === location.origin && a.target !== '_blank' && !u.searchParams.has('embed')) {
+                u.searchParams.set('embed', '1');
+                a.href = u.toString();
+            }
+        } catch (e) { /* ignore */ }
+    });
+}
+
+/* ---------- Consultation room: Zoom Meeting SDK (Component View), loaded only on this page ---------- */
+(() => {
+    const room = document.querySelector('[data-zoom-room]');
+    if (!room) return;
+    const $ = (s) => room.querySelector(s);
+    const lobby = $('[data-room-lobby]'), rootEl = $('[data-room-root]'), startBtn = $('[data-room-start]');
+    const errorBox = $('[data-room-error]'), bar = $('[data-room-bar]'), stateText = $('[data-room-state]'), dot = $('[data-room-dot]');
+    const isHost = room.dataset.role === 'host';
+    let client = null;
+
+    if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 800) {
+        $('[data-room-mobile]')?.classList.remove('hidden');
+    }
+
+    const showError = (msg) => {
+        errorBox.textContent = msg;
+        errorBox.classList.remove('hidden');
+        startBtn.disabled = false;
+        startBtn.lastChild.textContent = isHost ? ' Try again' : ' Try again';
+    };
+
+    const size = () => {
+        const w = Math.max(320, Math.floor(rootEl.clientWidth));
+        const h = Math.max(240, Math.floor(rootEl.clientHeight || (w * 9) / 16));
+        return { width: w, height: h };
+    };
+
+    startBtn.addEventListener('click', async () => {
+        startBtn.disabled = true;
+        errorBox.classList.add('hidden');
+        startBtn.lastChild.textContent = ' Connecting…';
+        try {
+            const res = await fetch(room.dataset.joinUrl, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+            });
+            const cfg = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(cfg.message || 'The video room could not be opened.');
+
+            const { default: ZoomMtgEmbedded } = await import('@zoom/meetingsdk/embedded');
+            client = ZoomMtgEmbedded.createClient();
+            await client.init({
+                zoomAppRoot: rootEl,
+                language: 'en-US',
+                patchJsMedia: true,
+                leaveOnPageUnload: true,
+                customize: { video: { isResizable: true, viewSizes: { default: size() } } },
+            });
+            client.on('connection-change', (p) => {
+                const s = p?.state || '';
+                stateText.textContent = s === 'Connected' ? 'Connected' : s === 'Reconnecting' ? 'Reconnecting…' : s === 'Closed' ? 'Session ended' : s;
+                dot.className = `size-2 rounded-full ${s === 'Connected' ? 'bg-emerald-400' : s === 'Reconnecting' ? 'bg-amber-400' : 'bg-slate-400'}`;
+                if (s === 'Closed') {
+                    lobby.classList.remove('hidden');
+                    startBtn.disabled = false;
+                    startBtn.lastChild.textContent = isHost ? ' Start again' : ' Join again';
+                }
+            });
+            await client.join({
+                signature: cfg.signature,
+                meetingNumber: cfg.meetingNumber,
+                password: cfg.password,
+                userName: cfg.userName,
+                userEmail: cfg.userEmail,
+                ...(cfg.zak ? { zak: cfg.zak } : {}),
+            });
+            lobby.classList.add('hidden');
+            bar.classList.remove('hidden');
+            bar.classList.add('flex');
+        } catch (e) {
+            console.error(e);
+            const reason = e?.reason || e?.message || 'Unknown error';
+            showError(`Could not ${isHost ? 'start' : 'join'} the video: ${reason}. You can use the Zoom app link below.`);
+        }
+    });
+
+    $('[data-room-leave]')?.addEventListener('click', async () => {
+        try { await client?.leaveMeeting(); } catch (e) { /* ignore */ }
+        lobby.classList.remove('hidden');
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+        startBtn.disabled = false;
+        startBtn.lastChild.textContent = isHost ? ' Start again' : ' Join again';
+    });
+
+    // Clinician: switch between side-by-side and stacked.
+    document.querySelector('[data-room-layout]')?.addEventListener('click', () => {
+        document.querySelector('[data-room-grid]')?.classList.toggle('lg:grid-cols-[minmax(0,1.15fr)_minmax(26rem,1fr)]');
+    });
+})();

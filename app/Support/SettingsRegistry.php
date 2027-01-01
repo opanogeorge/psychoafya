@@ -11,7 +11,7 @@ namespace App\Support;
 class SettingsRegistry
 {
     /** Values stored encrypted in the database. */
-    public const SECRETS = ['email.password', 'sms.api_key', 'zoom.client_secret', 'mpesa.passkey', 'mpesa.consumer_secret', 'pesapal.consumer_secret', 'ai.api_key', 'google.client_secret'];
+    public const SECRETS = ['email.password', 'sms.api_key', 'zoom.client_secret', 'zoom.sdk_client_secret', 'mpesa.passkey', 'mpesa.consumer_secret', 'pesapal.consumer_secret', 'ai.api_key', 'google.client_secret'];
 
     public static function tabs(): array
     {
@@ -310,6 +310,11 @@ class SettingsRegistry
                         'zoom.join_before_host' => self::f('toggle', 'Allow joining before the clinician', 'boolean'),
                         'zoom.mute_on_entry' => self::f('toggle', 'Mute patients when they join', 'boolean'),
                         'zoom.auto_recording' => self::f('select', 'Automatic recording', 'required|in:none,cloud,local', 'Only record with the patient’s explicit consent.', ['none' => 'Off (recommended)', 'cloud' => 'Cloud recording', 'local' => 'Local recording']),
+                    ],
+                    'Consultation room (video inside the system)' => [
+                        'zoom.embed' => self::f('toggle', 'Use the in-system consultation room', 'boolean', 'Clinicians see the video and the clerking form side by side; patients join from their portal without the Zoom app. Works best on a computer.'),
+                        'zoom.sdk_client_id' => self::f('text', 'Meeting SDK – Client ID', 'nullable|string|max:100', 'From the Zoom “General app” with Meeting SDK switched on (not the Server-to-Server app).', wide: true),
+                        'zoom.sdk_client_secret' => self::f('secret', 'Meeting SDK – Client secret', 'nullable|string|max:255', null, wide: true),
                     ],
                 ],
                 'test' => 'zoom',

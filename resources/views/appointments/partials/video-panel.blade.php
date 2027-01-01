@@ -18,7 +18,10 @@
 
             @if ($appointment->hasMeeting())
                 <div class="flex flex-wrap gap-2">
-                    @if ($appointment->meeting_provider === 'zoom')
+                    @if ($appointment->meeting_provider === 'zoom' && str_starts_with($meetingRoute, 'doctor.') && \App\Services\Zoom::roomEnabled() && $appointment->status === 'confirmed')
+                        <a href="{{ route('doctor.appointments.room', $appointment) }}" class="btn-primary btn-sm"><x-icon name="video" class="size-4" /> Open consultation room</a>
+                        <a href="{{ route('doctor.appointments.start', $appointment) }}" target="_blank" rel="noopener" class="btn-secondary btn-sm">Start in Zoom app</a>
+                    @elseif ($appointment->meeting_provider === 'zoom')
                         <a href="{{ route(str_replace('.meeting', '.start', $meetingRoute), $appointment) }}" target="_blank" rel="noopener" class="btn-primary btn-sm"><x-icon name="video" class="size-4" /> Start as host</a>
                     @else
                         <a href="{{ $appointment->meeting_join_url }}" target="_blank" rel="noopener" class="btn-primary btn-sm"><x-icon name="video" class="size-4" /> Open meeting</a>

@@ -1,5 +1,7 @@
 @php
     $authUser = auth()->user();
+    // ?embed=1: the page is shown inside the consultation room – content only, no menus.
+    $embed = request()->boolean('embed');
 
     // [label, route, route params, active pattern, icon, badge]
     $groups = match ($authUser->role) {
@@ -246,6 +248,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', 'Dashboard') · {{ $areaLabel }} · {{ config('psychoafia.name') }}</title>
     @if ($favicon)
@@ -257,6 +260,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 text-slate-700">
+@if ($embed)
+    <main class="p-4 sm:p-5" data-embedded>
+        @yield('content')
+    </main>
+@else
     {{-- Mobile backdrop --}}
     <div class="fixed inset-0 z-30 hidden bg-slate-900/40 backdrop-blur-sm lg:hidden" data-sidebar-backdrop></div>
 
@@ -507,6 +515,7 @@
         </div>
     </nav>
 
+@endif
     @include('partials.toast')
 </body>
 </html>

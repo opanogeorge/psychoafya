@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Audit trail: who opened a patient's record, and when.
         $middleware->appendToGroup('web', \App\Http\Middleware\AuditRecordAccess::class);
+        $middleware->appendToGroup('web', \App\Http\Middleware\KeepEmbedMode::class);
 
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,

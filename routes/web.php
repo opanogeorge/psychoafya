@@ -142,6 +142,8 @@ Route::middleware(['auth', 'role:patient'])->prefix('patient')->name('patient.')
     Route::get('/appointments/{appointment}', [Patient\AppointmentController::class, 'show'])->name('appointments.show');
     Route::patch('/appointments/{appointment}/cancel', [Patient\AppointmentController::class, 'cancel'])->name('appointments.cancel');
     Route::get('/appointments/{appointment}/plan', [Patient\AppointmentController::class, 'plan'])->name('appointments.plan');
+    Route::get('/appointments/{appointment}/room', [\App\Http\Controllers\ConsultationRoomController::class, 'patient'])->name('appointments.room');
+    Route::post('/appointments/{appointment}/room/join', [\App\Http\Controllers\ConsultationRoomController::class, 'join'])->middleware('throttle:20,1')->name('appointments.room.join');
 
     // Step 2 of booking: payment, inside the portal. The request is only sent to the clinic once this is done.
     Route::get('/appointments/{reference}/pay', [PaymentController::class, 'show'])->name('appointments.pay');
@@ -190,6 +192,8 @@ Route::middleware(['auth', 'role:doctor', 'licensed'])->prefix('doctor')->name('
     Route::post('/appointments/{appointment}/transfer', [Doctor\AppointmentController::class, 'transfer'])->name('appointments.transfer');
     Route::post('/appointments/{appointment}/meeting', [Doctor\AppointmentController::class, 'meeting'])->middleware('throttle:10,1')->name('appointments.meeting');
     Route::get('/appointments/{appointment}/start', [Doctor\AppointmentController::class, 'start'])->name('appointments.start');
+    Route::get('/appointments/{appointment}/room', [\App\Http\Controllers\ConsultationRoomController::class, 'doctor'])->name('appointments.room');
+    Route::post('/appointments/{appointment}/room/join', [\App\Http\Controllers\ConsultationRoomController::class, 'join'])->middleware('throttle:20,1')->name('appointments.room.join');
 
     // Clerking (clinical record) and triage
     Route::get('/appointments/{appointment}/clerking', [Doctor\ClinicalRecordController::class, 'edit'])->name('clerking.edit');

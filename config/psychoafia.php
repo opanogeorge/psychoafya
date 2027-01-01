@@ -202,6 +202,10 @@ return [
         'join_before_host' => false,
         'mute_on_entry' => false,
         'auto_recording' => 'none',        // none | cloud | local  (recording needs patient consent)
+        // In-system consultation room (Zoom Meeting SDK – a "General app" with Meeting SDK switched on)
+        'embed' => true,
+        'sdk_client_id' => null,
+        'sdk_client_secret' => null,       // stored encrypted
     ],
 
     /* ---------------- Payments ---------------- */

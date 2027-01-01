@@ -83,7 +83,12 @@
                             </div>
                         </div>
                         @if ($appointment->hasMeeting())
-                            @if ($appointment->canJoinNow())
+                            @if ($appointment->canJoinNow() && $appointment->meeting_provider === 'zoom' && \App\Services\Zoom::roomEnabled())
+                                <div class="flex flex-col items-stretch gap-2 sm:items-end">
+                                    <a href="{{ route('patient.appointments.room', $appointment) }}" class="btn-primary px-6 py-3"><x-icon name="video" class="size-4" /> Join now</a>
+                                    <a href="{{ $appointment->meeting_join_url }}" target="_blank" rel="noopener" class="text-center text-xs font-medium text-sky-800 underline">or open in the Zoom app</a>
+                                </div>
+                            @elseif ($appointment->canJoinNow())
                                 <a href="{{ $appointment->meeting_join_url }}" target="_blank" rel="noopener" class="btn-primary px-6 py-3"><x-icon name="video" class="size-4" /> Join now</a>
                             @else
                                 <a href="{{ $appointment->meeting_join_url }}" target="_blank" rel="noopener" class="btn-secondary btn-sm">Test the link</a>

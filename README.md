@@ -889,3 +889,22 @@ Applies to the **admin & staff** area only. The clinician, pharmacy and patient 
 * **Header:** a **Log in** button beside the ☰ menu (or the user's avatar when signed in).
 * **☰ menu:** **Log in** and **Create account** buttons at the top.
 * Desktop is unchanged. Run `npm run build` (new button styles).
+
+## v36 – Consultation room (video inside the system)
+* **Clinicians:** **Open consultation room** (on the appointment's video panel, **Start** on the Overview, **Start consultation** in My queue).
+  * A full-screen page with the **Zoom video on the left** and the **clerking form on the right**.
+  * The clinician starts as host inside the page and admits the patient from the waiting room.
+  * Saving the clerking (and prescribing) stays inside the right-hand panel.
+  * **Layout** button toggles side by side / stacked; **Start in Zoom app** stays as a backup.
+* **Patients:** **Join now** opens the video inside their portal, with no Zoom app needed. "or open in the Zoom app" stays as a backup. Opens 15 minutes before the start (same rule as before).
+* **Technology:** Zoom **Meeting SDK for Web (Component View)** v6.2.0, loaded only on the room pages.
+  * The server signs a short-lived SDK JWT (role 1 host, 0 patient).
+  * The host also gets a ZAK from Zoom to start the meeting.
+  * Join details come from `POST …/room/join` (owner or assigned clinician only, no-store).
+* **Embed mode:** any portal page opened with `?embed=1` shows content only. Forms, links and redirects keep `embed=1` (`KeepEmbedMode` middleware).
+* **Settings → Telepsychiatry & Zoom → Consultation room:** on/off, Meeting SDK Client ID and Client secret (encrypted). When off or empty, everything works as before.
+* **Zoom set-up:**
+  1. A **General app** with **Meeting SDK** switched on (Development keys are fine for meetings on your own account).
+  2. Add **`user:read:zak:admin`** to the Server-to-Server app.
+  3. Add your site addresses to the General app's **domain allow list**.
+* **Install:** `npm install` (adds `@zoom/meetingsdk`, `react`, `react-dom`), then `npm run build`. No migration.

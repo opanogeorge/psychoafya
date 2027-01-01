@@ -123,7 +123,11 @@
                                 </a>
                                 @if ($a->triage_name)<span class="rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset {{ $a->triage_classes }}">{{ $a->triage_name }}</span>@endif
                                 @if ($a->status === 'confirmed' && $a->isRemote() && $a->hasMeeting() && $a->confirmed_for->isToday())
-                                    <a href="{{ $a->meeting_provider === 'zoom' ? route('doctor.appointments.start', $a) : $a->meeting_join_url }}" target="_blank" rel="noopener" class="btn-primary btn-sm"><x-icon name="video" class="size-4" /> Start</a>
+                                    @if ($a->meeting_provider === 'zoom' && \App\Services\Zoom::roomEnabled())
+                                        <a href="{{ route('doctor.appointments.room', $a) }}" class="btn-primary btn-sm"><x-icon name="video" class="size-4" /> Start</a>
+                                    @else
+                                        <a href="{{ $a->meeting_provider === 'zoom' ? route('doctor.appointments.start', $a) : $a->meeting_join_url }}" target="_blank" rel="noopener" class="btn-primary btn-sm"><x-icon name="video" class="size-4" /> Start</a>
+                                    @endif
                                 @endif
                                 <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold {{ $pillTone }}"><span class="size-1.5 rounded-full bg-current"></span>{{ $pill }}</span>
                                 <a href="{{ route('doctor.appointments.show', $a) }}" class="text-slate-400 hover:text-slate-700" aria-label="Open"><x-icon name="chevron-right" class="size-5" /></a>
